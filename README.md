@@ -119,14 +119,16 @@ the endpoint, the field IDs to use and ready-to-paste code.
 await fetch("https://forms.example.com/api/v1/forms/contact-ab12cd/submissions", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ data: { name: "Ada", email: "ada@example.com", message: "Hello" } }),
+  body: JSON.stringify({ captchaToken, data: { name: "Ada", email: "ada@example.com", message: "Hello" } }),
 });
 // 201 { ok: true, submissionId, status, redirectUrl }
 // 422 { ok: false, error: { code: "validation_failed", message, fields: { email: "…" } } }
 ```
 
+- **Off by default.** Choose *My server only* (submit key required, public form page closed) or
+  *My website's pages* (allowed websites plus a captcha on every submission).
 - **From the browser:** list your website under *Allowed websites*; other sites are refused. The
-  form's captcha applies. A plain `<form method="post">` works too, without JavaScript.
+  captcha is mandatory. A plain `<form method="post">` works too, without JavaScript.
 - **From your server:** create a *submit key* and send it as `Authorization: Bearer sfk_…`. Your
   server may then say who the visitor is with `X-Respondent-IP`, `X-Respondent-User-Agent` and
   `X-Respondent-Referer`.

@@ -35,10 +35,25 @@ describe("submit key", () => {
 });
 
 describe("websiteOriginAllowed", () => {
-	const row = { allowedOrigins: ["https://example.com"] };
+	const row = {
+		allowedOrigins: ["https://example.com"],
+		websiteAccess: "browser" as const,
+	};
 
-	test("no Origin header is not a cross-site browser call", () => {
-		expect(websiteOriginAllowed(row, null, config)).toBe(true);
+	test("a request without an Origin header is refused", () => {
+		expect(websiteOriginAllowed(row, null, config)).toBe(false);
+	});
+
+	test("no origin passes unless browser access is on", () => {
+		for (const websiteAccess of ["off", "server"] as const) {
+			expect(
+				websiteOriginAllowed(
+					{ ...row, websiteAccess },
+					"https://example.com",
+					config
+				)
+			).toBe(false);
+		}
 	});
 
 	test("listed websites and the instance itself pass, others don't", () => {

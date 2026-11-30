@@ -19,6 +19,7 @@ import {
 	MAX_ALLOWED_ORIGINS,
 	normalizeOrigin,
 	normalizeOrigins,
+	WEBSITE_ACCESS,
 } from "@StryveForms/forms/website";
 import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, ilike, inArray, isNull, sql } from "drizzle-orm";
@@ -83,6 +84,7 @@ async function snapshotForm(
 		creatorId: _c,
 		createdAt: _ca,
 		passwordHash: _p,
+		websiteAccess: _wa,
 		allowedOrigins: _ao,
 		lockFieldIds: _lf,
 		submitKeyHash: _kh,
@@ -487,6 +489,7 @@ export const formRouter = router({
 				legacyOpnformId: _l,
 				legacySlug: _ls,
 				// The copy has a new link and no website pointing at it yet.
+				websiteAccess: _wa,
 				allowedOrigins: _ao,
 				lockFieldIds: _lf,
 				submitKeyHash: _kh,
@@ -518,6 +521,7 @@ export const formRouter = router({
 					.array(z.string().max(300))
 					.max(MAX_ALLOWED_ORIGINS)
 					.optional(),
+				access: z.enum(WEBSITE_ACCESS).optional(),
 				lockFieldIds: z.boolean().optional(),
 			})
 		)
@@ -544,6 +548,7 @@ export const formRouter = router({
 					...(input.allowedOrigins
 						? { allowedOrigins: normalizeOrigins(input.allowedOrigins) }
 						: {}),
+					...(input.access ? { websiteAccess: input.access } : {}),
 					...(input.lockFieldIds === undefined
 						? {}
 						: { lockFieldIds: input.lockFieldIds }),
@@ -690,6 +695,7 @@ export const formRouter = router({
 				slug: _s,
 				updatedAt: _u,
 				deletedAt: _d,
+				websiteAccess: _wa,
 				allowedOrigins: _ao,
 				lockFieldIds: _lf,
 				submitKeyHash: _kh,

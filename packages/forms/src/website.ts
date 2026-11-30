@@ -7,6 +7,15 @@
  * `*.` prefix for every subdomain (`https://*.example.com`).
  */
 
+/**
+ * Who may send answers to a form's website endpoint.
+ *   off      nobody (default)
+ *   server   only a server holding the submit key; the hosted page is closed too
+ *   browser  allowed websites, always with a captcha (or the submit key)
+ */
+export const WEBSITE_ACCESS = ["off", "server", "browser"] as const;
+export type WebsiteAccess = (typeof WEBSITE_ACCESS)[number];
+
 export const MAX_ALLOWED_ORIGINS = 20;
 export const IDEMPOTENCY_KEY_MIN = 16;
 export const IDEMPOTENCY_KEY_MAX = 200;

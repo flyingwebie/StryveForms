@@ -73,6 +73,7 @@ function browserSnippet(endpoint: string, fields: FormField[]): string {
   method: "POST",
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify({
+    captchaToken, // from the captcha widget on your page (required)
     data: {
 ${sampleData(fields, "      ")}
     },
@@ -118,6 +119,7 @@ function htmlSnippet(endpoint: string, fields: FormField[]): string {
 		.join("\n");
 	return `<form action="${endpoint}" method="post">
 ${inputs || '  <input name="field_id">'}
+  <!-- Required: put your captcha widget here -->
   <!-- Leave empty: bots fill it in, people never see it -->
   <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" hidden>
   <!-- Optional: a page on an allowed website to return to -->
@@ -178,6 +180,77 @@ function FieldIdTable({ fields }: { fields: FormField[] }) {
 				</TableBody>
 			</Table>
 		</div>
+	);
+}
+
+const ACCESS_OPTIONS = [
+	{
+		access: "off",
+		description: "Nobody can send answers this way.",
+		label: "Off",
+	},
+	{
+		access: "server",
+		description:
+			"Most secure. Only your server, with the submit key. The public form page is closed too.",
+		label: "My server only",
+	},
+	{
+		access: "browser",
+		description:
+			"For static sites. Pages on the allowed websites, and every submission must pass a captcha.",
+		label: "My website's pages",
+	},
+] as const;
+
+/** Who may send answers. Off until the owner chooses. */
+function AccessChoice({ form }: { form: FormDto }) {
+	const trpc = useTRPC();
+	const refresh = useFormRefresh(form.id);
+	const save = useMutation(
+		trpc.form.setWebsiteAccess.mutationOptions({
+			onError: (error) => toast.error(error.message),
+			onSuccess: async () => {
+				await refresh();
+				toast.success("Access saved");
+			},
+		})
+	);
+	return (
+		<fieldset className="space-y-2" disabled={save.isPending}>
+			<legend className="mb-2 font-medium text-sm">Who can send answers</legend>
+			{ACCESS_OPTIONS.map((option) => (
+				<label
+					className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 has-checked:border-primary"
+					htmlFor={`access-${option.access}`}
+					key={option.access}
+				>
+					<input
+						checked={form.website.access === option.access}
+						className="mt-1 accent-primary"
+						id={`access-${option.access}`}
+						name="website-access"
+						onChange={() => save.mutate({ access: option.access, id: form.id })}
+						type="radio"
+					/>
+					<span className="text-sm">
+						<span className="block font-medium">{option.label}</span>
+						<span className="text-muted-foreground">{option.description}</span>
+					</span>
+				</label>
+			))}
+			{form.website.access === "server" && !form.website.hasSubmitKey ? (
+				<p className="text-destructive text-sm">
+					Create a submit key below. Until then every submission is refused.
+				</p>
+			) : null}
+			{form.website.access === "browser" && !form.useCaptcha ? (
+				<p className="text-destructive text-sm">
+					Turn on the captcha in the form's settings. Until then every browser
+					submission is refused.
+				</p>
+			) : null}
+		</fieldset>
 	);
 }
 
@@ -403,8 +476,11 @@ export function WebsitePanel({
 				<FieldIdTable fields={fields} />
 			</div>
 
+			<AccessChoice form={form} />
 			<FieldLock form={form} />
-			<AllowedWebsites form={form} />
+			{form.website.access === "browser" ? (
+				<AllowedWebsites form={form} />
+			) : null}
 			<SubmitKey form={form} />
 
 			<div className="space-y-2">

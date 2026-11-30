@@ -307,6 +307,11 @@ export const form = pgTable(
 		passwordHash: text("password_hash"),
 
 		/* Submitting from your own website (`/api/v1/forms/:slug/submissions`) */
+		/** `off`, `server` or `browser`: see `@StryveForms/forms/website`. */
+		websiteAccess: text("website_access")
+			.$type<"browser" | "off" | "server">()
+			.default("off")
+			.notNull(),
 		/** Browser origins (e.g. `https://example.com`) allowed to submit from their own form. */
 		allowedOrigins: jsonb("allowed_origins")
 			.$type<string[]>()

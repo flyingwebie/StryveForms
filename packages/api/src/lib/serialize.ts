@@ -93,6 +93,7 @@ export function toFormDto(row: FormRow, config: AppConfig) {
 		hasPassword: row.passwordHash !== null,
 		/** Submitting from the owner's own website. Never includes the submit key itself. */
 		website: {
+			access: row.websiteAccess,
 			allowedOrigins: row.allowedOrigins,
 			hasSubmitKey: row.submitKeyHash !== null,
 			lockFieldIds: row.lockFieldIds,

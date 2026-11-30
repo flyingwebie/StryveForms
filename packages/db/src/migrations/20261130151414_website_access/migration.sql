@@ -1,0 +1,1 @@
+ALTER TABLE "form" ADD COLUMN "website_access" text DEFAULT 'off' NOT NULL;

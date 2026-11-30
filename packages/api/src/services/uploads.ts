@@ -93,6 +93,9 @@ async function requireUploadAccess(
 	if (!showsFormFields(availability, isMember)) {
 		throw new UploadError("Form not found", 404);
 	}
+	if (row.websiteAccess === "server" && !isMember) {
+		throw new UploadError("Form not found", 404);
+	}
 	const passwordCheck = await checkFormPassword({
 		ip: viewer.ip ?? null,
 		isMember,

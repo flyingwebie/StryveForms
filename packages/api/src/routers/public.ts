@@ -88,7 +88,10 @@ async function loadAvailableForm(ctx: Context, slug: string) {
 		throw new TRPCError({ code: "NOT_FOUND", message: "Form not found" });
 	}
 	const isMember = await isOwnerViewing(ctx, row);
-	if (!canViewForm(formAvailability(row), isMember)) {
+	// Server-only forms take answers through the submit key and nothing else, so
+	// the hosted page must not be a way around it.
+	const closedToPublic = row.websiteAccess === "server" && !isMember;
+	if (closedToPublic || !canViewForm(formAvailability(row), isMember)) {
 		throw new TRPCError({ code: "NOT_FOUND", message: "Form not found" });
 	}
 	return { isMember, row };

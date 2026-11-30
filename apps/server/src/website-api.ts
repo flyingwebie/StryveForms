@@ -37,7 +37,7 @@ import { createLimiter } from "./rate-limit";
 import { db, services } from "./services";
 
 const MINUTE_MS = 60_000;
-const MAX_BODY_BYTES = 1024 * 1024;
+const MAX_BODY_BYTES = 128 * 1024;
 const MAX_SLUG = 200;
 const BEARER = /^Bearer\s+(.+)$/i;
 const FORM_POST = /^(application\/x-www-form-urlencoded|multipart\/form-data)/i;
@@ -52,8 +52,11 @@ const HTML_SPECIAL = /[&<>"']/g;
 
 // Per visitor. A server with the submit key is limited per visitor it names,
 // and per form when it names none.
-const visitorLimit = createLimiter({ limit: 30, windowMs: MINUTE_MS });
+const visitorLimit = createLimiter({ limit: 10, windowMs: MINUTE_MS });
 const serverLimit = createLimiter({ limit: 600, windowMs: MINUTE_MS });
+// Every request from one address, refused ones included. Generous, because a
+// website's server sends all its visitors from one address.
+const attemptLimit = createLimiter({ limit: 600, windowMs: MINUTE_MS });
 const readLimit = createLimiter({ limit: 120, windowMs: MINUTE_MS });
 
 function escapeHtml(text: string): string {
@@ -90,10 +93,7 @@ function tooMany(c: Context, retryAfter: number) {
 function allowOrigin(c: Context, row: FormRow | null): boolean {
 	const origin = c.req.header("origin") ?? null;
 	c.header("Vary", "Origin");
-	if (!(origin && row)) {
-		return !origin;
-	}
-	if (!websiteOriginAllowed(row, origin, services.config)) {
+	if (!(origin && row && websiteOriginAllowed(row, origin, services.config))) {
 		return false;
 	}
 	c.header("Access-Control-Allow-Origin", origin);
@@ -105,7 +105,8 @@ async function loadForm(c: Context): Promise<FormRow | null> {
 	if (!slug || slug.length > MAX_SLUG) {
 		return null;
 	}
-	return await findPublicForm(db, slug);
+	const row = await findPublicForm(db, slug);
+	return row && row.websiteAccess !== "off" ? row : null;
 }
 
 const notFound = () => websiteError(404, "not_found", "Form not found.");
@@ -214,8 +215,9 @@ websiteApi.get("/forms/:slug", async (c) => {
 	if (!row || row.visibility === "draft") {
 		return errorResponse(c, notFound());
 	}
-	if (!allowOrigin(c, row)) {
-		return errorResponse(c, originRefused());
+	const access = authorize(c, row);
+	if ("code" in access) {
+		return errorResponse(c, access);
 	}
 	c.header("Cache-Control", "no-store");
 	return c.json(await describeWebsiteForm(db, row, services.config));
@@ -263,12 +265,16 @@ function authorize(
 	const bearer = c.req.header("authorization")?.match(BEARER)?.[1] ?? null;
 	const trusted = isTrustedServer(row, bearer);
 	if (bearer && !trusted) {
-		return websiteError(401, "invalid_request", "This submit key isn't valid.");
+		return websiteError(401, "invalid_key", "This submit key isn't valid.");
 	}
 	return allowOrigin(c, row) || trusted ? { trusted } : originRefused();
 }
 
 websiteApi.post("/forms/:slug/submissions", async (c) => {
+	const attempt = attemptLimit.check(clientIp(c) ?? "unknown");
+	if (!attempt.ok) {
+		return tooMany(c, attempt.retryAfter);
+	}
 	const row = await loadForm(c);
 	if (!row) {
 		return errorResponse(c, notFound());

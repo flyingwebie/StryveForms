@@ -5,13 +5,11 @@
  * The website draws the form; StryveForms validates, stores and notifies.
  * Field ids are the contract between the two.
  *
- * Who may submit:
- *   - a browser, when its origin is on the form's "Allowed websites" list (or
- *     is this instance itself). It passes the form's captcha like any visitor.
- *   - anything that sends no `Origin` header (curl, a server), the same as the
- *     hosted form page allows, also subject to the captcha.
- *   - a server holding the form's submit key. It is trusted: no captcha, and
- *     it may say who the visitor is (IP address, browser, referring page).
+ * Who may submit depends on the form's website access (off by default):
+ *   - `server`: only a server holding the submit key. It is trusted to name the
+ *     visitor (IP address, browser, referring page) and needs no captcha.
+ *   - `browser`: also pages on an allowed website. `Origin` is easy to fake
+ *     outside a browser, so a verified captcha is always required as well.
  */
 import type { Database } from "@StryveForms/db";
 import {
@@ -31,7 +29,7 @@ import type { AppConfig, Services } from "../context";
 import { checkFormPassword } from "../lib/form-password";
 import type { FormRow } from "../lib/serialize";
 import { submitKeyMatches } from "../lib/submit-key";
-import { verifyCaptcha } from "./captcha";
+import { canEnforceCaptcha, verifyCaptcha } from "./captcha";
 import { completedCount, submitForm } from "./submissions";
 
 const MAX_HEADER_VALUE = 2048;
@@ -40,9 +38,11 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export type WebsiteErrorCode =
 	| "captcha_failed"
+	| "captcha_required"
 	| "form_closed"
 	| "form_full"
 	| "invalid_request"
+	| "invalid_key"
 	| "not_found"
 	| "origin_not_allowed"
 	| "password_locked"
@@ -79,16 +79,16 @@ function originOf(url: string): string | null {
 }
 
 /**
- * Whether a browser on `origin` may use this form's endpoint. A request
- * without an `Origin` header isn't a cross-site browser call, so it passes.
+ * Whether a browser on `origin` may use this form's endpoint. Browsers always
+ * send `Origin` on a POST, so a request without one is refused.
  */
 export function websiteOriginAllowed(
-	row: Pick<FormRow, "allowedOrigins">,
+	row: Pick<FormRow, "allowedOrigins" | "websiteAccess">,
 	origin: string | null,
 	config: Pick<AppConfig, "appUrl" | "serverUrl">
 ): boolean {
-	if (!origin) {
-		return true;
+	if (!origin || row.websiteAccess !== "browser") {
+		return false;
 	}
 	const own = [originOf(config.appUrl), originOf(config.serverUrl)];
 	return own.includes(origin) || isOriginAllowed(origin, row.allowedOrigins);
@@ -346,6 +346,43 @@ export function isTrustedServer(row: FormRow, bearer: string | null): boolean {
 	return submitKeyMatches(row, bearer);
 }
 
+/**
+ * A browser submission always needs a captcha this instance can verify. It
+ * fails closed: no captcha on the form, or no secret key, means no submission.
+ * Drafts are refused because a captcha token only covers one request.
+ */
+async function checkBrowserCaptcha(
+	services: Services,
+	row: FormRow,
+	{ body, visitor }: WebsiteSubmitInput
+): Promise<WebsiteError | null> {
+	if (
+		!(row.useCaptcha && canEnforceCaptcha(services.config, row.captchaProvider))
+	) {
+		return websiteError(
+			403,
+			"captcha_required",
+			"Sending from the browser needs a captcha turned on and configured for this form."
+		);
+	}
+	if (body.partial) {
+		return websiteError(
+			400,
+			"invalid_request",
+			"Partial submissions need the submit key."
+		);
+	}
+	const passed = await verifyCaptcha(
+		services.config,
+		row.captchaProvider as "hcaptcha" | "recaptcha" | "turnstile",
+		body.captchaToken,
+		visitor.ip
+	);
+	return passed
+		? null
+		: websiteError(400, "captcha_failed", "Please complete the captcha.");
+}
+
 /** Checks access (availability, password, captcha), then stores the answers. */
 export async function submitFromWebsite(
 	db: Database,
@@ -399,20 +436,10 @@ export async function submitFromWebsite(
 			submissionId: null,
 		};
 	}
-	const isFinal = !(body.partial && row.enablePartialSubmissions);
-	if (isFinal && row.useCaptcha && !trusted) {
-		const passed = await verifyCaptcha(
-			services.config,
-			row.captchaProvider as "hcaptcha" | "recaptcha" | "turnstile",
-			body.captchaToken,
-			visitor.ip
-		);
-		if (!passed) {
-			return websiteError(
-				400,
-				"captcha_failed",
-				"Please complete the captcha."
-			);
+	if (!trusted) {
+		const refused = await checkBrowserCaptcha(services, row, input);
+		if (refused) {
+			return refused;
 		}
 	}
 	try {
