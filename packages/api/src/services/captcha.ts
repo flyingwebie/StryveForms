@@ -22,6 +22,17 @@ function secretFor(
 	}
 }
 
+/** True when this instance can really check this provider's tokens. */
+export function canEnforceCaptcha(
+	config: AppConfig,
+	provider: string
+): boolean {
+	return (
+		provider in VERIFY_URLS &&
+		Boolean(secretFor(config, provider as CaptchaProvider))
+	);
+}
+
 /**
  * Checks a captcha token with the provider. Returns true when the instance
  * has no secret configured for that provider (captcha can't be enforced).

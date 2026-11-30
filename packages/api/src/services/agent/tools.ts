@@ -35,6 +35,7 @@ import { z } from "zod";
 import type { Services } from "../../context";
 import type { Capability } from "../../lib/access";
 import { requireForm, requireWorkspace } from "../../lib/access";
+import { assertFieldIdsKept } from "../../lib/field-lock";
 import { shareUrl } from "../../lib/files";
 import { formSlug, newId, slugify } from "../../lib/ids";
 import { toFormColumns } from "../../lib/serialize";
@@ -277,9 +278,15 @@ export async function updateFormFields(
 	ctx: AgentContext,
 	input: z.infer<typeof updateFormFieldsInput>
 ) {
-	const { form: row } = await requireFormForAgent(ctx, input.formId, "edit");
+	const { form: row } = await requireFormForAgent(
+		ctx,
+		input.formId,
+		"edit",
+		"edit_forms"
+	);
 	await snapshotFormVersion(ctx.db, row, ctx.userId);
 	const properties = buildFields(input.fields);
+	assertFieldIdsKept(row, properties);
 	const previous = row.properties as { id: string }[];
 	const keptIds = new Set(properties.map((p) => p.id));
 	const removedNow = previous.filter((p) => !keptIds.has(p.id));
@@ -311,7 +318,12 @@ export async function updateFormSettings(
 	ctx: AgentContext,
 	input: z.infer<typeof updateFormSettingsInput>
 ) {
-	const { form: row } = await requireFormForAgent(ctx, input.formId, "edit");
+	const { form: row } = await requireFormForAgent(
+		ctx,
+		input.formId,
+		"edit",
+		"edit_forms"
+	);
 	await snapshotFormVersion(ctx.db, row, ctx.userId);
 	const { formId, closesAt, ...rest } = input;
 	await ctx.db
@@ -336,7 +348,12 @@ export async function setFormVisibility(
 	ctx: AgentContext,
 	input: z.infer<typeof setFormVisibilityInput>
 ) {
-	const { form: row } = await requireFormForAgent(ctx, input.formId, "edit");
+	const { form: row } = await requireFormForAgent(
+		ctx,
+		input.formId,
+		"edit",
+		"publish_forms"
+	);
 	await ctx.db
 		.update(form)
 		.set({ visibility: input.visibility })

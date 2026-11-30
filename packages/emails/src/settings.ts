@@ -231,7 +231,7 @@ export const emailSettingsSchema = z
 		darkTextColor: nullableHexColor(),
 		emailDarkMode: z.enum(EMAIL_DARK_MODES),
 		fontFamily: z.enum(EMAIL_FONT_FAMILIES),
-		footerText: z.string().max(2000).nullable(),
+		footerText: z.string().max(10_000).nullable(),
 		headerStyle: z.enum(EMAIL_HEADER_STYLES),
 		headingColor: hexColor(),
 		logoAlign: z.enum(EMAIL_LOGO_ALIGNS),

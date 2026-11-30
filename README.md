@@ -108,6 +108,36 @@ Copy the link, post it to social networks, download a QR code (PNG or SVG), buil
 or embed the form as an auto-resizing iframe or a fully customisable popup launcher — with a live
 preview and a copy-paste snippet.
 
+### Or keep your own form
+
+Already have a form you designed on your own website? Keep it. Send its answers to
+`POST /api/v1/forms/<slug>/submissions` and StryveForms validates them against the form's fields,
+stores them and runs your notifications and integrations. The **Share → Your own form** tab shows
+the endpoint, the field IDs to use and ready-to-paste code.
+
+```js
+await fetch("https://forms.example.com/api/v1/forms/contact-ab12cd/submissions", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({ captchaToken, data: { name: "Ada", email: "ada@example.com", message: "Hello" } }),
+});
+// 201 { ok: true, submissionId, status, redirectUrl }
+// 422 { ok: false, error: { code: "validation_failed", message, fields: { email: "…" } } }
+```
+
+- **Off by default.** Choose *My server only* (submit key required, public form page closed) or
+  *My website's pages* (allowed websites plus a captcha on every submission).
+- **From the browser:** list your website under *Allowed websites*; other sites are refused. The
+  captcha is mandatory. A plain `<form method="post">` works too, without JavaScript.
+- **From your server:** create a *submit key* and send it as `Authorization: Bearer sfk_…`. Your
+  server may then say who the visitor is with `X-Respondent-IP`, `X-Respondent-User-Agent` and
+  `X-Respondent-Referer`.
+- **Retries:** send an `Idempotency-Key` header and a repeated request is never stored twice.
+- **No silent data loss:** a field the form doesn't have is refused by name, and *Lock field IDs*
+  stops fields being renamed or removed while your website depends on them.
+- `GET /api/v1/forms/<slug>` returns the field ids, types and options. File uploads aren't
+  supported on this endpoint yet.
+
 ### Submissions & analytics
 
 <picture>

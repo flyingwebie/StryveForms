@@ -6,6 +6,7 @@
 
 import type { FormField } from "@StryveForms/forms/types";
 import { fieldOptions } from "@StryveForms/forms/types";
+import { normalizeSelectValues } from "@StryveForms/forms/validation";
 import { answerFields } from "@StryveForms/forms/values";
 import type { FormRow } from "../../lib/serialize";
 import type { SubmissionRow } from "./payload";
@@ -90,9 +91,13 @@ export function buildSampleSubmission(form: FormRow): SubmissionRow {
 	return {
 		completionTime: 42,
 		createdAt: now,
-		data: buildSampleData(
+		// Stored answers hold option names, not ids, so samples must too.
+		data: normalizeSelectValues(
 			form.properties as FormField[],
-			form.removedProperties as FormField[]
+			buildSampleData(
+				form.properties as FormField[],
+				form.removedProperties as FormField[]
+			)
 		),
 		formId: form.id,
 		id: "test-submission",

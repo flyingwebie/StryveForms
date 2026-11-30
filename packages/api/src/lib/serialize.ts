@@ -91,6 +91,14 @@ export function toFormDto(row: FormRow, config: AppConfig) {
 		workspaceId: row.workspaceId,
 		creatorId: row.creatorId,
 		hasPassword: row.passwordHash !== null,
+		/** Submitting from the owner's own website. Never includes the submit key itself. */
+		website: {
+			access: row.websiteAccess,
+			allowedOrigins: row.allowedOrigins,
+			hasSubmitKey: row.submitKeyHash !== null,
+			lockFieldIds: row.lockFieldIds,
+			submitKeyHint: row.submitKeyHint,
+		},
 		removedProperties: row.removedProperties as FormField[],
 		shareUrl: shareUrl(config, row.slug, row.customDomain),
 		createdAt: row.createdAt.toISOString(),

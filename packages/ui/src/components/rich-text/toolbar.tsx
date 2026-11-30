@@ -55,7 +55,7 @@ import { type ReactNode, useRef, useState } from "react";
 
 import type { MentionItem } from "./field-mention";
 
-export type ToolbarVariant = "full" | "basic";
+export type ToolbarVariant = "full" | "basic" | "chat" | "chat-no-underline";
 
 /** Quick AI writing actions offered from the toolbar's "AI" menu. */
 export type AiAction =
@@ -825,13 +825,15 @@ export function RichTextToolbar({
 			>
 				<Italic />
 			</ToolButton>
-			<ToolButton
-				active={s.underline}
-				label="Underline"
-				onClick={() => chain().toggleUnderline().run()}
-			>
-				<Underline />
-			</ToolButton>
+			{variant === "chat-no-underline" ? null : (
+				<ToolButton
+					active={s.underline}
+					label="Underline"
+					onClick={() => chain().toggleUnderline().run()}
+				>
+					<Underline />
+				</ToolButton>
+			)}
 			<LinkButton editor={editor} />
 			<ToolButton
 				active={s.bulletList}
@@ -847,13 +849,46 @@ export function RichTextToolbar({
 			>
 				<ListOrdered />
 			</ToolButton>
+			{variant === "chat" || variant === "chat-no-underline" ? (
+				<>
+					<Divider />
+					<ToolButton
+						active={s.strike}
+						label="Strikethrough"
+						onClick={() => chain().toggleStrike().run()}
+					>
+						<Strikethrough />
+					</ToolButton>
+					<ToolButton
+						active={s.code}
+						label="Inline code"
+						onClick={() => chain().toggleCode().run()}
+					>
+						<Code />
+					</ToolButton>
+					<ToolButton
+						active={s.codeBlock}
+						label="Code block"
+						onClick={() => chain().toggleCodeBlock().run()}
+					>
+						<SquareCode />
+					</ToolButton>
+					<ToolButton
+						active={s.blockquote}
+						label="Quote"
+						onClick={() => chain().toggleBlockquote().run()}
+					>
+						<Quote />
+					</ToolButton>
+				</>
+			) : null}
 			{variant === "full" ? (
 				<>
 					<Divider />
 					<FullTools editor={editor} onImageUpload={onImageUpload} />
 				</>
 			) : null}
-			{mentions ? (
+			{mentions && !variant.startsWith("chat") ? (
 				<>
 					<Divider />
 					<MentionButton editor={editor} mentions={mentions} />

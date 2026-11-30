@@ -9,6 +9,7 @@ import {
 } from "lucide-react";
 
 import { useTRPC } from "@/utils/trpc";
+import type { PreviewSource } from "./delivery-preview";
 
 /**
  * "Send test": fires a realistic sample payload through this integration's
@@ -21,6 +22,7 @@ export function TestSendButton({
 	id,
 	integrationId,
 	settings,
+	source,
 }: {
 	data: Record<string, unknown>;
 	formId: string;
@@ -28,6 +30,7 @@ export function TestSendButton({
 	id?: string;
 	integrationId: string;
 	settings: Record<string, unknown>;
+	source: PreviewSource;
 }) {
 	const trpc = useTRPC();
 	const sendTest = useMutation(trpc.integration.sendTest.mutationOptions());
@@ -37,7 +40,14 @@ export function TestSendButton({
 			<Button
 				disabled={sendTest.isPending}
 				onClick={() =>
-					sendTest.mutate({ data, formId, id, integrationId, settings })
+					sendTest.mutate({
+						data,
+						formId,
+						id,
+						integrationId,
+						settings,
+						source,
+					})
 				}
 				size="sm"
 				type="button"
@@ -51,8 +61,8 @@ export function TestSendButton({
 				Send test
 			</Button>
 			<p className="text-muted-foreground text-xs">
-				Sends a sample payload (marked as a test) using this integration's
-				current settings, without needing a real submission.
+				Really sends the answers chosen above, marked as a test, using the
+				settings in this window.
 			</p>
 			{sendTest.data ? (
 				<div

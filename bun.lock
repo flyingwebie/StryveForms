@@ -22,7 +22,7 @@
     },
     "apps/cli": {
       "name": "stryveforms",
-      "version": "1.0.0",
+      "version": "1.2.0",
       "bin": {
         "stryveforms": "./src/index.ts",
       },

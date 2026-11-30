@@ -1,5 +1,6 @@
 import type { FormDto } from "@StryveForms/api/lib/serialize";
-import type { FormField } from "@StryveForms/forms/types";
+import { SYSTEM_VARIABLES } from "@StryveForms/forms/system-variables";
+import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -24,6 +25,7 @@ import ConditionPicker, {
 	logicToCondition,
 	type SimpleCondition,
 } from "./condition-picker";
+import { DeliveryPreview, type PreviewSource } from "./delivery-preview";
 import {
 	ChatFields,
 	DiscordSettingsFields,
@@ -31,8 +33,6 @@ import {
 	type IntegrationData,
 	type IntegrationSettings,
 	type PdfTemplateOption,
-	SlackSettingsFields,
-	TelegramFields,
 	TelegramSettingsFields,
 	WebhookFields,
 	WebhookLikeSettingsFields,
@@ -59,20 +59,45 @@ const WEBHOOK_AUTOMATION_IDS = new Set([
 	"albato",
 ]);
 
+const CHAT_TARGETS: Record<
+	string,
+	| { app: "discord" | "slack" | "telegram"; key: string; label: string }
+	| undefined
+> = {
+	discord: {
+		app: "discord",
+		key: "discord_webhook_url",
+		label: "Discord webhook URL",
+	},
+	slack: { app: "slack", key: "slack_webhook_url", label: "Slack webhook URL" },
+	telegram: { app: "telegram", key: "chat_id", label: "Chat ID" },
+};
+
 function FieldsFor({
 	data,
+	computedVariables,
 	fields,
 	integrationId,
 	pdfTemplates,
 	setData,
+	setSettings,
+	settings,
 }: {
+	computedVariables: ComputedVariable[];
 	data: IntegrationData;
 	fields: FormField[];
 	integrationId: string;
 	pdfTemplates: PdfTemplateOption[];
 	setData: (data: IntegrationData) => void;
+	setSettings: (settings: IntegrationSettings) => void;
+	settings: IntegrationSettings;
 }) {
 	const mentions = fields.map((f) => ({ id: f.id, label: f.name }));
+	const chatMentions = [
+		...mentions,
+		...computedVariables.map((v) => ({ id: v.id, label: v.name })),
+		...SYSTEM_VARIABLES,
+	];
 
 	if (integrationId === "email") {
 		return (
@@ -85,30 +110,20 @@ function FieldsFor({
 			/>
 		);
 	}
-	if (integrationId === "slack") {
+	const chatTarget = CHAT_TARGETS[integrationId];
+	if (chatTarget) {
 		return (
 			<ChatFields
+				app={chatTarget.app}
 				data={data}
-				mentions={mentions}
+				mentions={chatMentions}
 				setData={setData}
-				urlKey="slack_webhook_url"
-				urlLabel="Slack webhook URL"
+				setSettings={setSettings}
+				settings={settings}
+				targetKey={chatTarget.key}
+				targetLabel={chatTarget.label}
 			/>
 		);
-	}
-	if (integrationId === "discord") {
-		return (
-			<ChatFields
-				data={data}
-				mentions={mentions}
-				setData={setData}
-				urlKey="discord_webhook_url"
-				urlLabel="Discord webhook URL"
-			/>
-		);
-	}
-	if (integrationId === "telegram") {
-		return <TelegramFields data={data} mentions={mentions} setData={setData} />;
 	}
 	if (WEBHOOK_AUTOMATION_IDS.has(integrationId)) {
 		return <WebhookFields data={data} setData={setData} />;
@@ -133,11 +148,6 @@ function SettingsFor({
 				setSettings={setSettings}
 				settings={settings}
 			/>
-		);
-	}
-	if (integrationId === "slack") {
-		return (
-			<SlackSettingsFields setSettings={setSettings} settings={settings} />
 		);
 	}
 	if (integrationId === "discord") {
@@ -173,6 +183,7 @@ export default function IntegrationDialog({
 	const queryClient = useQueryClient();
 	const [data, setData] = useState<IntegrationData>({});
 	const [settings, setSettings] = useState<IntegrationSettings>({});
+	const [source, setSource] = useState<PreviewSource>("sample");
 	const [active, setActive] = useState(true);
 	const [condition, setCondition] = useState<SimpleCondition | null>(null);
 
@@ -252,7 +263,7 @@ export default function IntegrationDialog({
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+			<DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
 				<DialogHeader>
 					<DialogTitle>{displayName}</DialogTitle>
 					{description ? (
@@ -265,11 +276,14 @@ export default function IntegrationDialog({
 				)}
 
 				<FieldsFor
+					computedVariables={form.computedVariables as ComputedVariable[]}
 					data={data}
 					fields={fields}
 					integrationId={integrationId}
 					pdfTemplates={pdfTemplates}
 					setData={setData}
+					setSettings={setSettings}
+					settings={settings}
 				/>
 
 				<SettingsFor
@@ -287,13 +301,22 @@ export default function IntegrationDialog({
 				</div>
 
 				{integrationId === "email" ? null : (
-					<div className="border-border border-t pt-4">
+					<div className="space-y-4 border-border border-t pt-4">
+						<DeliveryPreview
+							data={data}
+							formId={form.id}
+							integrationId={integrationId}
+							onSourceChange={setSource}
+							settings={settings}
+							source={source}
+						/>
 						<TestSendButton
 							data={data}
 							formId={form.id}
 							id={existing?.id}
 							integrationId={integrationId}
 							settings={settings}
+							source={source}
 						/>
 					</div>
 				)}

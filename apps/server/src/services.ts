@@ -9,6 +9,7 @@ import { emails } from "@StryveForms/emails/messages";
 import { ENV } from "./env.server";
 
 const DEFAULT_IMPORT_RATE = 60;
+const TRAILING_SLASH = /\/$/;
 
 export const db = createDb(ENV);
 
@@ -65,6 +66,13 @@ const extraOrigins = [
 			]
 		: []),
 ];
+
+/** Browser origins allowed to call the API with the sign-in cookie. */
+export const trustedOrigins: ReadonlySet<string> = new Set(
+	[ENV.CORS_ORIGIN, ENV.APP_URL, ENV.BETTER_AUTH_URL, ...extraOrigins]
+		.filter((origin): origin is string => Boolean(origin))
+		.map((origin) => origin.replace(TRAILING_SLASH, ""))
+);
 
 export const auth = createAuth(ENV, db, {
 	appName: config.appName,

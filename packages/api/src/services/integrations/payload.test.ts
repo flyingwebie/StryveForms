@@ -43,6 +43,7 @@ function buildSubmission(data: Record<string, unknown>): SubmissionRow {
 		data,
 		formId: "form-1",
 		id: "sub-1",
+		idempotencyKey: null,
 		legacyOpnformId: null,
 		meta: {},
 		publicId: "pub-1",

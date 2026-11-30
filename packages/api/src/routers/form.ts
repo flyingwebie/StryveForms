@@ -15,15 +15,23 @@ import {
 	formUpdateSchema,
 	VISIBILITIES,
 } from "@StryveForms/forms/settings";
+import {
+	MAX_ALLOWED_ORIGINS,
+	normalizeOrigin,
+	normalizeOrigins,
+	WEBSITE_ACCESS,
+} from "@StryveForms/forms/website";
 import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, ilike, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { protectedProcedure, router } from "../index";
 import { type Capability, requireForm, requireWorkspace } from "../lib/access";
+import { assertFieldIdsKept, assertSlugKept } from "../lib/field-lock";
 import { folderSubtreeIds } from "../lib/folders";
 import { formSlug, newId, slugify } from "../lib/ids";
 import { type FormRow, toFormColumns, toFormDto } from "../lib/serialize";
+import { generateSubmitKey } from "../lib/submit-key";
 import { getTemplate } from "../services/templates";
 
 const BULK_MAX_IDS = 200;
@@ -76,6 +84,11 @@ async function snapshotForm(
 		creatorId: _c,
 		createdAt: _ca,
 		passwordHash: _p,
+		websiteAccess: _wa,
+		allowedOrigins: _ao,
+		lockFieldIds: _lf,
+		submitKeyHash: _kh,
+		submitKeyHint: _kt,
 		...snapshot
 	} = row;
 	await db.insert(formVersion).values({
@@ -369,6 +382,9 @@ export const formRouter = router({
 					"publish_forms"
 				);
 			}
+			if (input.data.properties) {
+				assertFieldIdsKept(row, input.data.properties);
+			}
 			await snapshotForm(ctx.db, row, ctx.session.user.id);
 
 			const columns = toFormColumns(input.data);
@@ -438,6 +454,7 @@ export const formRouter = router({
 				"edit",
 				"edit_forms"
 			);
+			assertSlugKept(row);
 			const slug = input.slug ?? (await uniqueSlug(ctx.db, row.title));
 			const [taken] = await ctx.db
 				.select({ id: form.id })
@@ -471,6 +488,12 @@ export const formRouter = router({
 				updatedAt: _u,
 				legacyOpnformId: _l,
 				legacySlug: _ls,
+				// The copy has a new link and no website pointing at it yet.
+				websiteAccess: _wa,
+				allowedOrigins: _ao,
+				lockFieldIds: _lf,
+				submitKeyHash: _kh,
+				submitKeyHint: _kt,
 				...rest
 			} = row;
 			await ctx.db.insert(form).values({
@@ -483,6 +506,98 @@ export const formRouter = router({
 				autoIncrementSequence: 0,
 			});
 			return { id, slug };
+		}),
+
+	/**
+	 * Settings for a form filled in on the owner's own website
+	 * (`POST /api/v1/forms/:slug/submissions`): which websites may send answers
+	 * from the browser, and whether field ids and the link are locked.
+	 */
+	setWebsiteAccess: protectedProcedure
+		.input(
+			z.object({
+				id: z.string(),
+				allowedOrigins: z
+					.array(z.string().max(300))
+					.max(MAX_ALLOWED_ORIGINS)
+					.optional(),
+				access: z.enum(WEBSITE_ACCESS).optional(),
+				lockFieldIds: z.boolean().optional(),
+			})
+		)
+		.mutation(async ({ ctx, input }) => {
+			await requireForm(
+				ctx.db,
+				input.id,
+				ctx.session.user.id,
+				"edit",
+				"edit_forms"
+			);
+			const invalid = (input.allowedOrigins ?? []).filter(
+				(origin) => normalizeOrigin(origin) === null
+			);
+			if (invalid.length > 0) {
+				throw new TRPCError({
+					code: "BAD_REQUEST",
+					message: `Not a website address: ${invalid.join(", ")}. Use the form https://example.com.`,
+				});
+			}
+			const [updated] = await ctx.db
+				.update(form)
+				.set({
+					...(input.allowedOrigins
+						? { allowedOrigins: normalizeOrigins(input.allowedOrigins) }
+						: {}),
+					...(input.access ? { websiteAccess: input.access } : {}),
+					...(input.lockFieldIds === undefined
+						? {}
+						: { lockFieldIds: input.lockFieldIds }),
+				})
+				.where(eq(form.id, input.id))
+				.returning();
+			if (!updated) {
+				throw new TRPCError({ code: "NOT_FOUND", message: "Form not found" });
+			}
+			return toFormDto(updated, ctx.services.config).website;
+		}),
+
+	/**
+	 * Creates (or replaces) the form's submit key and returns it once. Only its
+	 * hash is stored, so it can't be shown again; a replaced key stops working.
+	 */
+	createSubmitKey: protectedProcedure
+		.input(z.object({ id: z.string() }))
+		.mutation(async ({ ctx, input }) => {
+			await requireForm(
+				ctx.db,
+				input.id,
+				ctx.session.user.id,
+				"edit",
+				"edit_forms"
+			);
+			const { hash, hint, key } = generateSubmitKey();
+			await ctx.db
+				.update(form)
+				.set({ submitKeyHash: hash, submitKeyHint: hint })
+				.where(eq(form.id, input.id));
+			return { hint, key };
+		}),
+
+	revokeSubmitKey: protectedProcedure
+		.input(z.object({ id: z.string() }))
+		.mutation(async ({ ctx, input }) => {
+			await requireForm(
+				ctx.db,
+				input.id,
+				ctx.session.user.id,
+				"edit",
+				"edit_forms"
+			);
+			await ctx.db
+				.update(form)
+				.set({ submitKeyHash: null, submitKeyHint: null })
+				.where(eq(form.id, input.id));
+			return { ok: true };
 		}),
 
 	move: protectedProcedure
@@ -569,12 +684,22 @@ export const formRouter = router({
 					message: "Version not found",
 				});
 			}
-			await snapshotForm(ctx.db, row, ctx.session.user.id);
 			const snapshot = version.snapshot as Partial<FormRow>;
+			assertFieldIdsKept(row, (snapshot.properties ?? []) as { id: string }[]);
+			await snapshotForm(ctx.db, row, ctx.session.user.id);
+			// The website connection (allowed websites, lock, submit key) isn't part
+			// of a form's design, so restoring an old version never changes it.
+			// Nor does it publish or close the form: that needs its own permission.
 			const {
+				visibility: _v,
 				slug: _s,
 				updatedAt: _u,
 				deletedAt: _d,
+				websiteAccess: _wa,
+				allowedOrigins: _ao,
+				lockFieldIds: _lf,
+				submitKeyHash: _kh,
+				submitKeyHint: _kt,
 				...restorable
 			} = snapshot;
 			await ctx.db

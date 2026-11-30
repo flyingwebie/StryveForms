@@ -55,6 +55,7 @@ import {
 	XGlyph,
 } from "./social-icons";
 import { buildSocialLinks } from "./social-links";
+import { WebsitePanel } from "./website-panel";
 
 const SOCIAL_ICONS = {
 	email: Mail,
@@ -277,6 +278,7 @@ export function ShareContent({ form }: { form: FormDto }) {
 					<TabsTrigger value="qr">QR code</TabsTrigger>
 					<TabsTrigger value="prefill">Prefill link</TabsTrigger>
 					<TabsTrigger value="embed">Embed</TabsTrigger>
+					<TabsTrigger value="website">Your own form</TabsTrigger>
 				</TabsList>
 				<TabsContent className="min-w-0 pt-5" value="social">
 					<SocialSection form={form} />
@@ -297,6 +299,9 @@ export function ShareContent({ form }: { form: FormDto }) {
 						brandColor={brandColor}
 						form={form}
 					/>
+				</TabsContent>
+				<TabsContent className="min-w-0 pt-5" value="website">
+					<WebsitePanel appOrigin={appOrigin} form={form} />
 				</TabsContent>
 			</Tabs>
 		</div>

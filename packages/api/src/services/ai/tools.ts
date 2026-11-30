@@ -19,7 +19,12 @@ import { toolDefinition } from "@tanstack/ai";
 import { and, desc, eq, ilike, inArray, isNull, sql } from "drizzle-orm";
 
 import type { Services } from "../../context";
-import { requireForm, requireWorkspace } from "../../lib/access";
+import {
+	type Capability,
+	requireForm,
+	requireWorkspace,
+} from "../../lib/access";
+import { assertFieldIdsKept } from "../../lib/field-lock";
 import { formSlug, newId, slugify } from "../../lib/ids";
 import { toFormColumns } from "../../lib/serialize";
 import { submissionFilters, toSubmissionDto } from "../../routers/submission";
@@ -136,13 +141,15 @@ function truncateValue(value: unknown): unknown {
 async function requireFormInWorkspace(
 	ctx: AiToolContext,
 	formId: string,
-	permission: "view" | "edit" = "view"
+	permission: "view" | "edit" = "view",
+	capability?: Capability
 ) {
 	const { form: row, membership } = await requireForm(
 		ctx.db,
 		formId,
 		ctx.userId,
-		permission
+		permission,
+		capability
 	);
 	if (row.workspaceId !== ctx.workspaceId) {
 		throw new Error("This form isn't in the active workspace.");
@@ -268,9 +275,15 @@ export function buildAgentTools(ctx: AiToolContext) {
 		inputSchema: updateFormFieldsInputSchema,
 		name: "update_form_fields",
 	}).server(async ({ fields, formId }) => {
-		const { form: row } = await requireFormInWorkspace(ctx, formId, "edit");
+		const { form: row } = await requireFormInWorkspace(
+			ctx,
+			formId,
+			"edit",
+			"edit_forms"
+		);
 		await snapshotFormVersion(ctx.db, row, ctx.userId);
 		const properties = buildFields(fields);
+		assertFieldIdsKept(row, properties);
 		const previous = row.properties as { id: string }[];
 		const keptIds = new Set(properties.map((p) => p.id));
 		const removedNow = previous.filter((p) => !keptIds.has(p.id));
