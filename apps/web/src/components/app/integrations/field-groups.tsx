@@ -288,73 +288,108 @@ function ChatOptions({
 	);
 }
 
-export function ChatFields({
-	data,
-	mentions,
-	setData,
-	urlKey,
-	urlLabel,
-}: {
-	data: IntegrationData;
-	mentions: MentionItem[];
-	setData: (data: IntegrationData) => void;
-	urlKey: string;
-	urlLabel: string;
-}) {
-	return (
-		<div className="space-y-4">
-			<Field label={urlLabel}>
-				<Input
-					onChange={(event) =>
-						setData({ ...data, [urlKey]: event.target.value })
-					}
-					placeholder="https://"
-					value={str(data, urlKey)}
-				/>
-			</Field>
-			<Field label="Message">
-				<RichTextEditor
-					mentions={mentions}
-					onChange={(html) => setData({ ...data, message: html })}
-					placeholder="New form submission"
-					showMentionChips
-					toolbar="none"
-					value={str(data, "message")}
-				/>
-			</Field>
-			<ChatOptions data={data} setData={setData} />
-		</div>
-	);
+interface ChatFormatOption {
+	label: string;
+	toolbar: "chat" | "chat-no-underline" | "none";
+	value: string;
 }
 
-export function TelegramFields({
+/** Each chat app's formats (first is the default) and what its messages can show. */
+const CHAT_APPS = {
+	discord: {
+		formats: [
+			{ label: "Rich embed", toolbar: "chat", value: "embed" },
+			{ label: "Plain text", toolbar: "none", value: "simple" },
+		],
+		settingKey: "format",
+	},
+	slack: {
+		formats: [
+			{ label: "Rich", toolbar: "chat-no-underline", value: "blocks" },
+			{ label: "Plain text", toolbar: "none", value: "simple" },
+		],
+		settingKey: "format",
+	},
+	telegram: {
+		formats: [
+			{ label: "MarkdownV2", toolbar: "chat", value: "MarkdownV2" },
+			{ label: "HTML", toolbar: "chat", value: "HTML" },
+			{ label: "Plain text", toolbar: "none", value: "None" },
+		],
+		settingKey: "parse_mode",
+	},
+} satisfies Record<string, { formats: ChatFormatOption[]; settingKey: string }>;
+
+/** Shows formatting as ordinary text: what a plain-text message will look like. */
+const PLAIN_LOOK = cn(
+	"[&_a]:font-normal [&_a]:text-inherit [&_a]:no-underline",
+	"[&_em]:not-italic [&_s]:no-underline [&_strong]:font-normal [&_u]:no-underline",
+	"[&_blockquote]:border-0 [&_blockquote]:p-0 [&_blockquote]:font-normal [&_blockquote]:not-italic",
+	"[&_code]:bg-transparent [&_code]:p-0 [&_code]:font-normal [&_code]:font-sans [&_pre]:bg-transparent [&_pre]:p-0 [&_pre]:text-inherit"
+);
+
+export function ChatFields({
+	app,
 	data,
 	mentions,
 	setData,
+	setSettings,
+	settings,
+	targetKey,
+	targetLabel,
 }: {
+	app: keyof typeof CHAT_APPS;
 	data: IntegrationData;
 	mentions: MentionItem[];
 	setData: (data: IntegrationData) => void;
+	setSettings: (settings: IntegrationSettings) => void;
+	settings: IntegrationSettings;
+	/** Where the message goes: a webhook URL or a chat ID. */
+	targetKey: string;
+	targetLabel: string;
 }) {
+	const { settingKey } = CHAT_APPS[app];
+	const formats: ChatFormatOption[] = CHAT_APPS[app].formats;
+	const format =
+		formats.find((option) => option.value === settings[settingKey]) ??
+		formats[0];
+	const isPlain = format?.toolbar === "none";
 	return (
 		<div className="space-y-4">
-			<Field label="Chat ID">
+			<Field label={targetLabel}>
 				<Input
 					onChange={(event) =>
-						setData({ ...data, chat_id: event.target.value })
+						setData({ ...data, [targetKey]: event.target.value })
 					}
-					value={str(data, "chat_id")}
+					placeholder={app === "telegram" ? undefined : "https://"}
+					value={str(data, targetKey)}
+				/>
+			</Field>
+			<Field label="Formatting">
+				<OptionButtons
+					onChange={(value) =>
+						setSettings({ ...settings, [settingKey]: value })
+					}
+					options={formats}
+					value={format?.value ?? ""}
 				/>
 			</Field>
 			<Field label="Message">
 				<RichTextEditor
+					className={isPlain ? PLAIN_LOOK : undefined}
 					mentions={mentions}
 					onChange={(html) => setData({ ...data, message: html })}
 					placeholder="New form submission"
 					showMentionChips
-					toolbar="none"
+					toolbar={format?.toolbar}
 					value={str(data, "message")}
 				/>
+				{isPlain ? (
+					<p className="text-muted-foreground text-xs">
+						Sent without formatting. Any formatting you added is kept in case
+						you switch back.
+					</p>
+				) : null}
 			</Field>
 			<ChatOptions data={data} setData={setData} />
 		</div>
@@ -378,11 +413,6 @@ const AUTH_TYPE_OPTIONS = [
 	{ label: "Bearer", value: "bearer" },
 	{ label: "Basic", value: "basic" },
 	{ label: "API key", value: "api_key" },
-] as const;
-
-const SLACK_FORMAT_OPTIONS = [
-	{ label: "Rich", value: "blocks" },
-	{ label: "Simple", value: "simple" },
 ] as const;
 
 const PAYLOAD_SHAPE_OPTIONS = [
@@ -637,35 +667,6 @@ export function WebhookLikeSettingsFields({
 
 /** Slack: payload format only — the webhook URL is the only credential, and
  * channel/username/icon can't be overridden per Slack's own docs. */
-export function SlackSettingsFields({
-	setSettings,
-	settings,
-}: {
-	setSettings: (settings: IntegrationSettings) => void;
-	settings: IntegrationSettings;
-}) {
-	return (
-		<div className="-mx-2">
-			<SettingsSection
-				description="How the message is formatted in Slack."
-				title="Message format"
-			>
-				<OptionButtons
-					onChange={(value) => setSettings({ ...settings, format: value })}
-					options={SLACK_FORMAT_OPTIONS}
-					value={str(settings, "format") || "blocks"}
-				/>
-				<p className="text-muted-foreground text-xs">
-					Rich shows each answer as a block; Simple sends one plain-text line
-					per field. Slack fixes the posting channel, name and icon to whatever
-					was chosen when this webhook was created — they can't be overridden
-					here.
-				</p>
-			</SettingsSection>
-		</div>
-	);
-}
-
 /** Discord: username/avatar/thread overrides are genuinely supported (unlike Slack). */
 export function DiscordSettingsFields({
 	setSettings,
@@ -677,29 +678,9 @@ export function DiscordSettingsFields({
 	return (
 		<div className="-mx-2 divide-y divide-border">
 			<SettingsSection
-				description="How the message is formatted in Discord."
-				title="Payload"
+				description="How the post appears in Discord."
+				title="Appearance"
 			>
-				<Field label="Format">
-					<Select
-						items={[
-							{ label: "Rich embed", value: "embed" },
-							{ label: "Simple (plain text)", value: "simple" },
-						]}
-						onValueChange={(value) =>
-							setSettings({ ...settings, format: value })
-						}
-						value={str(settings, "format") || "embed"}
-					>
-						<SelectTrigger className="w-full">
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value="embed">Rich embed</SelectItem>
-							<SelectItem value="simple">Simple (plain text)</SelectItem>
-						</SelectContent>
-					</Select>
-				</Field>
 				<div className="grid grid-cols-2 gap-3">
 					<Field label="Bot name override">
 						<Input
@@ -749,33 +730,6 @@ export function TelegramSettingsFields({
 }) {
 	return (
 		<div className="-mx-2 divide-y divide-border">
-			<SettingsSection
-				description="How the message text is formatted."
-				title="Payload"
-			>
-				<Field label="Formatting">
-					<Select
-						items={[
-							{ label: "MarkdownV2", value: "MarkdownV2" },
-							{ label: "HTML", value: "HTML" },
-							{ label: "Plain text", value: "None" },
-						]}
-						onValueChange={(value) =>
-							setSettings({ ...settings, parse_mode: value })
-						}
-						value={str(settings, "parse_mode") || "MarkdownV2"}
-					>
-						<SelectTrigger className="w-full">
-							<SelectValue />
-						</SelectTrigger>
-						<SelectContent>
-							<SelectItem value="MarkdownV2">MarkdownV2</SelectItem>
-							<SelectItem value="HTML">HTML</SelectItem>
-							<SelectItem value="None">Plain text</SelectItem>
-						</SelectContent>
-					</Select>
-				</Field>
-			</SettingsSection>
 			<SettingsSection description="Delivery behavior." title="Advanced">
 				<CheckField
 					checked={bool(settings, "silent")}

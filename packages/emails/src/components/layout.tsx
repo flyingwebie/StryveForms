@@ -1,5 +1,9 @@
 /** @jsxImportSource react */
 import {
+	type ChatElement,
+	parseChatHtml,
+} from "@StryveForms/forms/chat-markup";
+import {
 	Body,
 	Container,
 	Head,
@@ -10,7 +14,7 @@ import {
 	Section,
 	Text,
 } from "@react-email/components";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 
 import { autoDarkColor } from "../color";
 import type { EmailSettings } from "../settings";
@@ -233,6 +237,55 @@ function SocialLink({
 	);
 }
 
+/**
+ * Footer formatting as React elements: bold, italic, underline, links and
+ * paragraphs. Nothing is injected as HTML, and older plain text still works.
+ */
+function footerNodes(element: ChatElement, path = "f"): ReactNode[] {
+	return element.children.map((child, index) => {
+		const key = `${path}.${index}`;
+		if (typeof child === "string") {
+			return <Fragment key={key}>{child}</Fragment>;
+		}
+		const inner = footerNodes(child, key);
+		switch (child.tag) {
+			case "bold":
+				return <strong key={key}>{inner}</strong>;
+			case "italic":
+				return <em key={key}>{inner}</em>;
+			case "underline":
+				return <u key={key}>{inner}</u>;
+			case "strike":
+				return <s key={key}>{inner}</s>;
+			case "link":
+				return (
+					<a href={child.href} key={key} style={{ color: "inherit" }}>
+						{inner}
+					</a>
+				);
+			case "br":
+				return <br key={key} />;
+			case "li":
+				return (
+					<Fragment key={key}>
+						{"• "}
+						{inner}
+						<br />
+					</Fragment>
+				);
+			case "p":
+				return (
+					<Fragment key={key}>
+						{inner}
+						{index < element.children.length - 1 ? <br /> : null}
+					</Fragment>
+				);
+			default:
+				return <Fragment key={key}>{inner}</Fragment>;
+		}
+	});
+}
+
 function EmailFooter({
 	appName,
 	appUrl,
@@ -273,7 +326,7 @@ function EmailFooter({
 						whiteSpace: "pre-wrap" as const,
 					}}
 				>
-					{theme.footerText}
+					{footerNodes(parseChatHtml(theme.footerText))}
 				</Text>
 			) : null}
 			{theme.companyAddress ? (

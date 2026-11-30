@@ -47,7 +47,8 @@ export interface RichTextEditorProps {
 	showMentionChips?: boolean;
 	/** One line only (email subjects, redirect URLs): Enter does nothing, no block formatting. */
 	singleLine?: boolean;
-	toolbar?: "full" | "basic" | "none";
+	/** `chat` tools are the ones chat apps can show; Slack has no underline. */
+	toolbar?: "full" | "basic" | "chat" | "chat-no-underline" | "none";
 	value: string;
 }
 

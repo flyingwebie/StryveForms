@@ -23,6 +23,7 @@ import {
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
+import { RichTextEditor } from "@StryveForms/ui/components/rich-text-editor";
 import {
 	Select,
 	SelectContent,
@@ -32,7 +33,6 @@ import {
 } from "@StryveForms/ui/components/select";
 import { Separator } from "@StryveForms/ui/components/separator";
 import { Switch } from "@StryveForms/ui/components/switch";
-import { Textarea } from "@StryveForms/ui/components/textarea";
 import { PlusIcon, XIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -620,11 +620,13 @@ export default function EmailSettingsForm({
 
 			<Section title="Footer">
 				<div className="space-y-2">
-					<Label htmlFor="email-footer-text">Footer text</Label>
-					<Textarea
-						id="email-footer-text"
-						onChange={(e) => set("footerText", e.target.value || null)}
+					<Label>Footer text</Label>
+					<RichTextEditor
+						aria-label="Footer text"
+						minHeight={80}
+						onChange={(html) => set("footerText", html || null)}
 						placeholder="Questions? Reply to this email or contact us at…"
+						toolbar="basic"
 						value={value.footerText ?? ""}
 					/>
 				</div>

@@ -33,8 +33,6 @@ import {
 	type IntegrationData,
 	type IntegrationSettings,
 	type PdfTemplateOption,
-	SlackSettingsFields,
-	TelegramFields,
 	TelegramSettingsFields,
 	WebhookFields,
 	WebhookLikeSettingsFields,
@@ -61,6 +59,20 @@ const WEBHOOK_AUTOMATION_IDS = new Set([
 	"albato",
 ]);
 
+const CHAT_TARGETS: Record<
+	string,
+	| { app: "discord" | "slack" | "telegram"; key: string; label: string }
+	| undefined
+> = {
+	discord: {
+		app: "discord",
+		key: "discord_webhook_url",
+		label: "Discord webhook URL",
+	},
+	slack: { app: "slack", key: "slack_webhook_url", label: "Slack webhook URL" },
+	telegram: { app: "telegram", key: "chat_id", label: "Chat ID" },
+};
+
 function FieldsFor({
 	data,
 	computedVariables,
@@ -68,6 +80,8 @@ function FieldsFor({
 	integrationId,
 	pdfTemplates,
 	setData,
+	setSettings,
+	settings,
 }: {
 	computedVariables: ComputedVariable[];
 	data: IntegrationData;
@@ -75,6 +89,8 @@ function FieldsFor({
 	integrationId: string;
 	pdfTemplates: PdfTemplateOption[];
 	setData: (data: IntegrationData) => void;
+	setSettings: (settings: IntegrationSettings) => void;
+	settings: IntegrationSettings;
 }) {
 	const mentions = fields.map((f) => ({ id: f.id, label: f.name }));
 	const chatMentions = [
@@ -94,31 +110,19 @@ function FieldsFor({
 			/>
 		);
 	}
-	if (integrationId === "slack") {
+	const chatTarget = CHAT_TARGETS[integrationId];
+	if (chatTarget) {
 		return (
 			<ChatFields
+				app={chatTarget.app}
 				data={data}
 				mentions={chatMentions}
 				setData={setData}
-				urlKey="slack_webhook_url"
-				urlLabel="Slack webhook URL"
+				setSettings={setSettings}
+				settings={settings}
+				targetKey={chatTarget.key}
+				targetLabel={chatTarget.label}
 			/>
-		);
-	}
-	if (integrationId === "discord") {
-		return (
-			<ChatFields
-				data={data}
-				mentions={chatMentions}
-				setData={setData}
-				urlKey="discord_webhook_url"
-				urlLabel="Discord webhook URL"
-			/>
-		);
-	}
-	if (integrationId === "telegram") {
-		return (
-			<TelegramFields data={data} mentions={chatMentions} setData={setData} />
 		);
 	}
 	if (WEBHOOK_AUTOMATION_IDS.has(integrationId)) {
@@ -144,11 +148,6 @@ function SettingsFor({
 				setSettings={setSettings}
 				settings={settings}
 			/>
-		);
-	}
-	if (integrationId === "slack") {
-		return (
-			<SlackSettingsFields setSettings={setSettings} settings={settings} />
 		);
 	}
 	if (integrationId === "discord") {
@@ -283,6 +282,8 @@ export default function IntegrationDialog({
 					integrationId={integrationId}
 					pdfTemplates={pdfTemplates}
 					setData={setData}
+					setSettings={setSettings}
+					settings={settings}
 				/>
 
 				<SettingsFor

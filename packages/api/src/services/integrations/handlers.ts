@@ -4,8 +4,15 @@ import type { EmailBranding } from "@StryveForms/emails/components/layout";
 import type { Mailer, SendEmailInput } from "@StryveForms/emails/mailer";
 
 import { emails } from "@StryveForms/emails/messages";
+import {
+	type ChatElement,
+	chatLink,
+	escapeChat,
+	parseChatHtml,
+	renderChat,
+} from "@StryveForms/forms/chat-markup";
 import { evaluateComputedVariables } from "@StryveForms/forms/computed";
-import { resolveMentions } from "@StryveForms/forms/mentions";
+import { escapeHtml, resolveMentions } from "@StryveForms/forms/mentions";
 import { SYSTEM_VARIABLE_IDS } from "@StryveForms/forms/system-variables";
 import type { ComputedVariable } from "@StryveForms/forms/types";
 import { displayValueToText } from "@StryveForms/forms/values";
@@ -426,9 +433,10 @@ export const automationHandler: IntegrationHandler = webhookHandler;
 /* ------------------------------ Chat messages ---------------------------- */
 
 export interface ChatMessage {
+	/** The message as a tree of formatting, for the preview and each app's markup. */
+	content: ChatElement;
 	fields: { name: string; value: string }[];
 	links: { label: string; url: string }[];
-	text: string;
 }
 
 /** Variables every form has, next to its own fields. Ids match SYSTEM_VARIABLES. */
@@ -446,7 +454,14 @@ function systemVariables(
 	};
 }
 
-function chatMessage(run: IntegrationRun): ChatMessage {
+const DEFAULT_CHAT_MESSAGE = "<p><strong>New form submission</strong></p>";
+
+/** The same words with no formatting, for "plain text" settings. */
+function plainContent(content: ChatElement): ChatElement {
+	return { children: [renderChat(content, "plain")], tag: "root" };
+}
+
+function chatMessage(run: IntegrationRun, plain: boolean): ChatMessage {
 	const { config, data, form, submission } = run;
 	const fields = formatSubmissionFields(form, submission, config, {
 		includeHidden: bool(data.include_hidden_fields_submission_data),
@@ -475,63 +490,64 @@ function chatMessage(run: IntegrationRun): ChatMessage {
 			url: editSubmissionUrl(form, submission, config),
 		});
 	}
+	const html = resolveMentions(
+		str(data.message) || DEFAULT_CHAT_MESSAGE,
+		values,
+		{ computed: { ...systemVariables(run), ...computed }, mode: "html" }
+	);
+	const parsed = parseChatHtml(html);
+	const content = renderChat(parsed, "plain")
+		? parsed
+		: parseChatHtml(`<p>${escapeHtml(`New submission for ${form.title}`)}</p>`);
 	return {
+		content: plain ? plainContent(content) : content,
 		fields: bool(data.include_submission_data, true)
 			? fields
 					.filter((f) => f.display !== null)
 					.map((f) => ({ name: f.name, value: displayValueToText(f.display) }))
 			: [],
 		links,
-		text:
-			resolveMentions(str(data.message, "New form submission"), values, {
-				computed: { ...systemVariables(run), ...computed },
-				mode: "text",
-			}) || `New submission for ${form.title}`,
 	};
 }
 
-const escapeSlack = (s: string) =>
-	s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-
 function buildSlack(run: IntegrationRun): OutgoingRequest {
 	const url = str(run.data.slack_webhook_url);
-	const settings = parseSlackSettings(run.settings);
-	const message = chatMessage(run);
-	const prefix = run.test ? "🧪 *Test send* — " : "";
-	if (settings.format === "simple") {
-		// Plain text: one line, no Block Kit — for channels that just want the gist.
+	const plain = parseSlackSettings(run.settings).format === "simple";
+	const message = chatMessage(run, plain);
+	const esc = (text: string) => escapeChat(text, "slack");
+	if (plain) {
+		// One line each, no formatting. Slack still reads <…> as links and
+		// mentions with mrkdwn off, so the text is escaped all the same.
 		const lines = [
-			`${prefix}${message.text}`,
-			...message.fields.map((f) => `${f.name}: ${f.value}`),
-			...message.links.map((l) => `${l.label}: ${l.url}`),
+			`${run.test ? "🧪 Test send — " : ""}${renderChat(message.content, "slack")}`,
+			...message.fields.map((f) => `${esc(f.name)}: ${esc(f.value)}`),
+			...message.links.map((l) => `${l.label}: ${esc(l.url)}`),
 		];
-		return { body: { text: lines.join("\n") }, message, url };
+		return { body: { mrkdwn: false, text: lines.join("\n") }, message, url };
 	}
-	const blocks: unknown[] = [
-		{
-			text: { text: `${prefix}${escapeSlack(message.text)}`, type: "mrkdwn" },
-			type: "section",
-		},
-	];
+	const section = (text: string) => ({
+		text: { text, type: "mrkdwn" },
+		type: "section",
+	});
+	const prefix = run.test ? "🧪 *Test send* — " : "";
+	const blocks = [section(`${prefix}${renderChat(message.content, "slack")}`)];
 	if (message.fields.length > 0) {
-		blocks.push({
-			text: {
-				text: message.fields
-					.map((f) => `*${escapeSlack(f.name)}*: ${escapeSlack(f.value)}`)
-					.join("\n"),
-				type: "mrkdwn",
-			},
-			type: "section",
-		});
+		blocks.push(
+			section(
+				message.fields
+					.map((f) => `*${esc(f.name)}*: ${esc(f.value)}`)
+					.join("\n")
+			)
+		);
 	}
 	if (message.links.length > 0) {
-		blocks.push({
-			text: {
-				text: message.links.map((l) => `*<${l.url}|${l.label}>*`).join("     "),
-				type: "mrkdwn",
-			},
-			type: "section",
-		});
+		blocks.push(
+			section(
+				message.links
+					.map((l) => `*${chatLink(l.label, l.url, "slack")}*`)
+					.join("     ")
+			)
+		);
 	}
 	return { body: { blocks }, message, url };
 }
@@ -545,8 +561,9 @@ export const slackHandler: IntegrationHandler = (run) => {
 	return sendRequest(buildSlack(run));
 };
 
-const escapeDiscord = (s: string) =>
-	s.replace(/([*_~`>|[\]()])/g, "\\$1").replace(/@/g, "@\u200b");
+const escapeDiscord = (s: string) => escapeChat(s, "discord");
+/** Answers must never ping anyone. */
+const NO_PINGS = { allowed_mentions: { parse: [] } };
 
 function buildDiscord(run: IntegrationRun): OutgoingRequest {
 	const baseUrl = str(run.data.discord_webhook_url);
@@ -555,20 +572,25 @@ function buildDiscord(run: IntegrationRun): OutgoingRequest {
 	const url = settings.threadId
 		? `${baseUrl}${baseUrl.includes("?") ? "&" : "?"}thread_id=${encodeURIComponent(settings.threadId)}`
 		: baseUrl;
-	const message = chatMessage(run);
+	const plain = settings.format === "simple";
+	const message = chatMessage(run, plain);
+	const content = renderChat(message.content, "discord");
 	const testPrefix = run.test ? "🧪 **Test send** — " : "";
 	const username =
 		settings.username || run.branding?.appName || run.config.appName;
-	if (settings.format === "simple") {
+	if (plain) {
 		const lines = [
-			`${testPrefix}${message.text}`,
-			...message.fields.map((f) => `**${f.name}**: ${f.value}`),
-			...message.links.map((l) => `[${l.label}](${l.url})`),
+			`${run.test ? "🧪 Test send — " : ""}${content}`,
+			...message.fields.map(
+				(f) => `${escapeDiscord(f.name)}: ${escapeDiscord(f.value)}`
+			),
+			...message.links.map((l) => `${l.label}: ${l.url}`),
 		];
 		return {
 			message,
 			url,
 			body: {
+				...NO_PINGS,
 				avatar_url: settings.avatarUrl || undefined,
 				content: lines.join("\n"),
 				username,
@@ -587,8 +609,9 @@ function buildDiscord(run: IntegrationRun): OutgoingRequest {
 		message,
 		url,
 		body: {
+			...NO_PINGS,
 			avatar_url: settings.avatarUrl || undefined,
-			content: `${testPrefix}${escapeDiscord(message.text)}`,
+			content: `${testPrefix}${content}`,
 			embeds: description
 				? [
 						{
@@ -617,50 +640,38 @@ export const discordHandler: IntegrationHandler = (run) => {
 	return sendRequest(buildDiscord(run));
 };
 
-const escapeTelegram = (s: string) =>
-	s.replace(/([_*[\]()~`>#+\-=|{}.!\\])/g, "\\$1");
+const TELEGRAM_FORMATS = {
+	HTML: "telegram-html",
+	MarkdownV2: "telegram-markdown",
+	None: "plain",
+} as const;
 
 function buildTelegram(run: IntegrationRun): OutgoingRequest {
 	const token = process.env.TELEGRAM_BOT_TOKEN ?? "";
 	const chatId = str(run.data.chat_id);
 	const settings = parseTelegramSettings(run.settings);
-	const message = chatMessage(run);
-	const testPrefix = run.test ? "🧪 TEST — " : "";
-	const text = (() => {
-		if (settings.parseMode === "None") {
-			return [
-				`${testPrefix}${message.text}`,
-				...message.fields.map((f) => `${f.name}: ${f.value}`),
-				...message.links.map((l) => `${l.label}: ${l.url}`),
-			]
-				.filter(Boolean)
-				.join("\n");
+	const format = TELEGRAM_FORMATS[settings.parseMode];
+	const plain = format === "plain";
+	const message = chatMessage(run, plain);
+	const esc = (value: string) => escapeChat(value, format);
+	const label = (name: string) => {
+		if (plain) {
+			return name;
 		}
-		if (settings.parseMode === "HTML") {
-			const esc = (s: string) =>
-				s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-			return [
-				`<b>${testPrefix}${esc(message.text)}</b>`,
-				...message.fields.map((f) => `<b>${esc(f.name)}</b>: ${esc(f.value)}`),
-				message.links
-					.map((l) => `<a href="${l.url}">${esc(l.label)}</a>`)
-					.join("  "),
-			]
-				.filter(Boolean)
-				.join("\n");
-		}
-		return [
-			`*${escapeTelegram(testPrefix)}${escapeTelegram(message.text)}*`,
-			...message.fields.map(
-				(f) => `*${escapeTelegram(f.name)}*: ${escapeTelegram(f.value)}`
-			),
-			message.links
-				.map((l) => `[${escapeTelegram(l.label)}](${l.url})`)
-				.join("  "),
-		]
-			.filter(Boolean)
-			.join("\n");
-	})();
+		return format === "telegram-html"
+			? `<b>${esc(name)}</b>`
+			: `*${esc(name)}*`;
+	};
+	const links = message.links.map((l) =>
+		plain ? `${l.label}: ${l.url}` : chatLink(l.label, l.url, format)
+	);
+	const text = [
+		`${run.test ? esc("🧪 TEST — ") : ""}${renderChat(message.content, format)}`,
+		...message.fields.map((f) => `${label(f.name)}: ${esc(f.value)}`),
+		links.join(plain ? "\n" : "  "),
+	]
+		.filter(Boolean)
+		.join("\n");
 	return {
 		message,
 		url: `https://api.telegram.org/bot${token}/sendMessage`,

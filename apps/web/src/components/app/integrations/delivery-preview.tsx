@@ -1,4 +1,5 @@
 import type { IntegrationPreview } from "@StryveForms/api/services/integrations/test-send";
+import type { ChatElement } from "@StryveForms/forms/chat-markup";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Tabs,
@@ -7,7 +8,7 @@ import {
 	TabsTrigger,
 } from "@StryveForms/ui/components/tabs";
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { useTRPC } from "@/utils/trpc";
 import { CodeBlock } from "../code-block";
@@ -30,6 +31,43 @@ function valuePaths(value: unknown, path = ""): string[] {
 	});
 }
 
+const ELEMENTS = {
+	blockquote: "blockquote",
+	bold: "strong",
+	code: "code",
+	italic: "em",
+	li: "li",
+	ol: "ol",
+	p: "p",
+	pre: "pre",
+	root: "div",
+	strike: "s",
+	ul: "ul",
+	underline: "u",
+} as const;
+
+/** The message's formatting as React elements (no HTML is ever injected). */
+function renderNodes(element: ChatElement, path: string): ReactNode[] {
+	return element.children.map((child, index) => {
+		const key = `${path}.${index}`;
+		if (typeof child === "string") {
+			return <Fragment key={key}>{child}</Fragment>;
+		}
+		if (child.tag === "br") {
+			return <br key={key} />;
+		}
+		if (child.tag === "link") {
+			return (
+				<span className="text-primary underline" key={key} title={child.href}>
+					{renderNodes(child, key)}
+				</span>
+			);
+		}
+		const Element = ELEMENTS[child.tag];
+		return <Element key={key}>{renderNodes(child, key)}</Element>;
+	});
+}
+
 function MessageBubble({
 	message,
 }: {
@@ -37,7 +75,9 @@ function MessageBubble({
 }) {
 	return (
 		<div className="max-w-xl space-y-2 break-words rounded-xl border border-border bg-muted/40 p-4 text-sm">
-			<p className="whitespace-pre-wrap font-medium">{message.text}</p>
+			<div className="space-y-1 whitespace-pre-wrap [&_blockquote]:border-l-2 [&_blockquote]:pl-2 [&_code]:rounded [&_code]:bg-muted [&_code]:px-1 [&_ol]:list-decimal [&_ol]:pl-5 [&_pre]:rounded [&_pre]:bg-muted [&_pre]:p-2 [&_ul]:list-disc [&_ul]:pl-5">
+				{renderNodes(message.content, "m")}
+			</div>
 			{message.fields.length > 0 ? (
 				<dl className="space-y-0.5">
 					{message.fields.map((field) => (
