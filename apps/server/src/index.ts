@@ -94,23 +94,30 @@ import { stream } from "hono/streaming";
 import { clientIp, createContext } from "./context";
 import { ENV } from "./env.server";
 import { rateLimit } from "./rate-limit";
-import { auth, db, services } from "./services";
+import { auth, db, services, trustedOrigins } from "./services";
+import { websiteApi } from "./website-api";
 
 const app = new Hono();
+const WEBSITE_API_PREFIX = "/api/v1";
 const IMAGE_TYPES = /^(image|video|audio)\//;
 const SAFE_INLINE =
 	/^(image\/(png|jpe?g|gif|webp|avif)|application\/pdf|video\/|audio\/)/;
 
 app.use(logger());
-app.use(
-	"/*",
-	cors({
-		origin: (origin) => origin,
-		allowMethods: ["GET", "POST", "OPTIONS"],
-		allowHeaders: ["Content-Type", "Authorization"],
-		credentials: true,
-	})
+// Only the app's own origins may make credentialed (cookie) calls. Echoing any
+// origin back would let a script on another site act as a signed-in user.
+// `/api/v1` (forms on someone else's website) sets its own per-form headers,
+// without credentials: see website-api.ts.
+const appCors = cors({
+	origin: (origin) => (trustedOrigins.has(origin) ? origin : null),
+	allowMethods: ["GET", "POST", "OPTIONS"],
+	allowHeaders: ["Content-Type", "Authorization"],
+	credentials: true,
+});
+app.use("/*", (c, next) =>
+	c.req.path.startsWith(WEBSITE_API_PREFIX) ? next() : appCors(c, next)
 );
+app.route(WEBSITE_API_PREFIX, websiteApi);
 
 const MINUTE_MS = 60_000;
 // Session checks happen on every page, so the auth limit is generous.

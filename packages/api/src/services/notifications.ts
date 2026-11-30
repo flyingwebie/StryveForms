@@ -80,6 +80,7 @@ export async function previewSubmission(
 		),
 		formId: form.id,
 		id: "sample",
+		idempotencyKey: null,
 		legacyOpnformId: null,
 		meta: {},
 		publicId: "sample",

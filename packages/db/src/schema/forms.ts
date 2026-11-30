@@ -306,6 +306,19 @@ export const form = pgTable(
 		/** Hashed access password (Bun.password). Null = no password. */
 		passwordHash: text("password_hash"),
 
+		/* Submitting from your own website (`/api/v1/forms/:slug/submissions`) */
+		/** Browser origins (e.g. `https://example.com`) allowed to submit from their own form. */
+		allowedOrigins: jsonb("allowed_origins")
+			.$type<string[]>()
+			.default([])
+			.notNull(),
+		/** Stops fields being renamed or removed while a website depends on their ids. */
+		lockFieldIds: boolean("lock_field_ids").default(false).notNull(),
+		/** SHA-256 of the submit key a trusted server sends. Null = no key. */
+		submitKeyHash: text("submit_key_hash"),
+		/** Last characters of the submit key, shown so the owner can recognise it. */
+		submitKeyHint: text("submit_key_hint"),
+
 		/* SEO & analytics */
 		seoMeta: jsonb("seo_meta")
 			.$type<Record<string, unknown>>()
@@ -349,11 +362,17 @@ export const formSubmission = pgTable(
 		/** Seconds the respondent spent filling the form. */
 		completionTime: integer("completion_time"),
 		meta: jsonb("meta").$type<Record<string, unknown>>().default({}).notNull(),
+		/** Sent by a website that retries a submission, so a retry never stores a second copy. */
+		idempotencyKey: text("idempotency_key"),
 		legacyOpnformId: integer("legacy_opnform_id"),
 		...timestamps,
 	},
 	(t) => [
 		uniqueIndex("form_submission_public_id_unique").on(t.publicId),
+		uniqueIndex("form_submission_idempotency_unique").on(
+			t.formId,
+			t.idempotencyKey
+		),
 		index("form_submission_form_idx").on(t.formId, t.createdAt),
 	]
 );

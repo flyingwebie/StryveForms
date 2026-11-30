@@ -1,5 +1,4 @@
 import {
-	form,
 	formSubmission,
 	formView,
 	workspace,
@@ -14,37 +13,20 @@ import type { WorkspaceBrand } from "@StryveForms/forms/brand";
 import type { FormField } from "@StryveForms/forms/types";
 import { fileList, isFileField } from "@StryveForms/forms/values";
 import { TRPCError } from "@trpc/server";
-import { and, eq, isNull, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import type { Context } from "../context";
 import { publicProcedure, router } from "../index";
 import { getMembership } from "../lib/access";
 import { submissionFileUrl } from "../lib/files";
 import { checkFormPassword } from "../lib/form-password";
+import { findPublicForm } from "../lib/public-form";
 import { type FormRow, toPublicFormDto } from "../lib/serialize";
 import { verifyCaptcha } from "../services/captcha";
 import { completedCount, submitForm } from "../services/submissions";
 
 const BOT_AGENTS = /bot|crawler|spider|preview|facebookexternalhit|slurp/i;
 const WWW_PREFIX = /^www\./;
-
-/** Finds a form by its current slug, or by its old OpnForm slug after migration. */
-async function findPublicForm(
-	db: Context["db"],
-	slug: string
-): Promise<FormRow | null> {
-	const [row] = await db
-		.select()
-		.from(form)
-		.where(
-			and(
-				or(eq(form.slug, slug), eq(form.legacySlug, slug)),
-				isNull(form.deletedAt)
-			)
-		)
-		.limit(1);
-	return row ?? null;
-}
 
 /** The workspace's brand guideline, used to apply effective design to a public form. */
 async function loadWorkspaceBrand(
@@ -270,7 +252,7 @@ export const publicRouter = router({
 			z.object({
 				slug: z.string().max(200),
 				submissionId: z.string().uuid(),
-				password: z.string().optional(),
+				password: z.string().max(200).optional(),
 			})
 		)
 		.query(async ({ ctx, input }) => {

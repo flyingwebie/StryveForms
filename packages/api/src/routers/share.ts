@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { protectedProcedure, router } from "../index";
 import { requireForm } from "../lib/access";
+import { assertSlugKept } from "../lib/field-lock";
 import { shareUrl } from "../lib/files";
 import { formSlug, newId, slugify } from "../lib/ids";
 
@@ -35,8 +36,10 @@ export const shareRouter = router({
 				ctx.db,
 				input.formId,
 				ctx.session.user.id,
-				"edit"
+				"edit",
+				"edit_forms"
 			);
+			assertSlugKept(row);
 			const slug = await uniqueShareSlug(ctx.db, row.title);
 			await ctx.db.update(form).set({ slug }).where(eq(form.id, row.id));
 			return {
@@ -53,7 +56,8 @@ export const shareRouter = router({
 				ctx.db,
 				input.formId,
 				ctx.session.user.id,
-				"edit"
+				"edit",
+				"publish_forms"
 			);
 			await ctx.db
 				.update(form)

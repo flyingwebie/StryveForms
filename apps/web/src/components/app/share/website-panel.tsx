@@ -1,0 +1,445 @@
+import type { FormDto } from "@StryveForms/api/lib/serialize";
+import { isInputType } from "@StryveForms/forms/blocks";
+import { type FormField, fieldOptions } from "@StryveForms/forms/types";
+import {
+	Alert,
+	AlertDescription,
+	AlertTitle,
+} from "@StryveForms/ui/components/alert";
+import { Button } from "@StryveForms/ui/components/button";
+import { Input } from "@StryveForms/ui/components/input";
+import { Label } from "@StryveForms/ui/components/label";
+import { Switch } from "@StryveForms/ui/components/switch";
+import {
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from "@StryveForms/ui/components/table";
+import {
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
+} from "@StryveForms/ui/components/tabs";
+import { Textarea } from "@StryveForms/ui/components/textarea";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { CopyIcon, KeyRoundIcon } from "lucide-react";
+import { useId, useState } from "react";
+import { toast } from "sonner";
+import { useTRPC } from "@/utils/trpc";
+import { CodeBlock } from "../code-block";
+
+const LINE_BREAK = /\r?\n/;
+const SAMPLE_VALUES: Record<string, string> = {
+	checkbox: "true",
+	date: '"2026-01-31"',
+	email: '"ada@example.com"',
+	number: "3",
+	rating: "4",
+	scale: "7",
+	slider: "50",
+};
+
+function copy(text: string) {
+	navigator.clipboard.writeText(text);
+	toast.success("Copied to clipboard");
+}
+
+function sampleValue(field: FormField): string {
+	if (field.type === "select" || field.type === "multi_select") {
+		const options = fieldOptions(field);
+		const first = JSON.stringify(options[0]?.name ?? "Option");
+		return field.type === "select" ? first : `[${first}]`;
+	}
+	return SAMPLE_VALUES[field.type] ?? '"…"';
+}
+
+function sampleData(fields: FormField[], indent: string): string {
+	const lines = fields
+		.slice(0, 6)
+		.map(
+			(field) => `${indent}${JSON.stringify(field.id)}: ${sampleValue(field)},`
+		);
+	return lines.length > 0
+		? lines.join("\n")
+		: `${indent}// "field_id": "answer"`;
+}
+
+function browserSnippet(endpoint: string, fields: FormField[]): string {
+	return `const response = await fetch("${endpoint}", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify({
+    data: {
+${sampleData(fields, "      ")}
+    },
+  }),
+});
+const result = await response.json();
+if (!result.ok) {
+  // result.error.fields has one message per field id
+  console.log(result.error.message, result.error.fields);
+}`;
+}
+
+function serverSnippet(endpoint: string, fields: FormField[]): string {
+	return `// Runs on your server. Keep the submit key out of the browser.
+const response = await fetch("${endpoint}", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: \`Bearer \${process.env.STRYVEFORMS_SUBMIT_KEY}\`,
+    // Tell StryveForms who the visitor is (used for limits and submission details)
+    "X-Respondent-IP": visitorIp,
+    "X-Respondent-User-Agent": request.headers.get("user-agent") ?? "",
+    "X-Respondent-Referer": request.headers.get("referer") ?? "",
+    // Optional: a retry with the same key is never stored twice
+    "Idempotency-Key": crypto.randomUUID(),
+  },
+  body: JSON.stringify({
+    data: {
+${sampleData(fields, "      ")}
+    },
+  }),
+});`;
+}
+
+function htmlSnippet(endpoint: string, fields: FormField[]): string {
+	const inputs = fields
+		.slice(0, 4)
+		.map((field) => {
+			const type = field.type === "email" ? "email" : "text";
+			const required = field.required ? " required" : "";
+			return `  <label>${field.name} <input type="${type}" name="${field.id}"${required}></label>`;
+		})
+		.join("\n");
+	return `<form action="${endpoint}" method="post">
+${inputs || '  <input name="field_id">'}
+  <!-- Leave empty: bots fill it in, people never see it -->
+  <input type="text" name="_gotcha" tabindex="-1" autocomplete="off" hidden>
+  <!-- Optional: a page on an allowed website to return to -->
+  <input type="hidden" name="_redirect" value="https://example.com/thank-you">
+  <button type="submit">Send</button>
+</form>`;
+}
+
+function useFormRefresh(formId: string) {
+	const trpc = useTRPC();
+	const queryClient = useQueryClient();
+	return () =>
+		queryClient.invalidateQueries({
+			queryKey: trpc.form.get.queryKey({ id: formId }),
+		});
+}
+
+function FieldIdTable({ fields }: { fields: FormField[] }) {
+	if (fields.length === 0) {
+		return (
+			<p className="text-muted-foreground text-sm">
+				This form has no fields yet. Add them in the editor first.
+			</p>
+		);
+	}
+	return (
+		<div className="overflow-x-auto rounded-xl border border-border">
+			<Table>
+				<TableHeader>
+					<TableRow>
+						<TableHead>Field ID</TableHead>
+						<TableHead>Label</TableHead>
+						<TableHead>Type</TableHead>
+						<TableHead>Required</TableHead>
+					</TableRow>
+				</TableHeader>
+				<TableBody>
+					{fields.map((field) => (
+						<TableRow key={field.id}>
+							<TableCell>
+								<button
+									className="rounded font-mono text-xs hover:underline"
+									onClick={() => copy(field.id)}
+									title="Copy field ID"
+									type="button"
+								>
+									{field.id}
+								</button>
+							</TableCell>
+							<TableCell>{field.name}</TableCell>
+							<TableCell className="text-muted-foreground">
+								{field.type}
+								{field.hidden ? " (hidden)" : ""}
+							</TableCell>
+							<TableCell>{field.required ? "Yes" : "No"}</TableCell>
+						</TableRow>
+					))}
+				</TableBody>
+			</Table>
+		</div>
+	);
+}
+
+function AllowedWebsites({ form }: { form: FormDto }) {
+	const trpc = useTRPC();
+	const refresh = useFormRefresh(form.id);
+	const id = useId();
+	const [text, setText] = useState(form.website.allowedOrigins.join("\n"));
+	const save = useMutation(
+		trpc.form.setWebsiteAccess.mutationOptions({
+			onError: (error) => toast.error(error.message),
+			onSuccess: async (website) => {
+				setText(website.allowedOrigins.join("\n"));
+				await refresh();
+				toast.success("Allowed websites saved");
+			},
+		})
+	);
+	const origins = text
+		.split(LINE_BREAK)
+		.map((line) => line.trim())
+		.filter(Boolean);
+
+	return (
+		<div className="space-y-2">
+			<Label htmlFor={id}>Allowed websites</Label>
+			<p className="text-muted-foreground text-sm">
+				Websites whose pages may send answers straight from the visitor's
+				browser. One per line, for example{" "}
+				<span className="font-mono text-xs">https://example.com</span>. Use{" "}
+				<span className="font-mono text-xs">https://*.example.com</span> for
+				every subdomain. Not needed when your server sends the answers with a
+				submit key.
+			</p>
+			<Textarea
+				className="font-mono text-xs"
+				id={id}
+				onChange={(event) => setText(event.target.value)}
+				placeholder="https://example.com"
+				rows={3}
+				value={text}
+			/>
+			<Button
+				disabled={save.isPending}
+				onClick={() => save.mutate({ allowedOrigins: origins, id: form.id })}
+				size="sm"
+			>
+				{save.isPending ? "Saving…" : "Save websites"}
+			</Button>
+		</div>
+	);
+}
+
+function FieldLock({ form }: { form: FormDto }) {
+	const trpc = useTRPC();
+	const refresh = useFormRefresh(form.id);
+	const id = useId();
+	const toggle = useMutation(
+		trpc.form.setWebsiteAccess.mutationOptions({
+			onError: (error) => toast.error(error.message),
+			onSuccess: async (website) => {
+				await refresh();
+				toast.success(
+					website.lockFieldIds ? "Field IDs locked" : "Field IDs unlocked"
+				);
+			},
+		})
+	);
+	return (
+		<div className="flex items-start justify-between gap-4 rounded-xl border border-border p-4">
+			<div className="space-y-1">
+				<Label htmlFor={id}>Lock field IDs and link</Label>
+				<p className="text-muted-foreground text-sm">
+					Your website sends answers by field ID. While this is on, fields can't
+					be renamed or removed and the form's link can't change, so an edit
+					here never breaks your website. You can still add fields and change
+					labels.
+				</p>
+			</div>
+			<Switch
+				checked={form.website.lockFieldIds}
+				disabled={toggle.isPending}
+				id={id}
+				onCheckedChange={(checked) =>
+					toggle.mutate({ id: form.id, lockFieldIds: checked })
+				}
+			/>
+		</div>
+	);
+}
+
+function SubmitKey({ form }: { form: FormDto }) {
+	const trpc = useTRPC();
+	const refresh = useFormRefresh(form.id);
+	const [newKey, setNewKey] = useState<string | null>(null);
+	const create = useMutation(
+		trpc.form.createSubmitKey.mutationOptions({
+			onError: (error) => toast.error(error.message),
+			onSuccess: async (result) => {
+				setNewKey(result.key);
+				await refresh();
+			},
+		})
+	);
+	const revoke = useMutation(
+		trpc.form.revokeSubmitKey.mutationOptions({
+			onError: (error) => toast.error(error.message),
+			onSuccess: async () => {
+				setNewKey(null);
+				await refresh();
+				toast.success("Submit key removed");
+			},
+		})
+	);
+	const { hasSubmitKey, submitKeyHint } = form.website;
+
+	return (
+		<div className="space-y-3 rounded-xl border border-border p-4">
+			<div className="space-y-1">
+				<h3 className="font-medium text-sm">Submit key</h3>
+				<p className="text-muted-foreground text-sm">
+					For when your own server passes the answers on. A request with this
+					key skips the captcha and the allowed-websites check, and may say
+					which visitor it is sending for. Keep it on your server, never in
+					browser code.
+				</p>
+			</div>
+			{newKey ? (
+				<div className="space-y-2">
+					<Alert>
+						<KeyRoundIcon />
+						<AlertTitle>Copy your key now</AlertTitle>
+						<AlertDescription>
+							It won't be shown again. Any earlier key has stopped working.
+						</AlertDescription>
+					</Alert>
+					<div className="flex flex-wrap items-center gap-2">
+						<Input
+							className="min-w-0 flex-1 font-mono text-xs"
+							readOnly
+							value={newKey}
+						/>
+						<Button onClick={() => copy(newKey)}>
+							<CopyIcon /> Copy
+						</Button>
+					</div>
+				</div>
+			) : null}
+			<div className="flex flex-wrap items-center gap-2">
+				{hasSubmitKey && !newKey ? (
+					<span className="font-mono text-muted-foreground text-xs">
+						sfk_…{submitKeyHint}
+					</span>
+				) : null}
+				<Button
+					disabled={create.isPending}
+					onClick={() => create.mutate({ id: form.id })}
+					size="sm"
+					variant={hasSubmitKey ? "outline" : "default"}
+				>
+					{hasSubmitKey ? "Replace key" : "Create submit key"}
+				</Button>
+				{hasSubmitKey ? (
+					<Button
+						disabled={revoke.isPending}
+						onClick={() => revoke.mutate({ id: form.id })}
+						size="sm"
+						variant="ghost"
+					>
+						Remove key
+					</Button>
+				) : null}
+			</div>
+		</div>
+	);
+}
+
+/**
+ * "Your own form": keep the form you designed on your website and send its
+ * answers to StryveForms, which validates, stores and notifies. Shows the
+ * endpoint, the field IDs to use, who may send, and ready-to-paste code.
+ */
+export function WebsitePanel({
+	appOrigin,
+	form,
+}: {
+	appOrigin: string;
+	form: FormDto;
+}) {
+	const endpoint = `${appOrigin}/api/v1/forms/${form.slug}/submissions`;
+	const fields = (form.properties as FormField[]).filter((field) =>
+		isInputType(field.type)
+	);
+
+	return (
+		<div className="min-w-0 space-y-6">
+			<div className="space-y-2">
+				<h2 className="font-semibold text-base">Your own form</h2>
+				<p className="text-muted-foreground text-sm">
+					Design the form on your own website and send the answers here.
+					StryveForms checks them against this form's fields, stores them, and
+					runs your notifications and integrations. Each input on your website
+					must use the field ID below.
+				</p>
+			</div>
+
+			<div className="space-y-2">
+				<h3 className="font-medium text-sm">Send answers to</h3>
+				<div className="flex flex-wrap items-center gap-2">
+					<Input
+						className="min-w-0 flex-1 font-mono text-xs"
+						readOnly
+						value={endpoint}
+					/>
+					<Button onClick={() => copy(endpoint)}>
+						<CopyIcon /> Copy
+					</Button>
+				</div>
+			</div>
+
+			<div className="space-y-2">
+				<h3 className="font-medium text-sm">Field IDs</h3>
+				<FieldIdTable fields={fields} />
+			</div>
+
+			<FieldLock form={form} />
+			<AllowedWebsites form={form} />
+			<SubmitKey form={form} />
+
+			<div className="space-y-2">
+				<h3 className="font-medium text-sm">Code</h3>
+				<Tabs className="min-w-0" defaultValue="browser">
+					<TabsList className="flex-wrap">
+						<TabsTrigger value="browser">From the browser</TabsTrigger>
+						<TabsTrigger value="server">From your server</TabsTrigger>
+						<TabsTrigger value="html">Plain HTML</TabsTrigger>
+					</TabsList>
+					<TabsContent className="min-w-0 pt-3" value="browser">
+						<CodeBlock
+							code={browserSnippet(endpoint, fields)}
+							filename="submit.js"
+						/>
+					</TabsContent>
+					<TabsContent className="min-w-0 pt-3" value="server">
+						<CodeBlock
+							code={serverSnippet(endpoint, fields)}
+							filename="server.js"
+						/>
+					</TabsContent>
+					<TabsContent className="min-w-0 pt-3" value="html">
+						<CodeBlock
+							code={htmlSnippet(endpoint, fields)}
+							filename="form.html"
+						/>
+					</TabsContent>
+				</Tabs>
+				<p className="text-muted-foreground text-sm">
+					A field your form doesn't have is refused with an error naming it, so
+					a typo never loses answers silently. File uploads aren't supported
+					this way yet.
+				</p>
+			</div>
+		</div>
+	);
+}

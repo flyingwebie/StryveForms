@@ -69,10 +69,21 @@ type SubmissionRow = typeof formSubmission.$inferSelect;
 export interface SubmitInput {
 	completionTime?: number | undefined;
 	data: Record<string, unknown>;
+	/**
+	 * Sent by a caller that may retry (e.g. a website's offline queue). A second
+	 * submission with the same key stores nothing and answers like the first.
+	 */
+	idempotencyKey?: string | undefined;
 	ip: string | null;
 	isPartial?: boolean | undefined;
 	/** `Referer` request header, if any, for the submission detail view's "source" info. */
 	referrer?: string | undefined;
+	/**
+	 * Refuse answers for field ids the form doesn't have, instead of dropping
+	 * them. Used by the website endpoint, where a renamed field would otherwise
+	 * lose answers without anyone noticing.
+	 */
+	rejectUnknownFields?: boolean | undefined;
 	/** Public id of a submission to update (editable or partial submissions). */
 	submissionId?: string | undefined;
 	tracking?: Record<string, unknown> | undefined;
@@ -83,8 +94,15 @@ export interface SubmitInput {
 export interface SubmitResult {
 	data: Record<string, unknown>;
 	redirectUrl: string | null;
+	/** True when this idempotency key was already used; nothing new was stored. */
+	replayed?: boolean;
 	status: "completed" | "partial";
-	submissionId: string;
+	/**
+	 * Public id for edit links and PDF downloads. Null when the answers were
+	 * merged into a record found by matching field values: that record may hold
+	 * someone else's earlier answers, so its id is never handed out.
+	 */
+	submissionId: string | null;
 }
 
 export async function completedCount(
@@ -226,7 +244,20 @@ async function validateAnswers(
 				message: "Answer at least one question first.",
 			});
 		}
-		return data;
+		// A draft isn't validated, but it is stored and shown in the dashboard:
+		// keep only this form's own fields and clean rich text like a final answer.
+		const draft: Record<string, unknown> = {};
+		for (const field of fields) {
+			if (data[field.id] === undefined) {
+				continue;
+			}
+			const value = data[field.id];
+			draft[field.id] =
+				field.type === "rich_text" && typeof value === "string"
+					? sanitizeRichText(value)
+					: value;
+		}
+		return draft;
 	}
 	const existsInSubmissions = await existingAnswerLookup(
 		db,
@@ -439,12 +470,23 @@ async function applyHiddenDefaults(
 
 /* --------------------------------- Saving -------------------------------- */
 
+/**
+ * The saved submission this request updates, if any. `matchedBy` says how it
+ * was found: `id` means the caller already holds its public id, `fields` means
+ * it was looked up by answer values ("update existing record") and the caller
+ * has proved nothing about owning it.
+ */
+interface SubmitTarget {
+	matchedBy: "fields" | "id";
+	row: SubmissionRow;
+}
+
 async function findTarget(
 	db: Database,
 	row: FormRow,
 	input: SubmitInput,
 	data: Record<string, unknown>
-): Promise<SubmissionRow | null> {
+): Promise<SubmitTarget | null> {
 	if (input.submissionId) {
 		const [existing] = await db
 			.select()
@@ -458,7 +500,7 @@ async function findTarget(
 		const resumable =
 			row.enablePartialSubmissions && existing?.status === "partial";
 		if (existing && (row.editableSubmissions || resumable)) {
-			return existing;
+			return { matchedBy: "id", row: existing };
 		}
 	}
 	const keys = row.databaseFieldsUpdate ?? [];
@@ -477,7 +519,7 @@ async function findTarget(
 			)
 		)
 		.limit(1);
-	return existing ?? null;
+	return existing ? { matchedBy: "fields", row: existing } : null;
 }
 
 async function saveSubmission(
@@ -488,10 +530,12 @@ async function saveSubmission(
 		completionTime?: number | undefined;
 		data: Record<string, unknown>;
 		id: string;
+		idempotencyKey?: string | undefined;
 		meta: Record<string, unknown>;
 		status: "completed" | "partial";
 	}
 ): Promise<SubmissionRow> {
+	const { idempotencyKey, ...insertable } = values;
 	if (target) {
 		const [updated] = await db
 			.update(formSubmission)
@@ -512,7 +556,12 @@ async function saveSubmission(
 	} else {
 		const [inserted] = await db
 			.insert(formSubmission)
-			.values({ ...values, formId: row.id, publicId: newPublicId() })
+			.values({
+				...insertable,
+				formId: row.id,
+				idempotencyKey: idempotencyKey ?? null,
+				publicId: newPublicId(),
+			})
 			.returning();
 		if (inserted) {
 			return inserted;
@@ -568,6 +617,73 @@ function buildMeta(
 	return meta;
 }
 
+/* ------------------------------- Idempotency ------------------------------ */
+
+const UNIQUE_VIOLATION = "23505";
+
+function isUniqueViolation(error: unknown): boolean {
+	const codeOf = (value: unknown) =>
+		value && typeof value === "object" && "code" in value
+			? (value as { code: unknown }).code
+			: undefined;
+	return (
+		codeOf(error) === UNIQUE_VIOLATION ||
+		codeOf((error as { cause?: unknown } | null)?.cause) === UNIQUE_VIOLATION
+	);
+}
+
+/** What a repeated idempotency key gets back: the first submission, stored once. */
+async function replayOf(
+	db: Database,
+	formId: string,
+	idempotencyKey: string | undefined
+): Promise<SubmitResult | null> {
+	if (!idempotencyKey) {
+		return null;
+	}
+	const [existing] = await db
+		.select({
+			publicId: formSubmission.publicId,
+			status: formSubmission.status,
+		})
+		.from(formSubmission)
+		.where(
+			and(
+				eq(formSubmission.formId, formId),
+				eq(formSubmission.idempotencyKey, idempotencyKey)
+			)
+		)
+		.limit(1);
+	if (!existing) {
+		return null;
+	}
+	return {
+		data: {},
+		redirectUrl: null,
+		replayed: true,
+		status: existing.status,
+		submissionId: existing.publicId,
+	};
+}
+
+/** Throws when the answers name fields this form doesn't have. */
+function assertKnownFields(fields: FormField[], data: Record<string, unknown>) {
+	const known = new Set(fields.map((f) => f.id));
+	const unknown = Object.keys(data).filter((key) => !known.has(key));
+	if (unknown.length === 0) {
+		return;
+	}
+	throw new TRPCError({
+		cause: {
+			fieldErrors: Object.fromEntries(
+				unknown.map((key) => [key, "This form has no field with this id."])
+			),
+		},
+		code: "BAD_REQUEST",
+		message: `Unknown field${unknown.length === 1 ? "" : "s"}: ${unknown.join(", ")}.`,
+	});
+}
+
 /** Validates and stores a public submission, then triggers integrations. */
 export async function submitForm(
 	db: Database,
@@ -576,6 +692,13 @@ export async function submitForm(
 	input: SubmitInput
 ): Promise<SubmitResult> {
 	const fields = row.properties as FormField[];
+	const replay = await replayOf(db, row.id, input.idempotencyKey);
+	if (replay) {
+		return replay;
+	}
+	if (input.rejectUnknownFields) {
+		assertKnownFields(fields, input.data);
+	}
 	const isPartial = Boolean(input.isPartial && row.enablePartialSubmissions);
 	const status = isPartial ? "partial" : "completed";
 	const data = await validateAnswers(
@@ -586,7 +709,8 @@ export async function submitForm(
 		isPartial
 	);
 
-	const target = await findTarget(db, row, input, data);
+	const found = await findTarget(db, row, input, data);
+	const target = found?.row ?? null;
 	const limitReached =
 		!target &&
 		row.maxSubmissionsCount !== null &&
@@ -605,13 +729,26 @@ export async function submitForm(
 	await applyHiddenDefaults(db, row, fields, data, isPartial);
 	const pendingFiles = await prepareFiles(services, row, fields, data);
 
-	const saved = await saveSubmission(db, row, target, {
-		completionTime: input.completionTime,
-		data,
-		id,
-		meta: buildMeta(row, input, target),
-		status,
-	});
+	let saved: SubmissionRow;
+	try {
+		saved = await saveSubmission(db, row, target, {
+			completionTime: input.completionTime,
+			data,
+			id,
+			idempotencyKey: input.idempotencyKey,
+			meta: buildMeta(row, input, target),
+			status,
+		});
+	} catch (error) {
+		// Two requests with the same key arrived together: the other one won.
+		const raced = isUniqueViolation(error)
+			? await replayOf(db, row.id, input.idempotencyKey)
+			: null;
+		if (raced) {
+			return raced;
+		}
+		throw error;
+	}
 	await attachFiles(db, services, row, saved.id, pendingFiles);
 
 	if (saved.status === "completed" && status === "completed") {
@@ -620,10 +757,15 @@ export async function submitForm(
 			console.error("[integrations]", error);
 		});
 	}
+	// A record found by matching answer values ("update existing record") may
+	// hold what someone else submitted earlier. Whoever sent these answers has
+	// only shown they know the matching value (say, an email address), so they
+	// get back what they sent, never the merged record or a link to it.
+	const visible = found?.matchedBy === "fields" ? data : saved.data;
 	return {
-		data: saved.data,
-		redirectUrl: status === "completed" ? redirectFor(row, saved.data) : null,
+		data: visible,
+		redirectUrl: status === "completed" ? redirectFor(row, visible) : null,
 		status: saved.status,
-		submissionId: saved.publicId,
+		submissionId: found?.matchedBy === "fields" ? null : saved.publicId,
 	};
 }

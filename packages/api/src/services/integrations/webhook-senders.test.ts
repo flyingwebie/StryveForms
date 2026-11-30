@@ -57,6 +57,7 @@ function buildSubmission(): SubmissionRow {
 		data: { name: "Ada" },
 		formId: "form-1",
 		id: "sub-1",
+		idempotencyKey: null,
 		legacyOpnformId: null,
 		meta: {},
 		publicId: "pub-1",

@@ -740,7 +740,7 @@ export function FormRenderer({
 				completionTime,
 				data: response.data as Record<string, unknown>,
 				redirectUrl: response.redirectUrl,
-				submissionId: response.submissionId,
+				submissionId: response.submissionId ?? undefined,
 			};
 			setSubmission({ phase: "submitted", result: outcome });
 			onSubmitted?.(outcome);
