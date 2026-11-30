@@ -18,7 +18,10 @@ import {
 	INTEGRATION_IDS,
 	updateFormIntegration,
 } from "../services/integrations/manage";
-import { sendIntegrationTest } from "../services/integrations/test-send";
+import {
+	previewIntegration,
+	sendIntegrationTest,
+} from "../services/integrations/test-send";
 
 const integrationIds = INTEGRATION_IDS;
 
@@ -164,6 +167,29 @@ export const integrationRouter = router({
 			return { ok: true };
 		}),
 
+	/** The message and JSON a delivery would send with these (unsaved) settings. Sends nothing. */
+	preview: protectedProcedure
+		.input(
+			z.object({
+				data: z.record(z.string(), z.unknown()).default({}),
+				formId: z.string(),
+				integrationId: z.enum(integrationIds),
+				settings: z.record(z.string(), z.unknown()).default({}),
+				source: z.enum(["sample", "latest"]).default("sample"),
+			})
+		)
+		// A mutation so unsaved secrets travel in the body, never in a logged URL.
+		.mutation(async ({ ctx, input }) => {
+			const { form } = await requireForm(
+				ctx.db,
+				input.formId,
+				ctx.session.user.id,
+				"edit",
+				"manage_integrations"
+			);
+			return previewIntegration(ctx.db, ctx.services, form, input);
+		}),
+
 	/**
 	 * Sends one integration a realistic sample payload (built from the form's
 	 * fields, marked as a test) through its real handler — including the SSRF
@@ -179,6 +205,7 @@ export const integrationRouter = router({
 				id: z.string().optional(),
 				integrationId: z.enum(integrationIds),
 				settings: z.record(z.string(), z.unknown()).default({}),
+				source: z.enum(["sample", "latest"]).default("sample"),
 			})
 		)
 		.mutation(async ({ ctx, input }) => {
@@ -196,7 +223,8 @@ export const integrationRouter = router({
 				form,
 				input.integrationId,
 				clean,
-				input.settings
+				input.settings,
+				input.source
 			);
 			if (input.id) {
 				await ctx.db.insert(formIntegrationEvent).values({

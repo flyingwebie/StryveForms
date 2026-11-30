@@ -43,6 +43,8 @@ export interface RichTextEditorProps {
 	placeholder?: string;
 	/** Lets the user drag the content area taller/shorter. Default on for multi-line editors. */
 	resizable?: boolean;
+	/** Shows every mention as a clickable chip above the text, to insert at the cursor. */
+	showMentionChips?: boolean;
 	/** One line only (email subjects, redirect URLs): Enter does nothing, no block formatting. */
 	singleLine?: boolean;
 	toolbar?: "full" | "basic" | "none";
@@ -135,6 +137,7 @@ export function RichTextEditor({
 	placeholder,
 	resizable = true,
 	singleLine = false,
+	showMentionChips = false,
 	toolbar = "basic",
 	value,
 }: RichTextEditorProps) {
@@ -259,6 +262,36 @@ export function RichTextEditor({
 					onImageUpload={onImageUpload}
 					variant={singleLine ? "basic" : toolbar}
 				/>
+			) : null}
+			{editor && showMentionChips && mentions?.length ? (
+				<div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/30 p-2">
+					<span className="text-muted-foreground text-xs">Insert:</span>
+					{mentions.map((item) => (
+						<button
+							className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary text-xs hover:bg-primary/20"
+							disabled={disabled}
+							key={item.id}
+							onClick={() =>
+								editor
+									.chain()
+									.focus()
+									.insertContent([
+										{
+											attrs: { fallback: "", id: item.id, label: item.label },
+											type: "fieldMention",
+										},
+										{ text: " ", type: "text" },
+									])
+									.run()
+							}
+							// Keep the cursor in the text, so typing can go straight on.
+							onMouseDown={(event) => event.preventDefault()}
+							type="button"
+						>
+							{item.label}
+						</button>
+					))}
+				</div>
 			) : null}
 			<EditorContent
 				editor={editor}

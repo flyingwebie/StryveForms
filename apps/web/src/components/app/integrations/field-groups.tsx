@@ -259,6 +259,35 @@ export function WebhookFields({
 	);
 }
 
+/** What a chat message adds under its text. Each is on unless turned off, like the server. */
+function ChatOptions({
+	data,
+	setData,
+}: {
+	data: IntegrationData;
+	setData: (data: IntegrationData) => void;
+}) {
+	return (
+		<div className="space-y-2">
+			<CheckField
+				checked={data.include_submission_data !== false}
+				label="Include submission data"
+				onChange={(v) => setData({ ...data, include_submission_data: v })}
+			/>
+			<CheckField
+				checked={data.link_open_form !== false}
+				label="Include a link to open the form"
+				onChange={(v) => setData({ ...data, link_open_form: v })}
+			/>
+			<CheckField
+				checked={data.link_edit_form !== false}
+				label="Include a link to the submissions"
+				onChange={(v) => setData({ ...data, link_edit_form: v })}
+			/>
+		</div>
+	);
+}
+
 export function ChatFields({
 	data,
 	mentions,
@@ -287,25 +316,13 @@ export function ChatFields({
 				<RichTextEditor
 					mentions={mentions}
 					onChange={(html) => setData({ ...data, message: html })}
+					placeholder="New form submission"
+					showMentionChips
 					toolbar="none"
 					value={str(data, "message")}
 				/>
 			</Field>
-			<CheckField
-				checked={bool(data, "include_submission_data")}
-				label="Include submission data"
-				onChange={(v) => setData({ ...data, include_submission_data: v })}
-			/>
-			<CheckField
-				checked={bool(data, "link_open_form")}
-				label="Include a link to open the form"
-				onChange={(v) => setData({ ...data, link_open_form: v })}
-			/>
-			<CheckField
-				checked={bool(data, "link_edit_form")}
-				label="Include a link to edit the form"
-				onChange={(v) => setData({ ...data, link_edit_form: v })}
-			/>
+			<ChatOptions data={data} setData={setData} />
 		</div>
 	);
 }
@@ -333,10 +350,13 @@ export function TelegramFields({
 				<RichTextEditor
 					mentions={mentions}
 					onChange={(html) => setData({ ...data, message: html })}
+					placeholder="New form submission"
+					showMentionChips
 					toolbar="none"
 					value={str(data, "message")}
 				/>
 			</Field>
+			<ChatOptions data={data} setData={setData} />
 		</div>
 	);
 }

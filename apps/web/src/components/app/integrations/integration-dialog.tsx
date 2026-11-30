@@ -1,5 +1,6 @@
 import type { FormDto } from "@StryveForms/api/lib/serialize";
-import type { FormField } from "@StryveForms/forms/types";
+import { SYSTEM_VARIABLES } from "@StryveForms/forms/system-variables";
+import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -24,6 +25,7 @@ import ConditionPicker, {
 	logicToCondition,
 	type SimpleCondition,
 } from "./condition-picker";
+import { DeliveryPreview, type PreviewSource } from "./delivery-preview";
 import {
 	ChatFields,
 	DiscordSettingsFields,
@@ -61,11 +63,13 @@ const WEBHOOK_AUTOMATION_IDS = new Set([
 
 function FieldsFor({
 	data,
+	computedVariables,
 	fields,
 	integrationId,
 	pdfTemplates,
 	setData,
 }: {
+	computedVariables: ComputedVariable[];
 	data: IntegrationData;
 	fields: FormField[];
 	integrationId: string;
@@ -73,6 +77,11 @@ function FieldsFor({
 	setData: (data: IntegrationData) => void;
 }) {
 	const mentions = fields.map((f) => ({ id: f.id, label: f.name }));
+	const chatMentions = [
+		...mentions,
+		...computedVariables.map((v) => ({ id: v.id, label: v.name })),
+		...SYSTEM_VARIABLES,
+	];
 
 	if (integrationId === "email") {
 		return (
@@ -89,7 +98,7 @@ function FieldsFor({
 		return (
 			<ChatFields
 				data={data}
-				mentions={mentions}
+				mentions={chatMentions}
 				setData={setData}
 				urlKey="slack_webhook_url"
 				urlLabel="Slack webhook URL"
@@ -100,7 +109,7 @@ function FieldsFor({
 		return (
 			<ChatFields
 				data={data}
-				mentions={mentions}
+				mentions={chatMentions}
 				setData={setData}
 				urlKey="discord_webhook_url"
 				urlLabel="Discord webhook URL"
@@ -108,7 +117,9 @@ function FieldsFor({
 		);
 	}
 	if (integrationId === "telegram") {
-		return <TelegramFields data={data} mentions={mentions} setData={setData} />;
+		return (
+			<TelegramFields data={data} mentions={chatMentions} setData={setData} />
+		);
 	}
 	if (WEBHOOK_AUTOMATION_IDS.has(integrationId)) {
 		return <WebhookFields data={data} setData={setData} />;
@@ -173,6 +184,7 @@ export default function IntegrationDialog({
 	const queryClient = useQueryClient();
 	const [data, setData] = useState<IntegrationData>({});
 	const [settings, setSettings] = useState<IntegrationSettings>({});
+	const [source, setSource] = useState<PreviewSource>("sample");
 	const [active, setActive] = useState(true);
 	const [condition, setCondition] = useState<SimpleCondition | null>(null);
 
@@ -265,6 +277,7 @@ export default function IntegrationDialog({
 				)}
 
 				<FieldsFor
+					computedVariables={form.computedVariables as ComputedVariable[]}
 					data={data}
 					fields={fields}
 					integrationId={integrationId}
@@ -287,13 +300,22 @@ export default function IntegrationDialog({
 				</div>
 
 				{integrationId === "email" ? null : (
-					<div className="border-border border-t pt-4">
+					<div className="space-y-4 border-border border-t pt-4">
+						<DeliveryPreview
+							data={data}
+							formId={form.id}
+							integrationId={integrationId}
+							onSourceChange={setSource}
+							settings={settings}
+							source={source}
+						/>
 						<TestSendButton
 							data={data}
 							formId={form.id}
 							id={existing?.id}
 							integrationId={integrationId}
 							settings={settings}
+							source={source}
 						/>
 					</div>
 				)}

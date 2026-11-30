@@ -5,14 +5,15 @@
  * result panel is what a real submission would actually do.
  */
 import type { Database } from "@StryveForms/db";
-import { workspace } from "@StryveForms/db/schema/forms";
-import { eq } from "drizzle-orm";
+import { formSubmission, workspace } from "@StryveForms/db/schema/forms";
+import { and, desc, eq } from "drizzle-orm";
 
 import type { Services } from "../../context";
 import type { FormRow } from "../../lib/serialize";
 import { emailBranding } from "../instance";
 import { workspaceMailer } from "../mail";
-import { HANDLERS } from "./handlers";
+import { buildRequest, type ChatMessage, HANDLERS } from "./handlers";
+import type { SubmissionRow } from "./payload";
 import { buildSampleSubmission } from "./sample";
 
 export interface IntegrationTestResult {
@@ -36,7 +37,8 @@ export async function sendIntegrationTest(
 	form: FormRow,
 	integrationId: string,
 	data: Record<string, unknown>,
-	settings: Record<string, unknown> = {}
+	settings: Record<string, unknown> = {},
+	source: PreviewSource = "sample"
 ): Promise<IntegrationTestResult> {
 	const handler = HANDLERS[integrationId];
 	if (!handler) {
@@ -46,7 +48,7 @@ export async function sendIntegrationTest(
 			ok: false,
 		};
 	}
-	const submission = buildSampleSubmission(form);
+	const { submission } = await previewSubmission(db, form, source);
 	const [ws] = await db
 		.select()
 		.from(workspace)
@@ -90,4 +92,91 @@ export async function sendIntegrationTest(
 			status: statusMatch ? Number(statusMatch[1]) : undefined,
 		};
 	}
+}
+
+/** Which answers a preview or test uses. */
+export type PreviewSource = "latest" | "sample";
+
+/** The form's newest completed submission, or sample answers when asked for (or none exist). */
+async function previewSubmission(
+	db: Database,
+	form: FormRow,
+	source: PreviewSource
+): Promise<{ source: PreviewSource; submission: SubmissionRow }> {
+	if (source === "latest") {
+		const [latest] = await db
+			.select()
+			.from(formSubmission)
+			.where(
+				and(
+					eq(formSubmission.formId, form.id),
+					eq(formSubmission.status, "completed")
+				)
+			)
+			.orderBy(desc(formSubmission.createdAt))
+			.limit(1);
+		if (latest) {
+			return { source, submission: latest };
+		}
+	}
+	return { source: "sample", submission: buildSampleSubmission(form) };
+}
+
+export interface IntegrationPreview {
+	body: unknown;
+	/** Header names and values, with anything secret hidden. */
+	headers: Record<string, string>;
+	message: ChatMessage | null;
+	/** What was used: "sample" when a real submission was asked for but none exists. */
+	source: PreviewSource;
+}
+
+const HIDDEN = "••••••";
+
+/**
+ * What a real delivery would send, built by the same code but never sent.
+ * Header values are hidden: they can hold tokens and signatures.
+ */
+export async function previewIntegration(
+	db: Database,
+	services: Services,
+	form: FormRow,
+	input: {
+		data: Record<string, unknown>;
+		integrationId: string;
+		settings: Record<string, unknown>;
+		source: PreviewSource;
+	}
+): Promise<IntegrationPreview | null> {
+	const { source, submission } = await previewSubmission(
+		db,
+		form,
+		input.source
+	);
+	const request = buildRequest(input.integrationId, {
+		branding: await emailBranding(db, services.config, {
+			workspaceId: form.workspaceId,
+		}),
+		config: services.config,
+		data: input.data,
+		form,
+		integrationId: input.integrationId,
+		mailer: services.mailer,
+		settings: input.settings,
+		submission,
+	});
+	if (!request) {
+		return null;
+	}
+	return {
+		body: request.body,
+		headers: {
+			"Content-Type": "application/json",
+			...Object.fromEntries(
+				Object.keys(request.headers ?? {}).map((name) => [name, HIDDEN])
+			),
+		},
+		message: request.message ?? null,
+		source,
+	};
 }

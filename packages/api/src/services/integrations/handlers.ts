@@ -6,11 +6,11 @@ import type { Mailer, SendEmailInput } from "@StryveForms/emails/mailer";
 import { emails } from "@StryveForms/emails/messages";
 import { evaluateComputedVariables } from "@StryveForms/forms/computed";
 import { resolveMentions } from "@StryveForms/forms/mentions";
+import { SYSTEM_VARIABLE_IDS } from "@StryveForms/forms/system-variables";
 import type { ComputedVariable } from "@StryveForms/forms/types";
 import { displayValueToText } from "@StryveForms/forms/values";
 import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
-
 import type { AppConfig } from "../../context";
 import { shareUrl } from "../../lib/files";
 import type { FormRow } from "../../lib/serialize";
@@ -98,12 +98,22 @@ function mentionContext(
 	return { computed, values };
 }
 
-async function postJson(
-	url: string,
-	body: unknown,
-	headers: Record<string, string> = {},
-	timeoutMs = WEBHOOK_TIMEOUT_MS
-) {
+/** The exact HTTP request an integration makes, before it is sent. */
+export interface OutgoingRequest {
+	body: unknown;
+	headers?: Record<string, string>;
+	/** Set for chat apps: what the message says. */
+	message?: ChatMessage;
+	timeoutMs?: number;
+	url: string;
+}
+
+async function sendRequest({
+	body,
+	headers = {},
+	timeoutMs = WEBHOOK_TIMEOUT_MS,
+	url,
+}: OutgoingRequest) {
 	const target = await assertPublicUrl(url);
 	const json = JSON.stringify(body);
 	const response = await fetch(target, {
@@ -371,7 +381,7 @@ function parseHeaderLines(raw: unknown): Record<string, string> {
  * plain JSON POST — this one handler builds the body and headers for all
  * seven, from the shared "Security"/"Payload"/"Advanced" settings.
  */
-function sendWebhookLike(
+function buildWebhookLike(
 	run: Pick<
 		IntegrationRun,
 		| "config"
@@ -382,7 +392,7 @@ function sendWebhookLike(
 		| "submission"
 		| "test"
 	>
-) {
+): OutgoingRequest {
 	const { config, data, form, submission } = run;
 	const settings = parseWebhookLikeSettings(
 		run.integrationId ?? "webhook",
@@ -405,19 +415,35 @@ function sendWebhookLike(
 	}
 	const secret = str(data.webhook_secret);
 	Object.assign(headers, hmacHeaders(settings, secret, body));
-	return postJson(url, body, headers, settings.timeoutSeconds * 1000);
+	return { body, headers, timeoutMs: settings.timeoutSeconds * 1000, url };
 }
 
 /** webhook, n8n, Make, Zapier, Pabbly, Albato, Activepieces: plain JSON POST. */
-export const webhookHandler: IntegrationHandler = sendWebhookLike;
-export const automationHandler: IntegrationHandler = sendWebhookLike;
+export const webhookHandler: IntegrationHandler = (run) =>
+	sendRequest(buildWebhookLike(run));
+export const automationHandler: IntegrationHandler = webhookHandler;
 
 /* ------------------------------ Chat messages ---------------------------- */
 
-interface ChatMessage {
+export interface ChatMessage {
 	fields: { name: string; value: string }[];
 	links: { label: string; url: string }[];
 	text: string;
+}
+
+/** Variables every form has, next to its own fields. Ids match SYSTEM_VARIABLES. */
+function systemVariables(
+	run: Pick<IntegrationRun, "config" | "form" | "submission">
+): Record<string, string> {
+	return {
+		[SYSTEM_VARIABLE_IDS.formTitle]: run.form.title,
+		[SYSTEM_VARIABLE_IDS.submissionId]: run.submission.publicId,
+		[SYSTEM_VARIABLE_IDS.submissionsUrl]: `${run.config.appUrl}/dashboard/forms/${run.form.id}`,
+		[SYSTEM_VARIABLE_IDS.submittedAt]: `${run.submission.createdAt
+			.toISOString()
+			.slice(0, 16)
+			.replace("T", " ")} UTC`,
+	};
 }
 
 function chatMessage(run: IntegrationRun): ChatMessage {
@@ -425,7 +451,11 @@ function chatMessage(run: IntegrationRun): ChatMessage {
 	const fields = formatSubmissionFields(form, submission, config, {
 		includeHidden: bool(data.include_hidden_fields_submission_data),
 	});
-	const { computed, values } = mentionContext(run, fields);
+	// The message may mention any field, including hidden ones that aren't listed.
+	const { computed, values } = mentionContext(
+		run,
+		formatSubmissionFields(form, submission, config, { includeHidden: true })
+	);
 	const links: ChatMessage["links"] = [];
 	if (bool(data.link_open_form, true)) {
 		links.push({
@@ -454,7 +484,7 @@ function chatMessage(run: IntegrationRun): ChatMessage {
 		links,
 		text:
 			resolveMentions(str(data.message, "New form submission"), values, {
-				computed,
+				computed: { ...systemVariables(run), ...computed },
 				mode: "text",
 			}) || `New submission for ${form.title}`,
 	};
@@ -463,13 +493,8 @@ function chatMessage(run: IntegrationRun): ChatMessage {
 const escapeSlack = (s: string) =>
 	s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-export const slackHandler: IntegrationHandler = (run) => {
+function buildSlack(run: IntegrationRun): OutgoingRequest {
 	const url = str(run.data.slack_webhook_url);
-	if (!url.startsWith("https://hooks.slack.com/")) {
-		throw new Error(
-			"Slack webhook URL must start with https://hooks.slack.com/"
-		);
-	}
 	const settings = parseSlackSettings(run.settings);
 	const message = chatMessage(run);
 	const prefix = run.test ? "🧪 *Test send* — " : "";
@@ -480,7 +505,7 @@ export const slackHandler: IntegrationHandler = (run) => {
 			...message.fields.map((f) => `${f.name}: ${f.value}`),
 			...message.links.map((l) => `${l.label}: ${l.url}`),
 		];
-		return postJson(url, { text: lines.join("\n") });
+		return { body: { text: lines.join("\n") }, message, url };
 	}
 	const blocks: unknown[] = [
 		{
@@ -508,19 +533,23 @@ export const slackHandler: IntegrationHandler = (run) => {
 			type: "section",
 		});
 	}
-	return postJson(url, { blocks });
+	return { body: { blocks }, message, url };
+}
+
+export const slackHandler: IntegrationHandler = (run) => {
+	if (!str(run.data.slack_webhook_url).startsWith("https://hooks.slack.com/")) {
+		throw new Error(
+			"Slack webhook URL must start with https://hooks.slack.com/"
+		);
+	}
+	return sendRequest(buildSlack(run));
 };
 
 const escapeDiscord = (s: string) =>
 	s.replace(/([*_~`>|[\]()])/g, "\\$1").replace(/@/g, "@\u200b");
 
-export const discordHandler: IntegrationHandler = (run) => {
+function buildDiscord(run: IntegrationRun): OutgoingRequest {
 	const baseUrl = str(run.data.discord_webhook_url);
-	if (!baseUrl.startsWith("https://discord.com/api/webhooks")) {
-		throw new Error(
-			"Discord webhook URL must start with https://discord.com/api/webhooks"
-		);
-	}
 	const settings = parseDiscordSettings(run.settings);
 	// Posting into a specific thread under the webhook's channel.
 	const url = settings.threadId
@@ -536,11 +565,15 @@ export const discordHandler: IntegrationHandler = (run) => {
 			...message.fields.map((f) => `**${f.name}**: ${f.value}`),
 			...message.links.map((l) => `[${l.label}](${l.url})`),
 		];
-		return postJson(url, {
-			avatar_url: settings.avatarUrl || undefined,
-			content: lines.join("\n"),
-			username,
-		});
+		return {
+			message,
+			url,
+			body: {
+				avatar_url: settings.avatarUrl || undefined,
+				content: lines.join("\n"),
+				username,
+			},
+		};
 	}
 	const description = [
 		...message.fields.map(
@@ -550,35 +583,46 @@ export const discordHandler: IntegrationHandler = (run) => {
 	]
 		.filter(Boolean)
 		.join("\n");
-	return postJson(url, {
-		avatar_url: settings.avatarUrl || undefined,
-		content: `${testPrefix}${escapeDiscord(message.text)}`,
-		embeds: description
-			? [
-					{
-						color: Number.parseInt(run.form.color.replace("#", ""), 16) || 0,
-						description,
-						type: "rich",
-					},
-				]
-			: [],
-		tts: false,
-		username,
-	});
+	return {
+		message,
+		url,
+		body: {
+			avatar_url: settings.avatarUrl || undefined,
+			content: `${testPrefix}${escapeDiscord(message.text)}`,
+			embeds: description
+				? [
+						{
+							color: Number.parseInt(run.form.color.replace("#", ""), 16) || 0,
+							description,
+							type: "rich",
+						},
+					]
+				: [],
+			tts: false,
+			username,
+		},
+	};
+}
+
+export const discordHandler: IntegrationHandler = (run) => {
+	if (
+		!str(run.data.discord_webhook_url).startsWith(
+			"https://discord.com/api/webhooks"
+		)
+	) {
+		throw new Error(
+			"Discord webhook URL must start with https://discord.com/api/webhooks"
+		);
+	}
+	return sendRequest(buildDiscord(run));
 };
 
 const escapeTelegram = (s: string) =>
 	s.replace(/([_*[\]()~`>#+\-=|{}.!\\])/g, "\\$1");
 
-/** Needs TELEGRAM_BOT_TOKEN and a chat id (OpnForm linked chats through OAuth). */
-export const telegramHandler: IntegrationHandler = (run) => {
-	const token = process.env.TELEGRAM_BOT_TOKEN;
+function buildTelegram(run: IntegrationRun): OutgoingRequest {
+	const token = process.env.TELEGRAM_BOT_TOKEN ?? "";
 	const chatId = str(run.data.chat_id);
-	if (!(token && chatId)) {
-		throw new Error(
-			"Telegram needs TELEGRAM_BOT_TOKEN on the server and a chat id"
-		);
-	}
 	const settings = parseTelegramSettings(run.settings);
 	const message = chatMessage(run);
 	const testPrefix = run.test ? "🧪 TEST — " : "";
@@ -617,15 +661,48 @@ export const telegramHandler: IntegrationHandler = (run) => {
 			.filter(Boolean)
 			.join("\n");
 	})();
-	return postJson(`https://api.telegram.org/bot${token}/sendMessage`, {
-		chat_id: chatId,
-		disable_notification: settings.silent,
-		...(settings.parseMode === "None"
-			? {}
-			: { parse_mode: settings.parseMode }),
-		text,
-	});
+	return {
+		message,
+		url: `https://api.telegram.org/bot${token}/sendMessage`,
+		body: {
+			chat_id: chatId,
+			disable_notification: settings.silent,
+			...(settings.parseMode === "None"
+				? {}
+				: { parse_mode: settings.parseMode }),
+			text,
+		},
+	};
+}
+
+/** Needs TELEGRAM_BOT_TOKEN and a chat id (OpnForm linked chats through OAuth). */
+export const telegramHandler: IntegrationHandler = (run) => {
+	if (!(process.env.TELEGRAM_BOT_TOKEN && str(run.data.chat_id))) {
+		throw new Error(
+			"Telegram needs TELEGRAM_BOT_TOKEN on the server and a chat id"
+		);
+	}
+	return sendRequest(buildTelegram(run));
 };
+
+/** Builds an integration's request without sending it, or null if it makes none (email). */
+export function buildRequest(
+	integrationId: string,
+	run: IntegrationRun
+): OutgoingRequest | null {
+	switch (integrationId) {
+		case "email":
+			return null;
+		case "slack":
+			return buildSlack(run);
+		case "discord":
+			return buildDiscord(run);
+		case "telegram":
+			return buildTelegram(run);
+		default:
+			return buildWebhookLike(run);
+	}
+}
 
 export const HANDLERS: Record<string, IntegrationHandler> = {
 	activepieces: automationHandler,
