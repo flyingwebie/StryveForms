@@ -206,12 +206,14 @@ function PaddingFields({
 }
 
 function ColorField({
+	allowTransparent = false,
 	hint,
 	label,
 	neutral = false,
 	onChange,
 	value,
 }: {
+	allowTransparent?: boolean;
 	hint?: string;
 	label: string;
 	/** Offer neutral presets (backgrounds, text) instead of accent colours. */
@@ -223,6 +225,7 @@ function ColorField({
 		<div className="space-y-2">
 			<Label>{label}</Label>
 			<ColorPicker
+				allowTransparent={allowTransparent}
 				onChange={onChange}
 				presets={neutral ? NEUTRAL_PRESETS : undefined}
 				value={value}
@@ -234,11 +237,13 @@ function ColorField({
 
 /** A light colour with an optional dark-mode override: "auto" shows the derived swatch. */
 function DarkColorField({
+	allowTransparent = false,
 	autoTarget,
 	label,
 	onChange,
 	value,
 }: {
+	allowTransparent?: boolean;
 	/** Target lightness (0-100) used to preview the auto-derived colour. */
 	autoTarget: number;
 	label: string;
@@ -264,6 +269,7 @@ function DarkColorField({
 				</p>
 			) : (
 				<ColorPicker
+					allowTransparent={allowTransparent}
 					onChange={onChange}
 					presets={NEUTRAL_PRESETS}
 					value={lightValue}
@@ -435,12 +441,24 @@ export default function EmailSettingsForm({
 						value={value.accentColor}
 					/>
 					<ColorField
+						allowTransparent
+						hint={
+							value.backgroundColor === "transparent"
+								? "Transparent: the reader's email app background shows through, in light and dark mode."
+								: undefined
+						}
 						label="Page background"
 						neutral
 						onChange={(c) => set("backgroundColor", c)}
 						value={value.backgroundColor}
 					/>
 					<ColorField
+						allowTransparent
+						hint={
+							value.contentBackgroundColor === "transparent"
+								? "Transparent: the reader's email app background shows through, in light and dark mode."
+								: undefined
+						}
 						label="Card background"
 						neutral
 						onChange={(c) => set("contentBackgroundColor", c)}
@@ -501,12 +519,14 @@ export default function EmailSettingsForm({
 				{value.emailDarkMode === "auto" ? (
 					<div className="space-y-4 rounded-lg border border-border p-3">
 						<DarkColorField
+							allowTransparent
 							autoTarget={10}
 							label="Page background"
 							onChange={(c) => set("darkBackgroundColor", c)}
 							value={value.darkBackgroundColor}
 						/>
 						<DarkColorField
+							allowTransparent
 							autoTarget={16}
 							label="Card background"
 							onChange={(c) => set("darkContentBackgroundColor", c)}

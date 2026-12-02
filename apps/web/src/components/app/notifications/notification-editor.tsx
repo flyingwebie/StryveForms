@@ -346,7 +346,8 @@ function PreviewPanel({
 					</div>
 					{preview ? (
 						<iframe
-							className="h-[min(560px,calc(100svh-24rem))] w-full border-0 bg-white"
+							// Stands in for the reader's email app background (see transparent backgrounds).
+							className={`h-[min(560px,calc(100svh-24rem))] w-full border-0 ${colorScheme === "dark" ? "bg-[#1c1c1e]" : "bg-white"}`}
 							key={colorScheme}
 							sandbox=""
 							srcDoc={preview.html}

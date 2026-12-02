@@ -152,6 +152,8 @@ export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
 const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const hexColor = () => z.string().regex(HEX_COLOR, "Must be a hex colour");
 const nullableHexColor = () => hexColor().nullable();
+/** A background may also be "transparent", so the mail client's background shows through. */
+const backgroundColor = () => z.union([hexColor(), z.literal("transparent")]);
 
 /** Largest card padding allowed on any side, in px. */
 export const EMAIL_MAX_CONTENT_PADDING = 96;
@@ -232,18 +234,18 @@ export const emailSocialLinksInputSchema = z
 export const emailSettingsSchema = z
 	.object({
 		accentColor: hexColor(),
-		backgroundColor: hexColor(),
+		backgroundColor: backgroundColor(),
 		buttonStyle: z.enum(EMAIL_BUTTON_STYLES),
 		companyAddress: z.string().max(500).nullable(),
-		contentBackgroundColor: hexColor(),
+		contentBackgroundColor: backgroundColor(),
 		contentPaddingBottom: contentPadding(),
 		contentPaddingLeft: contentPadding(),
 		contentPaddingRight: contentPadding(),
 		contentPaddingTop: contentPadding(),
 		cornerRadius: z.enum(EMAIL_CORNER_RADII),
 		darkAccentColor: nullableHexColor(),
-		darkBackgroundColor: nullableHexColor(),
-		darkContentBackgroundColor: nullableHexColor(),
+		darkBackgroundColor: backgroundColor().nullable(),
+		darkContentBackgroundColor: backgroundColor().nullable(),
 		darkHeadingColor: nullableHexColor(),
 		darkMutedColor: nullableHexColor(),
 		darkTextColor: nullableHexColor(),
