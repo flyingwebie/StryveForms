@@ -32,11 +32,16 @@ export interface SubmissionNotificationProps {
 	preview?: string;
 }
 
-const fieldStyle = {
+/**
+ * Compact rows: a hairline, a small label, the answer right under it.
+ * Spacing is padding (not margin) because Outlook and several webmail
+ * clients ignore margins on tables. `pre-wrap` lives on the answer text
+ * only — on the row it turned any whitespace a mail client inserts between
+ * tags into blank lines, which is what blew the gaps up.
+ */
+const fieldRowStyle = {
 	borderTop: "1px solid #d4d4d8",
-	margin: "12px 0 0",
-	paddingTop: "12px",
-	whiteSpace: "pre-wrap" as const,
+	padding: "10px 0",
 };
 
 function FieldValue({ field }: { field: EmailField }) {
@@ -45,7 +50,7 @@ function FieldValue({ field }: { field: EmailField }) {
 		return (
 			<>
 				{field.files.map((file) => (
-					<Section key={file.url} style={{ marginTop: "8px" }}>
+					<Section key={file.url} style={{ paddingTop: "4px" }}>
 						{file.isImage ? (
 							<Link href={file.url}>
 								<Img
@@ -61,7 +66,11 @@ function FieldValue({ field }: { field: EmailField }) {
 						) : null}
 						<Link
 							href={file.url}
-							style={{ display: "inline-block", marginTop: "6px" }}
+							style={{
+								display: "inline-block",
+								fontSize: "14px",
+								marginTop: "4px",
+							}}
 						>
 							{file.isImage ? "🖼️" : "📎"} {file.label}
 						</Link>
@@ -79,7 +88,13 @@ function FieldValue({ field }: { field: EmailField }) {
 	return (
 		<Text
 			className="sf-text"
-			style={{ color: theme.textColor, fontSize: "14px", margin: "4px 0 0" }}
+			style={{
+				color: theme.textColor,
+				fontSize: "14px",
+				lineHeight: "20px",
+				margin: "2px 0 0",
+				whiteSpace: "pre-wrap",
+			}}
 		>
 			{text}
 		</Text>
@@ -113,11 +128,13 @@ export function SubmissionNotificationEmail({
 					{editButtonText || "Edit submission"}
 				</ActionButton>
 			) : null}
-			{includeSubmissionData
-				? visibleFields.map((field) => (
+			{includeSubmissionData && visibleFields.length > 0 ? (
+				<Section style={{ paddingTop: "8px" }}>
+					{visibleFields.map((field) => (
 						<FieldRow field={field} key={field.name} />
-					))
-				: null}
+					))}
+				</Section>
+			) : null}
 		</EmailLayout>
 	);
 }
@@ -125,13 +142,14 @@ export function SubmissionNotificationEmail({
 function FieldRow({ field }: { field: EmailField }) {
 	const theme = useEmailTheme();
 	return (
-		<Section className="sf-border-top" style={fieldStyle}>
+		<Section className="sf-border-top" style={fieldRowStyle}>
 			<Text
 				className="sf-heading"
 				style={{
 					color: theme.headingColor,
-					fontSize: "14px",
-					fontWeight: 700,
+					fontSize: "13px",
+					fontWeight: 600,
+					lineHeight: "18px",
 					margin: 0,
 				}}
 			>
