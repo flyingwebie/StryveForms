@@ -53,6 +53,10 @@ export function NotificationRow({
 	onToggle: (checked: boolean) => void;
 }) {
 	const subject = plainText(notification.data.subject as string | undefined);
+	const title = (notification.data.title as string | undefined)?.trim();
+	const description = (
+		notification.data.description as string | undefined
+	)?.trim();
 	const sendTo = plainText(notification.data.send_to as string | undefined);
 	const recipients = sendTo
 		.split(RECIPIENT_SPLIT)
@@ -69,15 +73,26 @@ export function NotificationRow({
 			<ItemContent>
 				<ItemTitle>
 					<button className="hover:underline" onClick={onEdit} type="button">
-						{recipients.length > 0
-							? recipients.join(", ")
-							: "No recipients set"}
+						{title ||
+							(recipients.length > 0
+								? recipients.join(", ")
+								: "No recipients set")}
 					</button>
 					{notification.logic ? (
 						<Badge variant="info">Conditional</Badge>
 					) : null}
 				</ItemTitle>
+				{description ? (
+					<p className="line-clamp-2 text-muted-foreground text-xs">
+						{description}
+					</p>
+				) : null}
 				<p className="line-clamp-1 text-muted-foreground text-xs">
+					{title && recipients.length > 0 ? (
+						<span className="text-foreground/80">
+							To {recipients.join(", ")} ·{" "}
+						</span>
+					) : null}
 					{subject || "(no subject yet)"}
 				</p>
 			</ItemContent>
