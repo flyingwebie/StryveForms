@@ -159,7 +159,9 @@ export function EmailPreviewPanel({
 				</div>
 				{preview ? (
 					<iframe
-						className="h-[min(560px,calc(100svh-20rem))] w-full border-0"
+						// The iframe stands in for the reader's email app, so a transparent
+						// page background shows that app's own light or dark background.
+						className={`h-[min(560px,calc(100svh-20rem))] w-full border-0 ${colorScheme === "dark" ? "bg-[#1c1c1e]" : "bg-white"}`}
 						key={colorScheme}
 						sandbox=""
 						srcDoc={preview.html}

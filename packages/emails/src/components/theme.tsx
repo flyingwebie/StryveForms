@@ -1,7 +1,7 @@
 /** @jsxImportSource react */
 import { createContext, type ReactNode, useContext } from "react";
 
-import { autoDarkColor } from "../color";
+import { autoDarkColor, isTransparent } from "../color";
 import {
 	DEFAULT_EMAIL_SETTINGS,
 	EMAIL_BUTTON_RADIUS_PX,
@@ -18,6 +18,8 @@ export interface ResolvedDarkPalette {
 	contentBackgroundColor: string;
 	headingColor: string;
 	mutedColor: string;
+	/** Background of code/answer panels; never transparent. */
+	panelColor: string;
 	textColor: string;
 }
 
@@ -29,17 +31,25 @@ export interface ResolvedEmailTheme extends EmailSettings {
 	/** False when `emailDarkMode` is "light-only" — no dark CSS is emitted at all. */
 	darkModeEnabled: boolean;
 	fontStack: string;
+	/** Background of code/answer panels; never transparent. */
+	panelColor: string;
 }
+
+/** Panels need a visible tint even when the page background is transparent. */
+const FALLBACK_PANEL = "#f4f4f5";
 
 export function resolveTheme(
 	settings?: Partial<EmailSettings> | null
 ): ResolvedEmailTheme {
 	const resolved = resolveEmailSettings(settings);
+	const panelColor = isTransparent(resolved.backgroundColor)
+		? FALLBACK_PANEL
+		: resolved.backgroundColor;
+	const darkBackground =
+		resolved.darkBackgroundColor ?? autoDarkColor(resolved.backgroundColor, 10);
 	const dark: ResolvedDarkPalette = {
 		accentColor: resolved.darkAccentColor ?? resolved.accentColor,
-		backgroundColor:
-			resolved.darkBackgroundColor ??
-			autoDarkColor(resolved.backgroundColor, 10),
+		backgroundColor: darkBackground,
 		contentBackgroundColor:
 			resolved.darkContentBackgroundColor ??
 			autoDarkColor(resolved.contentBackgroundColor, 16),
@@ -47,6 +57,9 @@ export function resolveTheme(
 			resolved.darkHeadingColor ?? autoDarkColor(resolved.headingColor, 96, 6),
 		mutedColor:
 			resolved.darkMutedColor ?? autoDarkColor(resolved.mutedColor, 64, 10),
+		panelColor: isTransparent(darkBackground)
+			? autoDarkColor(FALLBACK_PANEL, 10)
+			: darkBackground,
 		textColor:
 			resolved.darkTextColor ?? autoDarkColor(resolved.textColor, 88, 8),
 	};
@@ -57,6 +70,7 @@ export function resolveTheme(
 		dark,
 		darkModeEnabled: resolved.emailDarkMode !== "light-only",
 		fontStack: EMAIL_FONT_STACKS[resolved.fontFamily],
+		panelColor,
 	};
 }
 

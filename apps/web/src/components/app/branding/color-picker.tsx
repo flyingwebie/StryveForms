@@ -22,31 +22,52 @@ export const NEUTRAL_PRESETS = [
 ];
 
 const HEX_INPUT = /^#[0-9a-f]{0,6}$/i;
+const TRANSPARENT = "transparent";
+
+/** Checkerboard that stands for "no colour" in swatches. */
+const CHECKERBOARD_STYLE = {
+	backgroundColor: "#ffffff",
+	backgroundImage:
+		"linear-gradient(45deg, #d4d4d8 25%, transparent 25%), linear-gradient(-45deg, #d4d4d8 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #d4d4d8 75%), linear-gradient(-45deg, transparent 75%, #d4d4d8 75%)",
+	backgroundPosition: "0 0, 0 4px, 4px -4px, -4px 0",
+	backgroundSize: "8px 8px",
+} as const;
+
+function swatchStyle(color: string) {
+	return color.toLowerCase() === TRANSPARENT
+		? CHECKERBOARD_STYLE
+		: { backgroundColor: color };
+}
 
 export default function ColorPicker({
+	allowTransparent = false,
 	onChange,
 	presets = PRESETS,
 	value,
 }: {
+	/** Adds a "Transparent" swatch, for backgrounds that may let the surrounding colour show. */
+	allowTransparent?: boolean;
 	onChange: (color: string) => void;
 	presets?: readonly string[];
 	value: string;
 }) {
-	const isPreset = presets.some((p) => p.toLowerCase() === value.toLowerCase());
+	const transparent = value.toLowerCase() === TRANSPARENT;
+	const isPreset =
+		transparent || presets.some((p) => p.toLowerCase() === value.toLowerCase());
 	return (
 		<div className="flex flex-wrap items-center gap-3">
 			<label className="relative flex size-8 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-input shadow-xs">
 				<span
 					aria-hidden="true"
 					className="pointer-events-none size-full"
-					style={{ backgroundColor: value }}
+					style={swatchStyle(value)}
 				/>
 				<input
 					aria-label="Custom color"
 					className="absolute inset-0 size-full cursor-pointer opacity-0"
 					onChange={(event) => onChange(event.target.value)}
 					type="color"
-					value={value}
+					value={transparent ? "#ffffff" : value}
 				/>
 			</label>
 			<input
@@ -58,8 +79,9 @@ export default function ColorPicker({
 						onChange(next);
 					}
 				}}
+				placeholder={transparent ? "Transparent" : undefined}
 				spellCheck={false}
-				value={value}
+				value={transparent ? "" : value}
 			/>
 			<div className="flex flex-wrap items-center gap-1.5">
 				{presets.map((preset) => (
@@ -74,6 +96,18 @@ export default function ColorPicker({
 						<span className="sr-only">Use {preset}</span>
 					</button>
 				))}
+				{allowTransparent ? (
+					<button
+						className="size-5 shrink-0 rounded-full border border-black/10 ring-offset-2 ring-offset-background data-selected:ring-2 data-selected:ring-primary"
+						data-selected={transparent}
+						onClick={() => onChange(TRANSPARENT)}
+						style={CHECKERBOARD_STYLE}
+						title="Transparent"
+						type="button"
+					>
+						<span className="sr-only">Use transparent</span>
+					</button>
+				) : null}
 				{!isPreset && (
 					<span
 						aria-hidden="true"

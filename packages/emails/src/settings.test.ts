@@ -118,3 +118,20 @@ describe("content padding", () => {
 		).toThrow();
 	});
 });
+
+describe("transparent backgrounds", () => {
+	test("page and card backgrounds accept transparent, text colours don't", () => {
+		expect(
+			emailSettingsSchema.parse({
+				backgroundColor: "transparent",
+				darkContentBackgroundColor: "transparent",
+			})
+		).toEqual({
+			backgroundColor: "transparent",
+			darkContentBackgroundColor: "transparent",
+		});
+		expect(() =>
+			emailSettingsSchema.parse({ textColor: "transparent" })
+		).toThrow();
+	});
+});

@@ -1,6 +1,13 @@
 // biome-ignore-all lint/suspicious/noBitwiseOperators: extracting RGB channels from a packed hex int, not a logical-operator typo
 /** Small hex/HSL helpers used to auto-derive a dark palette from the light one. */
 
+/** A background colour that lets the mail client's own background show through. */
+export const TRANSPARENT = "transparent";
+
+export function isTransparent(color: string | null | undefined): boolean {
+	return color?.toLowerCase() === TRANSPARENT;
+}
+
 function hexToRgb(hex: string): [number, number, number] {
 	const cleaned = hex.replace("#", "");
 	const full =
@@ -88,6 +95,9 @@ export function autoDarkColor(
 	targetLightness: number,
 	maxSaturation = 35
 ): string {
+	if (isTransparent(hex)) {
+		return TRANSPARENT;
+	}
 	const [r, g, b] = hexToRgb(hex);
 	const hsl = rgbToHsl(r, g, b);
 	const next: Hsl = {
@@ -100,6 +110,9 @@ export function autoDarkColor(
 
 /** True when `hex` reads as a light colour (used to decide default dark targets). */
 export function isLightColor(hex: string): boolean {
+	if (isTransparent(hex)) {
+		return false;
+	}
 	const [r, g, b] = hexToRgb(hex);
 	return rgbToHsl(r, g, b).l > 60;
 }
