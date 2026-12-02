@@ -88,14 +88,20 @@ function Logo({
 		return null;
 	}
 	const hasDarkLogo = Boolean(theme.logoDarkUrl);
+	// The light and dark logos can have different shapes (a wide wordmark and
+	// a square mark), so neither is forced to a fixed width: CSS sizes each to
+	// fit inside logoWidth × maxHeight, keeping its proportions. Outlook for
+	// Windows ignores that CSS and uses the width attribute instead.
 	const common = {
 		alt: appName,
 		style: {
 			display: "inline-block",
 			height: "auto",
 			maxHeight,
-			width: `${theme.logoWidth}px`,
+			maxWidth: `${theme.logoWidth}px`,
+			width: "auto",
 		},
+		width: theme.logoWidth,
 	};
 	if (!hasDarkLogo) {
 		return <Img {...common} src={theme.logoUrl} />;
