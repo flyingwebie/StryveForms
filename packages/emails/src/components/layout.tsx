@@ -57,7 +57,7 @@ function buildDarkModeCss(theme: ResolvedEmailTheme): string {
 .sf-heading { color: ${dark.headingColor} !important; }
 .sf-text, .sf-text a { color: ${dark.textColor} !important; }
 .sf-muted, .sf-muted a { color: ${dark.mutedColor} !important; }
-.sf-panel { background-color: ${dark.backgroundColor} !important; }
+.sf-panel { background-color: ${dark.panelColor} !important; }
 .sf-border-top { border-top-color: ${DARK_BORDER} !important; }
 .sf-accent-bg { background-color: ${dark.accentColor} !important; }
 .sf-btn-fill { background-color: ${dark.accentColor} !important; }
@@ -411,29 +411,50 @@ export function EmailLayout({
 					backgroundColor: theme.backgroundColor,
 					fontFamily: theme.fontStack,
 					margin: 0,
-					padding: "24px 0",
+					padding: 0,
 				}}
 			>
-				<Container
-					className="sf-card"
-					style={{
-						backgroundColor: theme.contentBackgroundColor,
-						borderRadius: theme.cardRadius,
-						margin: "0 auto",
-						maxWidth: "600px",
-						overflow: "hidden",
-					}}
+				{/* Many mail clients drop or rename <body> (and its class), so the page
+				    background also lives on this full-width wrapper; that keeps the dark
+				    palette applying to the whole page, not just the card. */}
+				<table
+					border={0}
+					cellPadding={0}
+					cellSpacing={0}
+					className="sf-body"
+					role="presentation"
+					style={{ backgroundColor: theme.backgroundColor, width: "100%" }}
+					width="100%"
 				>
-					<EmailHeader appName={appName} theme={theme} />
-					<Section
-						style={{
-							padding: `${theme.contentPaddingTop}px ${theme.contentPaddingRight}px ${theme.contentPaddingBottom}px ${theme.contentPaddingLeft}px`,
-						}}
-					>
-						<EmailThemeProvider theme={theme}>{children}</EmailThemeProvider>
-					</Section>
-				</Container>
-				<EmailFooter appName={appName} appUrl={appUrl} theme={theme} />
+					<tbody>
+						<tr>
+							<td style={{ padding: "24px 0" }}>
+								<Container
+									className="sf-card"
+									style={{
+										backgroundColor: theme.contentBackgroundColor,
+										borderRadius: theme.cardRadius,
+										margin: "0 auto",
+										maxWidth: "600px",
+										overflow: "hidden",
+									}}
+								>
+									<EmailHeader appName={appName} theme={theme} />
+									<Section
+										style={{
+											padding: `${theme.contentPaddingTop}px ${theme.contentPaddingRight}px ${theme.contentPaddingBottom}px ${theme.contentPaddingLeft}px`,
+										}}
+									>
+										<EmailThemeProvider theme={theme}>
+											{children}
+										</EmailThemeProvider>
+									</Section>
+								</Container>
+								<EmailFooter appName={appName} appUrl={appUrl} theme={theme} />
+							</td>
+						</tr>
+					</tbody>
+				</table>
 			</Body>
 		</Html>
 	);

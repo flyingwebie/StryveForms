@@ -27,3 +27,7 @@ describe("autoDarkColor", () => {
 		expect(dark.toLowerCase()).not.toBe("#ff0000");
 	});
 });
+
+test("a transparent colour stays transparent in dark mode", () => {
+	expect(autoDarkColor("transparent", 10)).toBe("transparent");
+});

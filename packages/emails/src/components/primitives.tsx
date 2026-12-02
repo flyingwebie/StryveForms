@@ -79,7 +79,7 @@ export function Panel({ children }: { children: ReactNode }) {
 		<Section
 			className="sf-panel"
 			style={{
-				backgroundColor: theme.backgroundColor,
+				backgroundColor: theme.panelColor,
 				borderRadius: theme.buttonRadius,
 				margin: "0 0 16px",
 				padding: "12px 16px",
