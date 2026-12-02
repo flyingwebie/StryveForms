@@ -200,7 +200,7 @@ export const MCP_TOOL_SUMMARY: ReadonlyArray<{
 	{
 		label: "Forms",
 		tools:
-			"list_forms, get_form, create_form, update_form_fields, update_form_settings, set_form_visibility",
+			"list_forms, get_form, create_form, update_form_fields, update_form_settings, set_form_visibility, set_website_access, create_submit_key",
 	},
 	{
 		label: "Submissions",

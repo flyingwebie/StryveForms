@@ -31,6 +31,8 @@ import {
 	createFormInput,
 	createIntegration,
 	createIntegrationInput,
+	createSubmitKey,
+	createSubmitKeyInput,
 	deleteEmailNotification,
 	deleteEmailNotificationInput,
 	deleteIntegration,
@@ -62,6 +64,8 @@ import {
 	sendTestEmailNotificationTool,
 	setFormVisibility,
 	setFormVisibilityInput,
+	setWebsiteAccess,
+	setWebsiteAccessInput,
 	testIntegration,
 	testIntegrationInput,
 	updateEmailNotification,
@@ -222,7 +226,7 @@ export function buildMcpServerFactory(options: McpServerFactoryOptions) {
 
 		registerRead(
 			"get_form",
-			"Get one form's fields, settings and share URL by id. `availability` says whether it is taking responses right now (draft, open, closed or full) — `visibility` alone doesn't, because a public form can be past its closing date or at its submission limit.",
+			"Get one form's fields, settings and share URL by id. `availability` says whether it is taking responses right now (draft, open, closed or full) — `visibility` alone doesn't, because a public form can be past its closing date or at its submission limit. `website` covers submitting from the owner's own website: access, allowedOrigins, lockFieldIds, hasSubmitKey, the captcha provider and whether this instance can enforce it, and the endpoint to POST answers to.",
 			getFormInput,
 			(ctx, input) => getForm(ctx, input)
 		);
@@ -243,7 +247,7 @@ export function buildMcpServerFactory(options: McpServerFactoryOptions) {
 
 		registerWrite(
 			"update_form_settings",
-			"Update a form's title, submit button text, close date, max submissions, redirect URL or captcha setting.",
+			"Update a form's title, submit button text, close date, max submissions, redirect URL or captcha (useCaptcha, captchaProvider: hcaptcha, recaptcha or turnstile). A captchaProvider this instance has no keys for is refused. The result says whether the captcha can be enforced.",
 			updateFormSettingsInput,
 			(ctx, input) => updateFormSettings(ctx, input)
 		);
@@ -253,6 +257,20 @@ export function buildMcpServerFactory(options: McpServerFactoryOptions) {
 			'Publish ("public"), close ("closed"), or revert to draft ("draft") a form.',
 			setFormVisibilityInput,
 			(ctx, input) => setFormVisibility(ctx, input)
+		);
+
+		registerWrite(
+			"set_website_access",
+			'Let the owner\'s own website send answers to this form (POST to the endpoint get_form shows as website.endpoint). access: "off" (nobody), "server" (only a server with the submit key; the hosted form page closes) or "browser" (the allowedOrigins websites, with a captcha). allowedOrigins replaces the whole list. Returns the resulting website settings, plus a `warning` when browser access can\'t work yet because the form has no captcha this instance can enforce.',
+			setWebsiteAccessInput,
+			(ctx, input) => setWebsiteAccess(ctx, input)
+		);
+
+		registerWrite(
+			"create_submit_key",
+			"[Sensitive] Create the form's submit key and return it — the only time it is ever shown. It replaces any existing key, which stops working at once, so only call this when the user asks for a (new) key. The key is a secret for the website's server (Authorization: Bearer sfk_…); never put it in browser code, logs or chat history you don't need to.",
+			createSubmitKeyInput,
+			(ctx, input) => createSubmitKey(ctx, input)
 		);
 
 		registerRead(

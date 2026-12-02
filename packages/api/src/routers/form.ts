@@ -15,12 +15,6 @@ import {
 	formUpdateSchema,
 	VISIBILITIES,
 } from "@StryveForms/forms/settings";
-import {
-	MAX_ALLOWED_ORIGINS,
-	normalizeOrigin,
-	normalizeOrigins,
-	WEBSITE_ACCESS,
-} from "@StryveForms/forms/website";
 import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, ilike, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -31,8 +25,12 @@ import { assertFieldIdsKept, assertSlugKept } from "../lib/field-lock";
 import { folderSubtreeIds } from "../lib/folders";
 import { formSlug, newId, slugify } from "../lib/ids";
 import { type FormRow, toFormColumns, toFormDto } from "../lib/serialize";
-import { generateSubmitKey } from "../lib/submit-key";
 import { getTemplate } from "../services/templates";
+import {
+	createSubmitKey,
+	setWebsiteAccess,
+	websiteAccessChanges,
+} from "../services/website-access";
 
 const BULK_MAX_IDS = 200;
 const idsSchema = z.array(z.string()).min(1).max(BULK_MAX_IDS);
@@ -514,51 +512,17 @@ export const formRouter = router({
 	 * from the browser, and whether field ids and the link are locked.
 	 */
 	setWebsiteAccess: protectedProcedure
-		.input(
-			z.object({
-				id: z.string(),
-				allowedOrigins: z
-					.array(z.string().max(300))
-					.max(MAX_ALLOWED_ORIGINS)
-					.optional(),
-				access: z.enum(WEBSITE_ACCESS).optional(),
-				lockFieldIds: z.boolean().optional(),
-			})
-		)
+		.input(websiteAccessChanges.extend({ id: z.string() }))
 		.mutation(async ({ ctx, input }) => {
-			await requireForm(
+			const { id, ...changes } = input;
+			const { website } = await setWebsiteAccess(
 				ctx.db,
-				input.id,
+				ctx.services.config,
 				ctx.session.user.id,
-				"edit",
-				"edit_forms"
+				id,
+				changes
 			);
-			const invalid = (input.allowedOrigins ?? []).filter(
-				(origin) => normalizeOrigin(origin) === null
-			);
-			if (invalid.length > 0) {
-				throw new TRPCError({
-					code: "BAD_REQUEST",
-					message: `Not a website address: ${invalid.join(", ")}. Use the form https://example.com.`,
-				});
-			}
-			const [updated] = await ctx.db
-				.update(form)
-				.set({
-					...(input.allowedOrigins
-						? { allowedOrigins: normalizeOrigins(input.allowedOrigins) }
-						: {}),
-					...(input.access ? { websiteAccess: input.access } : {}),
-					...(input.lockFieldIds === undefined
-						? {}
-						: { lockFieldIds: input.lockFieldIds }),
-				})
-				.where(eq(form.id, input.id))
-				.returning();
-			if (!updated) {
-				throw new TRPCError({ code: "NOT_FOUND", message: "Form not found" });
-			}
-			return toFormDto(updated, ctx.services.config).website;
+			return website;
 		}),
 
 	/**
@@ -567,21 +531,9 @@ export const formRouter = router({
 	 */
 	createSubmitKey: protectedProcedure
 		.input(z.object({ id: z.string() }))
-		.mutation(async ({ ctx, input }) => {
-			await requireForm(
-				ctx.db,
-				input.id,
-				ctx.session.user.id,
-				"edit",
-				"edit_forms"
-			);
-			const { hash, hint, key } = generateSubmitKey();
-			await ctx.db
-				.update(form)
-				.set({ submitKeyHash: hash, submitKeyHint: hint })
-				.where(eq(form.id, input.id));
-			return { hint, key };
-		}),
+		.mutation(({ ctx, input }) =>
+			createSubmitKey(ctx.db, ctx.session.user.id, input.id)
+		),
 
 	revokeSubmitKey: protectedProcedure
 		.input(z.object({ id: z.string() }))

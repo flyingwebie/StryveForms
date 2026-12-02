@@ -26,7 +26,11 @@ import {
 	type FormAvailability,
 	formAvailability,
 } from "@StryveForms/forms/availability";
-import { defaultFormSettings, VISIBILITIES } from "@StryveForms/forms/settings";
+import {
+	CAPTCHA_PROVIDERS,
+	defaultFormSettings,
+	VISIBILITIES,
+} from "@StryveForms/forms/settings";
 import { type FormField, fieldOptions } from "@StryveForms/forms/types";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq, ilike, inArray, isNull, sql } from "drizzle-orm";
@@ -46,6 +50,7 @@ import {
 } from "../../lib/submission-filters";
 import { toSubmissionDto } from "../../routers/submission";
 import { buildFields, formSpecSchema } from "../ai/form-spec";
+import { canEnforceCaptcha } from "../captcha";
 import { INTEGRATION_CATALOG } from "../integrations/handlers";
 import {
 	cleanIntegrationData,
@@ -64,6 +69,14 @@ import {
 import { listSenders as listWorkspaceSenders } from "../senders";
 import { buildFormOverview, buildFormSummary } from "../stats";
 import { completedCount } from "../submissions";
+import {
+	browserCaptchaWarning,
+	createSubmitKey as createFormSubmitKey,
+	hasEnforceableCaptcha,
+	setWebsiteAccess as saveWebsiteAccess,
+	websiteAccessChanges,
+	websiteSummary,
+} from "../website-access";
 
 export interface AgentContext {
 	db: Database;
@@ -192,6 +205,7 @@ export async function getForm(
 		title: row.title,
 		useCaptcha: row.useCaptcha,
 		visibility: row.visibility,
+		website: websiteSummary(ctx.services.config, row),
 		workspaceId: row.workspaceId,
 	};
 }
@@ -311,7 +325,31 @@ export const updateFormSettingsInput = z.object({
 	submitButtonText: z.string().max(200).nullable().optional(),
 	title: z.string().min(1).max(255).optional(),
 	useCaptcha: z.boolean().optional(),
+	captchaProvider: z
+		.enum(CAPTCHA_PROVIDERS)
+		.optional()
+		.describe(
+			"Which captcha the form shows. Must be one this instance has keys for — see get_form's website.captchaEnforceable."
+		),
 });
+
+/** Refuses a captcha provider this instance can't verify, before anything is saved. */
+export function assertCaptchaProviderUsable(
+	config: Services["config"],
+	provider: string | undefined
+): void {
+	if (provider === undefined || canEnforceCaptcha(config, provider)) {
+		return;
+	}
+	const usable = CAPTCHA_PROVIDERS.filter((p) => canEnforceCaptcha(config, p));
+	throw new TRPCError({
+		code: "BAD_REQUEST",
+		message:
+			usable.length > 0
+				? `This instance has no ${provider} keys, so that captcha can't be checked. Use one of: ${usable.join(", ")}.`
+				: `This instance has no ${provider} keys, so that captcha can't be checked. No captcha provider is configured here; an administrator has to add keys first.`,
+	});
+}
 
 /** A small, safe settings surface — not the full editor schema — so an agent can't corrupt design/brand fields it doesn't understand. */
 export async function updateFormSettings(
@@ -324,6 +362,7 @@ export async function updateFormSettings(
 		"edit",
 		"edit_forms"
 	);
+	assertCaptchaProviderUsable(ctx.services.config, input.captchaProvider);
 	await snapshotFormVersion(ctx.db, row, ctx.userId);
 	const { formId, closesAt, ...rest } = input;
 	await ctx.db
@@ -335,7 +374,15 @@ export async function updateFormSettings(
 				: { closesAt: closesAt ? new Date(closesAt) : null }),
 		})
 		.where(eq(form.id, formId));
-	return { formId };
+	const captcha = {
+		captchaProvider: input.captchaProvider ?? row.captchaProvider,
+		useCaptcha: input.useCaptcha ?? row.useCaptcha,
+	};
+	return {
+		captchaEnforceable: hasEnforceableCaptcha(ctx.services.config, captcha),
+		...captcha,
+		formId,
+	};
 }
 
 export const setFormVisibilityInput = z.object({
@@ -367,6 +414,64 @@ export async function setFormVisibility(
 		}),
 		formId: input.formId,
 		visibility: input.visibility,
+	};
+}
+
+/* -------------------------------------------------------------------------- */
+/*                          Submitting from a website                         */
+/* -------------------------------------------------------------------------- */
+
+export const setWebsiteAccessInput = websiteAccessChanges.extend({
+	access: websiteAccessChanges.shape.access.describe(
+		'"off": nobody; "server": only a server holding the submit key (the hosted form page closes too); "browser": the allowed websites, always with a captcha (or the submit key).'
+	),
+	allowedOrigins: websiteAccessChanges.shape.allowedOrigins.describe(
+		"Websites a browser may send from, e.g. https://example.com or https://*.example.com. Replaces the whole list. https:// is added when missing and paths are dropped."
+	),
+	formId: z.string().min(1),
+	lockFieldIds: websiteAccessChanges.shape.lockFieldIds.describe(
+		"When true, edits that remove a field (or change the link) are refused, so a website that posts those field ids keeps working."
+	),
+});
+
+/** Who may send answers to the form's website endpoint. */
+export async function setWebsiteAccess(
+	ctx: AgentContext,
+	input: z.infer<typeof setWebsiteAccessInput>
+) {
+	const { formId, ...changes } = input;
+	const { row } = await saveWebsiteAccess(
+		ctx.db,
+		ctx.services.config,
+		ctx.userId,
+		formId,
+		changes
+	);
+	const warning = browserCaptchaWarning(ctx.services.config, row);
+	return {
+		formId,
+		website: websiteSummary(ctx.services.config, row),
+		...(warning ? { warning } : {}),
+	};
+}
+
+export const createSubmitKeyInput = z.object({ formId: z.string().min(1) });
+
+/** Creates (or replaces) the form's submit key; the key is only ever returned here. */
+export async function createSubmitKey(
+	ctx: AgentContext,
+	input: z.infer<typeof createSubmitKeyInput>
+) {
+	const { hint, key } = await createFormSubmitKey(
+		ctx.db,
+		ctx.userId,
+		input.formId
+	);
+	return {
+		formId: input.formId,
+		hint,
+		key,
+		note: "Shown only once: store it as a secret on the website's server (Authorization: Bearer <key>). Never put it in browser code. Creating a new key stops the old one working.",
 	};
 }
 

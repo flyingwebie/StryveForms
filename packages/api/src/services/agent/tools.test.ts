@@ -9,7 +9,14 @@
  */
 import { describe, expect, test } from "bun:test";
 
-import { integrationTypeCatalog } from "./tools";
+import type { AppConfig } from "../../context";
+import {
+	assertCaptchaProviderUsable,
+	createSubmitKeyInput,
+	integrationTypeCatalog,
+	setWebsiteAccessInput,
+	updateFormSettingsInput,
+} from "./tools";
 
 describe("integrationTypeCatalog", () => {
 	const catalog = integrationTypeCatalog();
@@ -82,5 +89,68 @@ describe("integrationTypeCatalog", () => {
 			discord?.dataFields.find((f) => f.key === "discord_webhook_url")
 				?.description
 		).toContain("discord.com/api/webhooks");
+	});
+});
+
+describe("captcha provider in update_form_settings", () => {
+	const config = {
+		captcha: { hcaptchaSecret: "h", turnstileSecret: "t" },
+	} as AppConfig;
+
+	test("accepts only the three providers", () => {
+		for (const captchaProvider of ["hcaptcha", "recaptcha", "turnstile"]) {
+			expect(
+				updateFormSettingsInput.safeParse({ captchaProvider, formId: "f" })
+					.success
+			).toBe(true);
+		}
+		expect(
+			updateFormSettingsInput.safeParse({
+				captchaProvider: "friendly",
+				formId: "f",
+			}).success
+		).toBe(false);
+	});
+
+	test("lets through a provider with keys, or none at all", () => {
+		expect(() => assertCaptchaProviderUsable(config, "hcaptcha")).not.toThrow();
+		expect(() => assertCaptchaProviderUsable(config, undefined)).not.toThrow();
+	});
+
+	test("refuses a provider without keys and names the usable ones", () => {
+		expect(() => assertCaptchaProviderUsable(config, "recaptcha")).toThrow(
+			"no recaptcha keys"
+		);
+		expect(() => assertCaptchaProviderUsable(config, "recaptcha")).toThrow(
+			"hcaptcha, turnstile"
+		);
+		expect(() =>
+			assertCaptchaProviderUsable({ captcha: {} } as AppConfig, "turnstile")
+		).toThrow("an administrator has to add keys");
+	});
+});
+
+describe("website tool inputs", () => {
+	test("set_website_access needs a form and a known access mode", () => {
+		expect(
+			setWebsiteAccessInput.safeParse({
+				access: "browser",
+				allowedOrigins: ["example.com"],
+				formId: "f",
+				lockFieldIds: true,
+			}).success
+		).toBe(true);
+		expect(setWebsiteAccessInput.safeParse({ access: "browser" }).success).toBe(
+			false
+		);
+		expect(
+			setWebsiteAccessInput.safeParse({ access: "everyone", formId: "f" })
+				.success
+		).toBe(false);
+	});
+
+	test("create_submit_key needs a form id", () => {
+		expect(createSubmitKeyInput.safeParse({}).success).toBe(false);
+		expect(createSubmitKeyInput.safeParse({ formId: "f" }).success).toBe(true);
 	});
 });
