@@ -82,7 +82,7 @@ export default function McpInstructions({
 						.{" "}
 						{token
 							? "This snippet includes your personal API token — keep it private."
-							: "The agent will open a browser to sign in and approve access the first time."}
+							: "The agent will open a browser the first time, to sign in and approve access: read only or read & write, and all workspaces or only some."}
 					</>
 				}
 				title="Connect an agent"

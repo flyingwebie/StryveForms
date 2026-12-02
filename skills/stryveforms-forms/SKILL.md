@@ -65,7 +65,7 @@ A small, safe subset — not the full editor schema:
 stryveforms forms update <formId> --settings-file settings.json --json
 ```
 
-(MCP: `update_form_settings`.) Supported keys: `title`, `submitButtonText`, `closesAt` (ISO datetime or `null`), `maxSubmissionsCount`, `redirectUrl`, `useCaptcha`. For anything else (branding, theme, presentation style, custom CSS…), tell the user to use the form editor's UI — it's not exposed here.
+(MCP: `update_form_settings`.) Supported keys: `title`, `submitButtonText`, `closesAt` (ISO datetime or `null`), `maxSubmissionsCount`, `redirectUrl`, `useCaptcha`, `captchaProvider` (`hcaptcha`, `recaptcha` or `turnstile`; MCP only). A `captchaProvider` this instance lacks a secret key or a site key for is refused; the result's `captchaEnforceable` says whether the captcha will really be checked. For anything else (branding, theme, presentation style, custom CSS…), tell the user to use the form editor's UI — it's not exposed here.
 
 ## Publishing
 
@@ -82,6 +82,20 @@ stryveforms forms close <formId>       # visibility: closed — stops new respon
 ## Share / embed link
 
 `forms get` and `forms create` both return a `shareUrl`. That's the link to give respondents. Embedding on a website is a copy-paste snippet from the form's **Share** tab in the web UI — not something this CLI/MCP surface generates.
+
+## Submissions from the owner's own website (MCP only)
+
+A form can take answers from a form the owner built on their own website instead of the hosted page. `get_form` returns a `website` object: `access`, `allowedOrigins`, `lockFieldIds`, `hasSubmitKey`, `captchaProvider`, `captchaEnforceable` and `endpoint` (`POST https://…/api/v1/forms/<slug>/submissions`). Field ids to post are the `id`s in `get_form`'s `fields`.
+
+`set_website_access` with `formId` and any of:
+
+- `access`: `"off"` (nobody), `"server"` (only the website's server, with the submit key; the hosted form page closes too) or `"browser"` (the listed websites post straight from the visitor's browser, always with a captcha).
+- `allowedOrigins`: the websites allowed for browser access, e.g. `["https://example.com", "https://*.example.com"]`. Replaces the whole list; `https://` is added when missing and an entry that isn't a website is refused.
+- `lockFieldIds`: `true` refuses edits that remove a field or change the link, so the website keeps working.
+
+When `access` is `"browser"` and the form has no captcha this instance can check, the result carries a `warning`: turn the captcha on with `update_form_settings` (`useCaptcha: true` and a `captchaProvider` that has keys) before the website goes live.
+
+`create_submit_key` creates the key the website's server sends as `Authorization: Bearer sfk_…`. It is returned **once** and replaces any existing key, which stops working at once. Only create one when the user asks; hand it over to be stored as a server secret and never put it in browser code.
 
 ## Logic, presentation style, brand
 

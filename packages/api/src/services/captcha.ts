@@ -33,6 +33,36 @@ export function canEnforceCaptcha(
 	);
 }
 
+function siteKeyFor(
+	config: AppConfig,
+	provider: CaptchaProvider
+): string | undefined {
+	switch (provider) {
+		case "hcaptcha":
+			return config.captcha.hcaptchaSiteKey;
+		case "recaptcha":
+			return config.captcha.recaptchaSiteKey;
+		default:
+			return config.captcha.turnstileSiteKey;
+	}
+}
+
+/**
+ * True when a form can switch to this provider and keep taking submissions:
+ * the server can check tokens (secret) and the hosted form can show the
+ * widget (a site key the server sends with the form). A site key only baked
+ * into the web build (`VITE_*_SITE_KEY`) isn't visible here, so it doesn't count.
+ */
+export function canUseCaptchaProvider(
+	config: AppConfig,
+	provider: string
+): boolean {
+	return (
+		canEnforceCaptcha(config, provider) &&
+		Boolean(siteKeyFor(config, provider as CaptchaProvider))
+	);
+}
+
 /**
  * Checks a captcha token with the provider. Returns true when the instance
  * has no secret configured for that provider (captcha can't be enforced).

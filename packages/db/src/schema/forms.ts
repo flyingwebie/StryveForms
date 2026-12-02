@@ -564,6 +564,25 @@ export const apiToken = pgTable(
 	(t) => [index("api_token_user_idx").on(t.userId)]
 );
 
+/**
+ * The workspaces one OAuth-connected app (an MCP client such as Claude) may
+ * reach for one user, chosen on the consent screen. No row means every
+ * workspace the user belongs to, including ones they join later.
+ */
+export const oauthWorkspaceGrant = pgTable(
+	"oauth_workspace_grant",
+	{
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		/** The OAuth client id (the access token's `azp` claim). */
+		clientId: text("client_id").notNull(),
+		workspaceIds: jsonb("workspace_ids").$type<string[]>().notNull(),
+		...timestamps,
+	},
+	(t) => [primaryKey({ columns: [t.userId, t.clientId] })]
+);
+
 /* -------------------------------------------------------------------------- */
 /*                              OpnForm migration                             */
 /* -------------------------------------------------------------------------- */

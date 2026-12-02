@@ -52,7 +52,7 @@ Ask the user to add the server in their client (exact steps vary by client — s
 claude mcp add --transport http stryveforms https://your-instance.example.com/api/mcp
 ```
 
-This opens a browser once to sign in and approve access (OAuth). No token needed in the config for OAuth-capable clients.
+This opens a browser once to sign in and approve access (OAuth). No token needed in the config for OAuth-capable clients. On the approval screen the user picks **Read only** or **Read & write**, and either all workspaces or only some. A read-only connection gets an error from every write tool; a connection limited to some workspaces gets an error for forms or workspaces outside them, and `list_workspaces` only shows the granted ones.
 
 ## Always: pick a workspace
 
