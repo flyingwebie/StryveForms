@@ -1,5 +1,4 @@
 import type { FormDto } from "@StryveForms/api/lib/serialize";
-import { mentionHtml } from "@StryveForms/forms/mentions";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
 import { Button } from "@StryveForms/ui/components/button";
@@ -40,6 +39,7 @@ import ConditionPicker, {
 	logicToCondition,
 	type SimpleCondition,
 } from "@/components/app/integrations/condition-picker";
+import { EmailAddressInput } from "@/components/app/notifications/email-address-input";
 import SenderSelect from "@/components/app/settings/sender-select";
 import { uploadAsset } from "@/lib/upload-asset";
 import { useTRPC } from "@/utils/trpc";
@@ -107,10 +107,12 @@ function CheckField({
 /** Sender picker plus a collapsed "Advanced" section for per-notification overrides. */
 function SenderFields({
 	data,
+	emailFields,
 	setData,
 	workspaceId,
 }: {
 	data: EmailNotificationData;
+	emailFields: readonly { id: string; name: string }[];
 	setData: SetData;
 	workspaceId: string;
 }) {
@@ -130,7 +132,7 @@ function SenderFields({
 					/>
 					Advanced: override sender name / reply-to
 				</CollapsibleTrigger>
-				<CollapsibleContent className="grid grid-cols-2 gap-3 pt-2">
+				<CollapsibleContent className="grid gap-3 pt-2 sm:grid-cols-2">
 					<Field label="Sender name override">
 						<Input
 							aria-label="Sender name override"
@@ -140,15 +142,15 @@ function SenderFields({
 							value={data.sender_name ?? ""}
 						/>
 					</Field>
-					<Field label="Reply-to override">
-						<Input
-							aria-label="Reply-to override"
-							onChange={(event) =>
-								setData((d) => ({ ...d, reply_to: event.target.value }))
-							}
-							value={data.reply_to ?? ""}
-						/>
-					</Field>
+					<EmailAddressInput
+						description="Replies go here. Use the respondent's email to answer them directly."
+						emailFields={emailFields}
+						label="Reply-to override"
+						multiple={false}
+						onChange={(html) => setData((d) => ({ ...d, reply_to: html }))}
+						placeholder="name@example.com"
+						value={data.reply_to ?? ""}
+					/>
 				</CollapsibleContent>
 			</Collapsible>
 		</div>
@@ -355,7 +357,6 @@ export default function NotificationEditor({
 	);
 	const mentionsAll = fields.map((f) => ({ id: f.id, label: f.name }));
 	const emailFields = fields.filter((f) => f.type === "email");
-	const mentionsEmail = emailFields.map((f) => ({ id: f.id, label: f.name }));
 
 	useEffect(() => {
 		const next = existing ? (existing.data as EmailNotificationData) : {};
@@ -506,18 +507,6 @@ export default function NotificationEditor({
 		return () => window.removeEventListener("beforeunload", onBeforeUnload);
 	}, [dirty]);
 
-	const insertRespondentEmail = () => {
-		const [field] = emailFields;
-		if (!field) {
-			return;
-		}
-		const mention = mentionHtml({ id: field.id, name: field.name });
-		setData((d) => ({
-			...d,
-			send_to: d.send_to ? `${d.send_to}, ${mention}` : mention,
-		}));
-	};
-
 	const attachedTemplate = pdfTemplates.find(
 		(t) => t.id === data.attach_pdf_template_id
 	);
@@ -575,36 +564,19 @@ export default function NotificationEditor({
 			<div className="flex flex-col gap-6 lg:flex-row lg:items-start">
 				<div className="min-w-0 flex-1 rounded-xl border border-border">
 					<div className="space-y-6 p-6 pb-10">
-						<div className="space-y-2">
-							<div className="flex items-center justify-between">
-								<Label>Send to</Label>
-								{emailFields.length > 0 ? (
-									<Button
-										onClick={insertRespondentEmail}
-										size="sm"
-										type="button"
-										variant="ghost"
-									>
-										Insert respondent's email
-									</Button>
-								) : null}
-							</div>
-							<RichTextEditor
-								aria-label="Send to"
-								mentions={mentionsEmail}
-								onChange={(html) => setData((d) => ({ ...d, send_to: html }))}
-								placeholder="name@example.com, or @ to insert an email field"
-								singleLine
-								value={data.send_to ?? ""}
-							/>
-							<p className="text-muted-foreground text-xs">
-								One or more addresses (comma-separated), or insert one of the
-								form's email fields with @ to confirm the respondent.
-							</p>
-						</div>
+						<EmailAddressInput
+							description="One or more addresses, comma-separated. Use the respondent's email to send them a confirmation."
+							emailFields={emailFields}
+							label="Send to"
+							multiple
+							onChange={(html) => setData((d) => ({ ...d, send_to: html }))}
+							placeholder="name@example.com, or @ for an email field"
+							value={data.send_to ?? ""}
+						/>
 
 						<SenderFields
 							data={data}
+							emailFields={emailFields}
 							setData={setData}
 							workspaceId={form.workspaceId}
 						/>
