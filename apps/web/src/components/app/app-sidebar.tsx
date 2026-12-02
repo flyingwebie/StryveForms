@@ -32,7 +32,6 @@ import type { WorkspaceSummary } from "@/lib/workspace";
 import { useTRPC } from "@/utils/trpc";
 
 import FolderTree from "./folders/folder-tree";
-import InstanceLogo from "./instance-logo";
 import PoweredBy from "./powered-by";
 import { useShell } from "./shell-context";
 import UserMenu from "./user-menu";
@@ -62,7 +61,7 @@ function AssistantSubNav({
 	const chats = (chatsQuery.data ?? []).slice(0, 8);
 
 	return (
-		<SidebarMenuSub className="mx-0 translate-x-0 gap-0.5 border-l-0 px-0">
+		<SidebarMenuSub className="mr-0 gap-0.5 pr-0">
 			<SidebarMenuSubItem>
 				<button
 					className="flex h-7 w-full min-w-0 -translate-x-px items-center gap-2 overflow-hidden rounded-md px-2 text-sidebar-foreground text-sm outline-hidden ring-sidebar-ring hover:bg-sidebar-accent hover:text-sidebar-accent-foreground disabled:pointer-events-none disabled:opacity-50 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-sidebar-accent-foreground"
@@ -158,18 +157,50 @@ export default function AppSidebar({
 			? pathname === "/dashboard" || pathname.startsWith("/dashboard/forms")
 			: pathname.startsWith(to);
 
+	const subNavFor = (to: (typeof PRIMARY_NAV)[number]["to"]) => {
+		if (!activeWorkspace) {
+			return null;
+		}
+		// Form folders show everywhere except Templates/Assistant, which have their own sub-list.
+		if (to === "/dashboard" && !(onTemplates || onAssistant)) {
+			return (
+				<FolderTree
+					activeFolderId={folderParam}
+					basePath="/dashboard"
+					kind="form"
+					nested
+					workspaceId={activeWorkspace.id}
+				/>
+			);
+		}
+		if (to === "/dashboard/templates" && onTemplates) {
+			return (
+				<FolderTree
+					activeFolderId={folderParam}
+					basePath="/dashboard/templates"
+					kind="template"
+					nested
+					workspaceId={activeWorkspace.id}
+				/>
+			);
+		}
+		if (to === "/dashboard/assistant" && onAssistant) {
+			return (
+				<AssistantSubNav
+					activeChatId={chatIdParam}
+					workspaceId={activeWorkspace.id}
+				/>
+			);
+		}
+		return null;
+	};
+
 	return (
 		<Sidebar collapsible="icon" variant={variant}>
 			<SidebarHeader className="gap-2 pt-3">
-				<InstanceLogo
-					className="px-2 group-data-[collapsible=icon]:hidden"
-					size="sm"
-				/>
-				<InstanceLogo
-					className="mx-auto hidden group-data-[collapsible=icon]:block"
-					mode="icon"
-					size="sm"
-				/>
+				<div className="flex">
+					<UserMenu />
+				</div>
 				<WorkspaceSwitcher
 					activeWorkspace={activeWorkspace}
 					setWorkspaceId={setWorkspaceId}
@@ -197,41 +228,14 @@ export default function AppSidebar({
 											{activeWorkspace.formsCount}
 										</SidebarMenuBadge>
 									) : null}
+									{subNavFor(item.to)}
 								</SidebarMenuItem>
 							))}
 						</SidebarMenu>
 					</SidebarGroupContent>
 				</SidebarGroup>
 
-				{activeWorkspace ? (
-					<SidebarGroup className="group-data-[collapsible=icon]:hidden">
-						{onAssistant ? (
-							<>
-								<SidebarGroupLabel className="text-[11px] uppercase tracking-wider">
-									Recent chats
-								</SidebarGroupLabel>
-								<SidebarGroupContent>
-									<AssistantSubNav
-										activeChatId={chatIdParam}
-										workspaceId={activeWorkspace.id}
-									/>
-								</SidebarGroupContent>
-							</>
-						) : (
-							<SidebarGroupContent>
-								<FolderTree
-									activeFolderId={folderParam}
-									basePath={onTemplates ? "/dashboard/templates" : "/dashboard"}
-									kind={onTemplates ? "template" : "form"}
-									label={onTemplates ? "Template folders" : "Folders"}
-									workspaceId={activeWorkspace.id}
-								/>
-							</SidebarGroupContent>
-						)}
-					</SidebarGroup>
-				) : null}
-
-				<SidebarGroup>
+				<SidebarGroup className="mt-auto">
 					<SidebarGroupLabel className="text-[11px] uppercase tracking-wider">
 						Manage
 					</SidebarGroupLabel>
@@ -265,9 +269,8 @@ export default function AppSidebar({
 					</SidebarGroupContent>
 				</SidebarGroup>
 			</SidebarContent>
-			<SidebarFooter className="gap-2 pb-3">
+			<SidebarFooter className="pb-3">
 				<PoweredBy />
-				<UserMenu />
 			</SidebarFooter>
 		</Sidebar>
 	);

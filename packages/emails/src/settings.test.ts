@@ -104,3 +104,17 @@ describe("resolveEmailSettings", () => {
 		expect(resolved.socialIconStyle).toBe("brand");
 	});
 });
+
+describe("content padding", () => {
+	test("accepts each side within range and rejects too much", () => {
+		expect(
+			emailSettingsSchema.parse({
+				contentPaddingTop: 0,
+				contentPaddingLeft: 48,
+			})
+		).toEqual({ contentPaddingLeft: 48, contentPaddingTop: 0 });
+		expect(() =>
+			emailSettingsSchema.parse({ contentPaddingBottom: 500 })
+		).toThrow();
+	});
+});

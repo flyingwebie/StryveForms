@@ -22,6 +22,7 @@ import {
 import { Separator } from "@StryveForms/ui/components/separator";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { Switch } from "@StryveForms/ui/components/switch";
+import { Textarea } from "@StryveForms/ui/components/textarea";
 import {
 	keepPreviousData,
 	useMutation,
@@ -52,6 +53,8 @@ const DEBOUNCE_MS = 400;
 /** The "email" integration's `data` jsonb shape, as edited by this tab. */
 export interface EmailNotificationData {
 	attach_pdf_template_id?: string;
+	/** Optional note about what this notification is for; never sent. */
+	description?: string;
 	email_content?: string;
 	/** "html" (designed, default) or "text" (plain text, no design). */
 	email_format?: "html" | "text";
@@ -64,6 +67,8 @@ export interface EmailNotificationData {
 	/** Picked via `SenderSelect`; null means "workspace default sender". */
 	senderId?: string | null;
 	subject?: string;
+	/** Optional name shown in the notifications list, e.g. "Confirmation to respondent". */
+	title?: string;
 	// Index signature: matches `formIntegration.data`'s `Record<string, unknown>`
 	// and the server's passthrough zod schema, so this can be passed straight
 	// to `integration.create/update` and `writer.*` without reshaping.
@@ -580,9 +585,10 @@ export default function NotificationEditor({
 					<Separator className="h-6" orientation="vertical" />
 					<div className="min-w-0">
 						<h3 className="truncate font-semibold text-sm">
-							{existing
-								? "Edit submission notification"
-								: "New submission notification"}
+							{data.title?.trim() ||
+								(existing
+									? "Edit submission notification"
+									: "New submission notification")}
 						</h3>
 						<p className="truncate text-muted-foreground text-xs">
 							Sent automatically whenever this form is submitted (unless a
@@ -623,6 +629,41 @@ export default function NotificationEditor({
 			<div className="flex flex-col gap-6 lg:flex-row lg:items-start">
 				<div className="min-w-0 flex-1 rounded-xl border border-border">
 					<div className="space-y-6 p-6 pb-10">
+						<div className="space-y-4">
+							<div className="space-y-2">
+								<Label htmlFor="notification-title">Title</Label>
+								<Input
+									id="notification-title"
+									maxLength={120}
+									onChange={(event) =>
+										setData((d) => ({ ...d, title: event.target.value }))
+									}
+									placeholder="e.g. Confirmation to respondent"
+									value={data.title ?? ""}
+								/>
+							</div>
+							<div className="space-y-2">
+								<Label htmlFor="notification-description">
+									Description{" "}
+									<span className="font-normal text-muted-foreground">
+										(optional)
+									</span>
+								</Label>
+								<Textarea
+									id="notification-description"
+									maxLength={500}
+									onChange={(event) =>
+										setData((d) => ({ ...d, description: event.target.value }))
+									}
+									placeholder="What this notification is for. Only your team sees this."
+									rows={2}
+									value={data.description ?? ""}
+								/>
+							</div>
+						</div>
+
+						<Separator />
+
 						<EmailAddressInput
 							description="One or more addresses, comma-separated. Use the respondent's email to send them a confirmation."
 							emailFields={emailFields}

@@ -1,6 +1,7 @@
 import type { FormUpdate } from "@StryveForms/forms/settings";
 
 import type { FormDto } from "../lib/serialize";
+import { SECTOR_TEMPLATES } from "./template-catalog";
 
 export interface FormTemplate {
 	category: string;
@@ -170,6 +171,7 @@ export const TEMPLATES: FormTemplate[] = [
 			],
 		},
 	},
+	...SECTOR_TEMPLATES,
 ];
 
 export function getTemplate(slug: string): FormTemplate | null {

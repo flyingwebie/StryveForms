@@ -1,11 +1,13 @@
 import { autoDarkColor } from "@StryveForms/emails/color";
 import {
+	DEFAULT_EMAIL_SETTINGS,
 	EMAIL_BUTTON_STYLES,
 	EMAIL_CORNER_RADII,
 	EMAIL_DARK_MODES,
 	EMAIL_FONT_FAMILIES,
 	EMAIL_HEADER_STYLES,
 	EMAIL_LOGO_ALIGNS,
+	EMAIL_MAX_CONTENT_PADDING,
 	EMAIL_SOCIAL_ALIGNS,
 	EMAIL_SOCIAL_DISPLAYS,
 	EMAIL_SOCIAL_ICON_STYLES,
@@ -120,6 +122,85 @@ function Section({
 		<div className="space-y-4">
 			<h3 className="font-semibold text-base">{title}</h3>
 			{children}
+		</div>
+	);
+}
+
+const PADDING_SIDES = [
+	{ key: "contentPaddingTop", label: "Top" },
+	{ key: "contentPaddingRight", label: "Right" },
+	{ key: "contentPaddingBottom", label: "Bottom" },
+	{ key: "contentPaddingLeft", label: "Left" },
+] as const;
+
+type PaddingKey = (typeof PADDING_SIDES)[number]["key"];
+
+function clampPadding(raw: string): number {
+	const parsed = Math.round(Number(raw));
+	if (!Number.isFinite(parsed)) {
+		return 0;
+	}
+	return Math.min(EMAIL_MAX_CONTENT_PADDING, Math.max(0, parsed));
+}
+
+/** Inner padding of the email card: one input per side, plus "all sides" shortcuts. */
+function PaddingFields({
+	onChange,
+	value,
+}: {
+	onChange: (patch: Pick<EmailSettings, PaddingKey>) => void;
+	value: EmailSettings;
+}) {
+	const current = Object.fromEntries(
+		PADDING_SIDES.map(({ key }) => [
+			key,
+			value[key] ?? DEFAULT_EMAIL_SETTINGS[key],
+		])
+	) as Pick<EmailSettings, PaddingKey>;
+	const setAll = (px: number) =>
+		onChange({
+			contentPaddingBottom: px,
+			contentPaddingLeft: px,
+			contentPaddingRight: px,
+			contentPaddingTop: px,
+		});
+	return (
+		<div className="space-y-3">
+			<div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+				{PADDING_SIDES.map(({ key, label }) => (
+					<div className="space-y-2" key={key}>
+						<Label htmlFor={`email-${key}`}>{label} (px)</Label>
+						<Input
+							id={`email-${key}`}
+							max={EMAIL_MAX_CONTENT_PADDING}
+							min={0}
+							onChange={(e) =>
+								onChange({ ...current, [key]: clampPadding(e.target.value) })
+							}
+							type="number"
+							value={current[key]}
+						/>
+					</div>
+				))}
+			</div>
+			<div className="flex flex-wrap items-center gap-2">
+				<span className="text-muted-foreground text-xs">All sides:</span>
+				{[16, 24, 32, 48].map((px) => (
+					<Button
+						key={px}
+						onClick={() => setAll(px)}
+						size="xs"
+						type="button"
+						variant="outline"
+					>
+						{px}px
+					</Button>
+				))}
+			</div>
+			<p className="text-muted-foreground text-xs">
+				Space between the edge of the email card and its content. The header
+				uses the same top, left and right padding.
+			</p>
 		</div>
 	);
 }
@@ -614,6 +695,15 @@ export default function EmailSettingsForm({
 						</Select>
 					</div>
 				</div>
+			</Section>
+
+			<Separator />
+
+			<Section title="Spacing">
+				<PaddingFields
+					onChange={(patch) => onChange({ ...value, ...patch })}
+					value={value}
+				/>
 			</Section>
 
 			<Separator />

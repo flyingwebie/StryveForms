@@ -34,6 +34,8 @@ export interface FolderTreeProps {
 	kind: "form" | "template";
 	/** Group heading (e.g. "Folders"); renders it with a "+ New folder" action. */
 	label?: string;
+	/** Rendered as a sub-list under a sidebar item (indented, with a guide line). */
+	nested?: boolean;
 	workspaceId: string;
 }
 
@@ -67,6 +69,7 @@ export default function FolderTree({
 	basePath,
 	kind,
 	label,
+	nested = false,
 	workspaceId,
 }: FolderTreeProps) {
 	const trpc = useTRPC();
@@ -319,7 +322,13 @@ export default function FolderTree({
 					</SidebarGroupAction>
 				</>
 			) : null}
-			<SidebarMenuSub className="mx-0 translate-x-0 gap-0.5 border-l-0 px-0">
+			<SidebarMenuSub
+				className={
+					nested
+						? "mr-0 gap-0.5 pr-0"
+						: "mx-0 translate-x-0 gap-0.5 border-l-0 px-0"
+				}
+			>
 				{tree.map((node, index) => (
 					<FolderRow
 						activeFolderId={activeFolderId}

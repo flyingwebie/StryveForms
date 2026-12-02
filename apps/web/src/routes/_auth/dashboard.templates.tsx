@@ -16,7 +16,6 @@ import {
 	TabsList,
 	TabsTrigger,
 } from "@StryveForms/ui/components/tabs";
-import { cn } from "@StryveForms/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { LayoutTemplateIcon, PlusIcon, SearchIcon } from "lucide-react";
@@ -35,13 +34,8 @@ import TemplateDetailsDialog, {
 	type TemplateDetailsTarget,
 } from "@/components/app/templates/template-details-dialog";
 import TemplatePreviewDialog from "@/components/app/templates/template-preview-dialog";
-import { useInstance } from "@/lib/instance";
 import { useWorkspaces } from "@/lib/workspace";
 import { useTRPC } from "@/utils/trpc";
-
-/** The instance's default primary colour (see `primaryColor` default in the forms DB schema) —
- * used to decide whether the hero may use the fixed brand gradient, or must follow `bg-primary`. */
-const DEFAULT_BRAND_COLOR = "#7c3aed";
 
 export const Route = createFileRoute("/_auth/dashboard/templates")({
 	component: RouteComponent,
@@ -152,59 +146,6 @@ function CategoryChips({
 					{category}
 				</Badge>
 			))}
-		</div>
-	);
-}
-
-/**
- * The editorial hero banner: Instrument Serif headline + search. Uses the
- * fixed brand gradient only on a default-branded instance — a white-labelled
- * one (custom `primaryColor`) gets a flat `bg-primary` instead.
- */
-function TemplatesHero({
-	onSearchChange,
-	search,
-	templateCount,
-}: {
-	onSearchChange: (value: string) => void;
-	search: string;
-	templateCount: number;
-}) {
-	const instance = useInstance();
-	const isDefaultBrand =
-		!instance?.primaryColor ||
-		instance.primaryColor.toLowerCase() === DEFAULT_BRAND_COLOR;
-
-	return (
-		<div
-			className={cn(
-				"relative overflow-hidden rounded-2xl px-6 py-8 text-white sm:px-10 sm:py-10",
-				isDefaultBrand
-					? "bg-gradient-to-br from-[#8B5CF6] to-[#4338CA]"
-					: "bg-primary"
-			)}
-		>
-			<div className="flex flex-wrap items-center justify-between gap-6">
-				<div className="max-w-xl">
-					<h2 className="font-display text-3xl leading-tight sm:text-4xl">
-						Start with a form that already works
-					</h2>
-					<p className="mt-2 text-sm text-white/80">
-						Browse {templateCount} templates built by the StryveForms team, or
-						start from one of your own.
-					</p>
-				</div>
-				<div className="relative w-full max-w-xs">
-					<SearchIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
-					<Input
-						aria-label="Search templates"
-						className="border-0 bg-white pl-8 text-foreground shadow-sm placeholder:text-muted-foreground"
-						onChange={(event) => onSearchChange(event.target.value)}
-						placeholder="Search…"
-						value={search}
-					/>
-				</div>
-			</div>
 		</div>
 	);
 }
@@ -464,12 +405,6 @@ function RouteComponent() {
 				</p>
 			) : null}
 
-			<TemplatesHero
-				onSearchChange={setSearch}
-				search={search}
-				templateCount={builtIn.length}
-			/>
-
 			<Tabs
 				onValueChange={(value) => {
 					setTab(value as "builtin" | "mine");
@@ -477,10 +412,28 @@ function RouteComponent() {
 				}}
 				value={tab}
 			>
-				<TabsList variant="line">
-					<TabsTrigger value="builtin">Built-in</TabsTrigger>
-					<TabsTrigger value="mine">My templates</TabsTrigger>
-				</TabsList>
+				<div className="flex flex-wrap items-center justify-between gap-3">
+					<TabsList variant="line">
+						<TabsTrigger value="builtin">
+							Built-in{" "}
+							<span className="text-muted-foreground">{builtIn.length}</span>
+						</TabsTrigger>
+						<TabsTrigger value="mine">
+							My templates{" "}
+							<span className="text-muted-foreground">{mine.length}</span>
+						</TabsTrigger>
+					</TabsList>
+					<div className="relative w-full sm:w-72">
+						<SearchIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
+						<Input
+							aria-label="Search templates"
+							className="pl-8"
+							onChange={(event) => setSearch(event.target.value)}
+							placeholder="Search templates…"
+							value={search}
+						/>
+					</div>
+				</div>
 
 				{categories.length > 0 ? (
 					<div className="pt-4">

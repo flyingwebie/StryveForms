@@ -77,6 +77,11 @@ export interface EmailSettings {
 	buttonStyle: EmailButtonStyle;
 	companyAddress: string | null;
 	contentBackgroundColor: string;
+	/** Inner spacing of the email card, in px (header and body share left/right). */
+	contentPaddingBottom: number;
+	contentPaddingLeft: number;
+	contentPaddingRight: number;
+	contentPaddingTop: number;
 	cornerRadius: EmailCornerRadius;
 	/** Dark-mode-only overrides. `null` auto-derives from the light colour above. */
 	darkAccentColor: string | null;
@@ -113,6 +118,10 @@ export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
 	buttonStyle: "filled",
 	companyAddress: null,
 	contentBackgroundColor: "#ffffff",
+	contentPaddingBottom: 32,
+	contentPaddingLeft: 32,
+	contentPaddingRight: 32,
+	contentPaddingTop: 32,
 	cornerRadius: "small",
 	darkAccentColor: null,
 	darkBackgroundColor: null,
@@ -143,6 +152,11 @@ export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
 const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
 const hexColor = () => z.string().regex(HEX_COLOR, "Must be a hex colour");
 const nullableHexColor = () => hexColor().nullable();
+
+/** Largest card padding allowed on any side, in px. */
+export const EMAIL_MAX_CONTENT_PADDING = 96;
+const contentPadding = () =>
+	z.number().int().min(0).max(EMAIL_MAX_CONTENT_PADDING);
 
 /** Validates with `new URL()` instead of zod's `.url()`, so `mailto:` links pass too. */
 function isParseableUrl(value: string): boolean {
@@ -222,6 +236,10 @@ export const emailSettingsSchema = z
 		buttonStyle: z.enum(EMAIL_BUTTON_STYLES),
 		companyAddress: z.string().max(500).nullable(),
 		contentBackgroundColor: hexColor(),
+		contentPaddingBottom: contentPadding(),
+		contentPaddingLeft: contentPadding(),
+		contentPaddingRight: contentPadding(),
+		contentPaddingTop: contentPadding(),
 		cornerRadius: z.enum(EMAIL_CORNER_RADII),
 		darkAccentColor: nullableHexColor(),
 		darkBackgroundColor: nullableHexColor(),

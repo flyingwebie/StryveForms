@@ -74,3 +74,23 @@ describe("structureFromForm", () => {
 		}
 	});
 });
+
+describe("built-in template catalogue", () => {
+	test("has at least 20 templates with unique slugs", () => {
+		expect(TEMPLATES.length).toBeGreaterThanOrEqual(20);
+		const slugs = TEMPLATES.map((t) => t.slug);
+		expect(new Set(slugs).size).toBe(slugs.length);
+	});
+
+	test("every template has unique field ids and at least one input", () => {
+		for (const template of TEMPLATES) {
+			const ids = (template.structure.properties ?? []).map((f) => f.id);
+			expect(new Set(ids).size).toBe(ids.length);
+			expect(
+				(template.structure.properties ?? []).some(
+					(f) => !f.type.startsWith("nf-")
+				)
+			).toBe(true);
+		}
+	});
+});
