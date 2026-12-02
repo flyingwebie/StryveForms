@@ -15,6 +15,7 @@ import {
 	resolveBearerSession,
 	verifyApiToken,
 } from "@StryveForms/api/services/agent/tokens";
+import { getWorkspaceGrant } from "@StryveForms/api/services/agent/workspace-scope";
 import { decryptApiKey } from "@StryveForms/api/services/ai/crypto";
 import {
 	buildTextAdapter,
@@ -229,14 +230,21 @@ const mcpServerHandler = createMcpHandler(
 // start discovery.
 const oauthMcpHandler = requireMcpAuth(
 	auth,
-	(request, claims) => {
+	async (request, claims) => {
 		const scope = typeof claims.scope === "string" ? claims.scope : "";
 		const scopes = scope.split(" ").filter(Boolean);
+		const clientId =
+			typeof claims.azp === "string" ? claims.azp : "oauth-client";
+		const userId = typeof claims.sub === "string" ? claims.sub : "";
 		const authInfo = {
-			clientId: typeof claims.azp === "string" ? claims.azp : "oauth-client",
+			clientId,
 			extra: {
 				scope: scopes.includes("mcp:write") ? "write" : "read",
-				userId: typeof claims.sub === "string" ? claims.sub : "",
+				userId,
+				// The workspaces picked on the consent screen (null = all).
+				workspaceIds: userId
+					? await getWorkspaceGrant(db, userId, clientId)
+					: null,
 			},
 			resource: new URL(MCP_RESOURCE),
 			scopes,

@@ -1,5 +1,15 @@
 import { Button } from "@StryveForms/ui/components/button";
-import { useQuery } from "@tanstack/react-query";
+import { Checkbox } from "@StryveForms/ui/components/checkbox";
+import {
+	Field,
+	FieldDescription,
+	FieldLabel,
+} from "@StryveForms/ui/components/field";
+import {
+	RadioGroup,
+	RadioGroupItem,
+} from "@StryveForms/ui/components/radio-group";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
 	type FileTextIcon,
@@ -13,8 +23,19 @@ import { z } from "zod";
 
 import AuthShell from "@/components/app/auth/auth-shell";
 import { authClient } from "@/lib/auth-client";
+import {
+	acceptedScopes,
+	asksForWrite,
+	type ConsentAccess,
+	grantedWorkspaces,
+} from "@/lib/oauth-consent";
+import { useTRPC } from "@/utils/trpc";
 
-/** Plain-language names (and icons) for the OAuth scopes this instance issues. "openid"/"profile" are implementation details, not shown. */
+/**
+ * Plain-language names (and icons) for the OAuth scopes this instance issues.
+ * "openid"/"profile" are implementation details, not shown; "mcp:write" is
+ * the Access choice below rather than a line in this list.
+ */
 const SCOPE_DETAILS: Record<
 	string,
 	{ icon: typeof FileTextIcon; label: string }
@@ -23,12 +44,120 @@ const SCOPE_DETAILS: Record<
 		icon: ShieldCheckIcon,
 		label: "Stay connected without you signing in again",
 	},
-	"mcp:read": { icon: ListChecksIcon, label: "Read form submissions" },
+	"mcp:read": {
+		icon: ListChecksIcon,
+		label: "View your workspaces, forms and submissions",
+	},
 	"mcp:write": {
 		icon: PlusSquareIcon,
-		label: "Create new forms on your behalf",
+		label: "Create, edit and publish forms on your behalf",
 	},
 };
+
+type WorkspaceMode = "all" | "some";
+
+function AccessChoice({
+	onChange,
+	value,
+}: {
+	onChange: (value: ConsentAccess) => void;
+	value: ConsentAccess;
+}) {
+	return (
+		<div className="space-y-2">
+			<p className="font-medium text-sm">Access</p>
+			<RadioGroup
+				aria-label="Access"
+				onValueChange={(next) => onChange(next as ConsentAccess)}
+				value={value}
+			>
+				<Field orientation="horizontal">
+					<RadioGroupItem id="access-read" value="read" />
+					<div className="flex flex-col">
+						<FieldLabel htmlFor="access-read">Read only</FieldLabel>
+						<FieldDescription>
+							View workspaces, forms and submissions. Nothing can be changed.
+						</FieldDescription>
+					</div>
+				</Field>
+				<Field orientation="horizontal">
+					<RadioGroupItem id="access-write" value="write" />
+					<div className="flex flex-col">
+						<FieldLabel htmlFor="access-write">Read &amp; write</FieldLabel>
+						<FieldDescription>
+							Also create, edit and publish forms and set up integrations.
+						</FieldDescription>
+					</div>
+				</Field>
+			</RadioGroup>
+		</div>
+	);
+}
+
+function WorkspaceChoice({
+	mode,
+	onModeChange,
+	onToggle,
+	selected,
+	workspaces,
+}: {
+	mode: WorkspaceMode;
+	onModeChange: (mode: WorkspaceMode) => void;
+	onToggle: (id: string, checked: boolean) => void;
+	selected: readonly string[];
+	workspaces: readonly { id: string; name: string }[];
+}) {
+	return (
+		<div className="space-y-2">
+			<p className="font-medium text-sm">Workspaces</p>
+			<RadioGroup
+				aria-label="Workspaces"
+				onValueChange={(next) => onModeChange(next as WorkspaceMode)}
+				value={mode}
+			>
+				<Field orientation="horizontal">
+					<RadioGroupItem id="workspaces-all" value="all" />
+					<div className="flex flex-col">
+						<FieldLabel htmlFor="workspaces-all">All workspaces</FieldLabel>
+						<FieldDescription>
+							Including workspaces you join later.
+						</FieldDescription>
+					</div>
+				</Field>
+				<Field orientation="horizontal">
+					<RadioGroupItem id="workspaces-some" value="some" />
+					<div className="flex flex-col">
+						<FieldLabel htmlFor="workspaces-some">Only these</FieldLabel>
+						<FieldDescription>
+							The app can't see or change anything in the others.
+						</FieldDescription>
+					</div>
+				</Field>
+			</RadioGroup>
+			{mode === "some" ? (
+				<ul className="max-h-48 space-y-2 overflow-y-auto rounded-lg border p-3">
+					{workspaces.map((ws) => (
+						<li key={ws.id}>
+							<label
+								className="flex items-center gap-2.5 text-sm"
+								htmlFor={`workspace-${ws.id}`}
+							>
+								<Checkbox
+									checked={selected.includes(ws.id)}
+									id={`workspace-${ws.id}`}
+									onCheckedChange={(checked) =>
+										onToggle(ws.id, checked === true)
+									}
+								/>
+								<span className="min-w-0 truncate">{ws.name}</span>
+							</label>
+						</li>
+					))}
+				</ul>
+			) : null}
+		</div>
+	);
+}
 
 const searchSchema = z.object({
 	claims: z.string().optional(),
@@ -74,16 +203,63 @@ function RouteComponent() {
 		queryKey: ["oauth-public-client", clientId],
 	});
 
-	const scopes = (scope ?? "")
-		.split(" ")
-		.filter((s) => SCOPE_DETAILS[s])
+	const requested = (scope ?? "").split(" ").filter(Boolean);
+	const writeRequested = asksForWrite(requested);
+	const [access, setAccess] = useState<ConsentAccess>("write");
+	const [workspaceMode, setWorkspaceMode] = useState<WorkspaceMode>("all");
+	const [selectedWorkspaces, setSelectedWorkspaces] = useState<string[]>([]);
+
+	const trpc = useTRPC();
+	const workspaces = useQuery(trpc.workspace.list.queryOptions());
+	const saveWorkspaces = useMutation(
+		trpc.instance.agent.setConnectionWorkspaces.mutationOptions()
+	);
+
+	// The access choice covers mcp:write, so it isn't listed again here.
+	const scopes = requested
+		.filter((s) => s !== "mcp:write" && SCOPE_DETAILS[s])
 		.map((s) => SCOPE_DETAILS[s]);
+	const granted = grantedWorkspaces(workspaceMode, selectedWorkspaces);
+
+	function toggleWorkspace(id: string, checked: boolean) {
+		setSelectedWorkspaces((current) =>
+			checked ? [...current, id] : current.filter((w) => w !== id)
+		);
+	}
+
+	/** Saves the workspace choice; returns an error message, or null when it's saved. */
+	async function saveWorkspaceChoice(): Promise<string | null> {
+		if (granted === "none") {
+			return "Pick at least one workspace, or allow all of them.";
+		}
+		if (!clientId) {
+			return granted === null
+				? null
+				: "This app can't be limited to some workspaces.";
+		}
+		try {
+			await saveWorkspaces.mutateAsync({ clientId, workspaceIds: granted });
+			return null;
+		} catch (saveError) {
+			return saveError instanceof Error
+				? saveError.message
+				: "Couldn't save the workspace choice. Try again.";
+		}
+	}
 
 	async function respond(accept: boolean) {
 		setDecision(accept ? "allow" : "deny");
 		setError(null);
+		// Saved before consenting, so the first token already obeys it.
+		const saveError = accept ? await saveWorkspaceChoice() : null;
+		if (saveError) {
+			setError(saveError);
+			setDecision(null);
+			return;
+		}
 		const { error: consentError } = await authClient.oauth2.consent({
 			accept,
+			...(accept ? { scope: acceptedScopes(requested, access).join(" ") } : {}),
 		});
 		if (consentError) {
 			setError(consentError.message ?? "Something went wrong. Try again.");
@@ -138,6 +314,20 @@ function RouteComponent() {
 						)}
 					</div>
 
+					{writeRequested ? (
+						<AccessChoice onChange={setAccess} value={access} />
+					) : null}
+
+					{(workspaces.data?.length ?? 0) > 0 ? (
+						<WorkspaceChoice
+							mode={workspaceMode}
+							onModeChange={setWorkspaceMode}
+							onToggle={toggleWorkspace}
+							selected={selectedWorkspaces}
+							workspaces={workspaces.data ?? []}
+						/>
+					) : null}
+
 					{session?.user ? (
 						<div className="flex items-center gap-2 border-t pt-4">
 							<span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary-soft font-medium text-primary-soft-foreground text-xs">
@@ -169,7 +359,7 @@ function RouteComponent() {
 						</Button>
 						<Button
 							className="flex-1"
-							disabled={decision !== null}
+							disabled={decision !== null || granted === "none"}
 							onClick={() => respond(true)}
 						>
 							{decision === "allow" ? "Approving…" : "Approve"}

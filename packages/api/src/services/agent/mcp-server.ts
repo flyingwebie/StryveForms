@@ -77,11 +77,17 @@ import {
 	updateIntegration,
 	updateIntegrationInput,
 } from "./tools";
+import { assertToolInScope } from "./workspace-scope";
 
 /** What apps/server stamps onto `AuthInfo` once it has identified the caller. */
 export interface AgentAuthInfo {
 	clientId: string;
-	extra: { scope: TokenScope; userId: string };
+	extra: {
+		scope: TokenScope;
+		userId: string;
+		/** Workspaces the user granted this connection; `null`/absent = all. */
+		workspaceIds?: string[] | null;
+	};
 	resource?: URL;
 	scopes: string[];
 	token: string;
@@ -132,6 +138,22 @@ export function buildMcpServerFactory(options: McpServerFactoryOptions) {
 		);
 		const server = new McpServer({ name: "stryveforms", version: "1.0.1" });
 
+		/** Builds the tool's context after checking the call stays inside the connection's workspaces. */
+		async function agentContextFor(
+			toolName: string,
+			auth: AgentAuthInfo,
+			rawArgs: unknown
+		): Promise<AgentContext> {
+			const workspaceScope = auth.extra.workspaceIds ?? null;
+			await assertToolInScope(options.db, workspaceScope, toolName, rawArgs);
+			return {
+				db: options.db,
+				services: options.services,
+				userId: auth.extra.userId,
+				workspaceScope,
+			};
+		}
+
 		function registerRead<Input extends z.ZodTypeAny>(
 			name: string,
 			description: string,
@@ -144,11 +166,7 @@ export function buildMcpServerFactory(options: McpServerFactoryOptions) {
 			): Promise<CallToolResult> => {
 				try {
 					const auth = authFromCtx(serverCtx);
-					const agentCtx: AgentContext = {
-						db: options.db,
-						services: options.services,
-						userId: auth.extra.userId,
-					};
+					const agentCtx = await agentContextFor(name, auth, rawArgs);
 					return okResult(await run(agentCtx, rawArgs as z.infer<Input>));
 				} catch (error) {
 					return errorResult(
@@ -186,11 +204,7 @@ export function buildMcpServerFactory(options: McpServerFactoryOptions) {
 							"This token is read-only. Create or use a token/connection with write access to call this tool."
 						);
 					}
-					const agentCtx: AgentContext = {
-						db: options.db,
-						services: options.services,
-						userId: auth.extra.userId,
-					};
+					const agentCtx = await agentContextFor(name, auth, rawArgs);
 					return okResult(await run(agentCtx, rawArgs as z.infer<Input>));
 				} catch (error) {
 					return errorResult(

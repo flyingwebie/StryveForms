@@ -77,6 +77,10 @@ import {
 	updateIntegrationInput,
 } from "../services/agent/tools";
 import {
+	setWorkspaceGrant,
+	workspaceGrantInput,
+} from "../services/agent/workspace-scope";
+import {
 	clearInstanceCache,
 	emailBranding,
 	getInstanceSettings,
@@ -181,6 +185,22 @@ const agentRouter = router({
 			serverUrl: ctx.services.config.serverUrl,
 		};
 	}),
+
+	/**
+	 * The consent screen's workspace choice for an OAuth-connected app (an
+	 * MCP client). Browser session only: a token can't widen its own reach.
+	 */
+	setConnectionWorkspaces: protectedProcedure
+		.input(workspaceGrantInput)
+		.mutation(({ ctx, input }) => {
+			if (ctx.apiToken) {
+				throw new TRPCError({
+					code: "FORBIDDEN",
+					message: "Sign in with a browser to choose an app's workspaces.",
+				});
+			}
+			return setWorkspaceGrant(ctx.db, ctx.session.user.id, input);
+		}),
 
 	/** Personal API tokens (Settings → API tokens). Always scoped to the calling user. */
 	tokens: router({

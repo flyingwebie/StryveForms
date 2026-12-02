@@ -77,11 +77,14 @@ import {
 	websiteAccessChanges,
 	websiteSummary,
 } from "../website-access";
+import type { WorkspaceScope } from "./workspace-scope";
 
 export interface AgentContext {
 	db: Database;
 	services: Services;
 	userId: string;
+	/** Workspaces this connection may reach; `null`/absent = all of the user's. Enforced per tool call in mcp-server.ts. */
+	workspaceScope?: WorkspaceScope;
 }
 
 function requireFormForAgent(
@@ -109,7 +112,12 @@ export async function listWorkspaces(ctx: AgentContext) {
 		.innerJoin(workspace, eq(workspace.id, workspaceMember.workspaceId))
 		.where(eq(workspaceMember.userId, ctx.userId))
 		.orderBy(workspace.name);
-	return rows;
+	const scope = ctx.workspaceScope;
+	if (!scope) {
+		return rows;
+	}
+	const allowed = new Set(scope);
+	return rows.filter((row) => allowed.has(row.id));
 }
 
 /* -------------------------------------------------------------------------- */
