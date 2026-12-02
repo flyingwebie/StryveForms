@@ -25,6 +25,7 @@ import {
 	listSenders,
 	senderSchema,
 } from "../services/senders";
+import { workspaceEmailRouter } from "./workspace-email";
 
 const roleSchema = z.enum(["admin", "user", "readonly"]);
 const INVITE_TTL_DAYS = 7;
@@ -117,6 +118,9 @@ function mergeSmtp(
 }
 
 export const workspaceRouter = router({
+	/** The workspace's own email design (Settings → Email design). */
+	emailDesign: workspaceEmailRouter,
+
 	list: protectedProcedure.query(async ({ ctx }) => {
 		const rows = await ctx.db
 			.select({

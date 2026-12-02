@@ -4,6 +4,7 @@ import {
 	CodeIcon,
 	InfoIcon,
 	MailIcon,
+	MailOpenIcon,
 	PaletteIcon,
 	ShieldIcon,
 	SlidersHorizontalIcon,
@@ -24,6 +25,7 @@ export const SETTINGS_TABS = [
 	"members",
 	"roles",
 	"email",
+	"email-design",
 	"import",
 	"backup",
 	"ai",
@@ -88,6 +90,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
 		icon: MailIcon,
 		label: "Email sending",
 		value: "email",
+	},
+	{
+		description:
+			"Colours, logo and footer of the emails sent for this workspace, or follow the instance's design.",
+		group: "Workspace",
+		icon: MailOpenIcon,
+		label: "Email design",
+		value: "email-design",
 	},
 	{
 		description:
