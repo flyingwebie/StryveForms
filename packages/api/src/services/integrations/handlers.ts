@@ -33,6 +33,7 @@ import {
 	type SubmissionRow,
 	webhookPayload,
 } from "./payload";
+import { type EmailFormat, emailFormatOf, plainTextEmail } from "./plain-email";
 import {
 	parseDiscordSettings,
 	parseSlackSettings,
@@ -220,12 +221,16 @@ export async function pdfAttachment(
 }
 
 export interface ComposedEmail {
+	/** "text": send `text` only, no designed HTML part. */
+	format: EmailFormat;
 	fromAddress?: string;
 	react: ReturnType<typeof emails.submissionNotification>;
 	recipients: string[];
 	replyTo?: string;
 	senderName: string;
 	subject: string;
+	/** The plain-text body, set when `format` is "text". */
+	text?: string;
 }
 
 type ComposeEmailInput = Pick<
@@ -299,6 +304,8 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 			appName: run.branding?.appName ?? config.appName,
 			appUrl: config.appUrl,
 			logoUrl: str(data.logo_url) || run.branding?.logoUrl || null,
+			// A notification's own logo replaces the dark-mode one too.
+			...(str(data.logo_url) ? { logoDarkUrl: null } : {}),
 			showPoweredBy: !form.noBranding,
 		},
 		editButtonText: form.editableSubmissionsButtonText,
@@ -329,7 +336,43 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 		preview: text(data.subject) || "New form submission",
 	});
 	const subject = text(data.subject) || `New submission: ${form.title}`;
-	return { fromAddress, react, recipients, replyTo, senderName, subject };
+	const format = emailFormatOf(data.email_format);
+	return {
+		format,
+		fromAddress,
+		react,
+		recipients,
+		replyTo,
+		senderName,
+		subject,
+		...(format === "text"
+			? {
+					text: plainTextEmail({
+						contentHtml: resolveMentions(
+							str(data.email_content, "<p>New form submission</p>"),
+							values,
+							{ computed }
+						),
+						editButtonText:
+							form.editableSubmissionsButtonText || "Edit submission",
+						editUrl,
+						fields: formatSubmissionFields(form, submission, config, {
+							includeHidden: bool(data.include_hidden_fields_submission_data),
+						}),
+						includeSubmissionData: bool(data.include_submission_data, true),
+					}),
+				}
+			: {}),
+	};
+}
+
+/** The body to hand the mailer: the design, or the plain text alone. */
+export function emailBody(
+	composed: ComposedEmail
+): Pick<SendEmailInput, "react" | "text"> {
+	return composed.format === "text"
+		? { text: composed.text ?? "" }
+		: { react: composed.react };
 }
 
 export const emailHandler: IntegrationHandler = async (run) => {
@@ -349,7 +392,7 @@ export const emailHandler: IntegrationHandler = async (run) => {
 				from: composed.fromAddress
 					? `${composed.senderName} <${composed.fromAddress}>`
 					: undefined,
-				react: composed.react,
+				...emailBody(composed),
 				replyTo: composed.replyTo,
 				subject: composed.subject,
 				to,

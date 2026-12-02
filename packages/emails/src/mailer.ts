@@ -31,9 +31,12 @@ export interface SendEmailInput {
 	}[];
 	/** Overrides the sender, e.g. `Acme Forms <forms@acme.com>`. */
 	from?: string;
-	react: ReactElement;
+	/** The designed email. Leave it out to send `text` alone (a plain-text email). */
+	react?: ReactElement;
 	replyTo?: string;
 	subject: string;
+	/** Plain-text body. Without `react` it is the whole email; with it, it replaces the auto-generated text part. */
+	text?: string;
 	to: string | string[];
 }
 
@@ -79,10 +82,15 @@ export function createMailer(config: MailerConfig): Mailer {
 	return {
 		logOnly,
 		async send(input) {
-			const [html, text] = await Promise.all([
-				render(input.react),
-				render(input.react, { plainText: true }),
-			]);
+			if (!(input.react || input.text)) {
+				throw new Error(
+					"An email needs a design (react) or a plain-text body."
+				);
+			}
+			const html = input.react ? await render(input.react) : undefined;
+			const text =
+				input.text ??
+				(input.react ? await render(input.react, { plainText: true }) : "");
 			const info = await transport.sendMail({
 				attachments: input.attachments,
 				from: input.from ?? defaultFrom,

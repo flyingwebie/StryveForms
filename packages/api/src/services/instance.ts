@@ -65,16 +65,67 @@ function absolute(url: string | null, base: string): string | null {
 		: `${base}${url.startsWith("/") ? "" : "/"}${url}`;
 }
 
+/** Where a workspace keeps its own email design, inside `workspace.settings`. */
+export const WORKSPACE_EMAIL_DESIGN_KEY = "emailDesign";
+
+/** The workspace's own email design, or null when it follows the instance's. */
+export function workspaceEmailDesign(
+	settings: Record<string, unknown> | null | undefined
+): Partial<EmailSettings> | null {
+	const design = settings?.[WORKSPACE_EMAIL_DESIGN_KEY];
+	return design && typeof design === "object"
+		? (design as Partial<EmailSettings>)
+		: null;
+}
+
+/**
+ * Applies a workspace's branding over the instance's email branding:
+ *   1. its brand guideline's accent colour and logo, when set;
+ *   2. its own email design, when it has one (this wins over everything).
+ * A workspace logo replaces the instance's dark-mode logo too, so a reader
+ * in dark mode never sees another brand's logo.
+ */
+export function applyWorkspaceEmailBranding(
+	base: EmailBranding,
+	workspaceRow: {
+		brand: Record<string, unknown>;
+		settings: Record<string, unknown>;
+	},
+	appUrl: string
+): EmailBranding {
+	const branding: EmailBranding = { ...base };
+	const brand = workspaceRow.brand as WorkspaceBrand;
+	if (brand.color) {
+		branding.accentColor = brand.color;
+	}
+	if (brand.logoPicture) {
+		branding.logoUrl = absolute(brand.logoPicture, appUrl);
+		branding.logoDarkUrl = null;
+	}
+	const design = workspaceEmailDesign(workspaceRow.settings);
+	if (design) {
+		Object.assign(branding, design, {
+			logoDarkUrl: absolute(design.logoDarkUrl ?? null, appUrl),
+			logoUrl: absolute(design.logoUrl ?? null, appUrl),
+		});
+	}
+	return branding;
+}
+
 /**
  * Branding used in every email this installation sends: the admin's saved email
  * wrapper settings, falling back to the instance's general branding. Pass
  * `workspaceId` for emails sent in a workspace context (submissions, invites…)
- * so the workspace's own accent colour/logo (if set) take priority.
+ * so the workspace's own brand and email design take priority.
  */
 export async function emailBranding(
 	db: Database,
 	config: AppConfig,
-	opts?: { workspaceId?: string }
+	opts?: {
+		/** Leave out the workspace's own email design (previewing "follow the instance"). */
+		ignoreWorkspaceDesign?: boolean;
+		workspaceId?: string;
+	}
 ): Promise<EmailBranding> {
 	const settings = await getInstanceSettings(db);
 	const emailSettings = (settings.emailSettings ??
@@ -90,18 +141,22 @@ export async function emailBranding(
 		),
 		logoUrl: absolute(emailSettings.logoUrl ?? settings.logoUrl, config.appUrl),
 	};
-	if (opts?.workspaceId) {
-		const [ws] = await db
-			.select({ brand: workspace.brand })
-			.from(workspace)
-			.where(eq(workspace.id, opts.workspaceId));
-		const brand = ws?.brand as WorkspaceBrand | undefined;
-		if (brand?.color) {
-			branding.accentColor = brand.color;
-		}
-		if (brand?.logoPicture) {
-			branding.logoUrl = absolute(brand.logoPicture, config.appUrl);
-		}
+	if (!opts?.workspaceId) {
+		return branding;
 	}
-	return branding;
+	const [ws] = await db
+		.select({ brand: workspace.brand, settings: workspace.settings })
+		.from(workspace)
+		.where(eq(workspace.id, opts.workspaceId));
+	if (!ws) {
+		return branding;
+	}
+	const wsSettings = opts.ignoreWorkspaceDesign
+		? { ...ws.settings, [WORKSPACE_EMAIL_DESIGN_KEY]: null }
+		: ws.settings;
+	return applyWorkspaceEmailBranding(
+		branding,
+		{ brand: ws.brand, settings: wsSettings },
+		config.appUrl
+	);
 }
