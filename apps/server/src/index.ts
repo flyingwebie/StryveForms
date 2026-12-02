@@ -155,6 +155,14 @@ app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 // root (not under /api/auth) so MCP/OAuth clients can discover them from
 // just the server's base URL. better-auth's handler recognizes these
 // `/.well-known/*` paths itself; this just makes sure they reach it.
+// Older (2025-03-26) MCP clients skip protected-resource discovery and ask
+// for the authorization-server document at the bare root; better-auth only
+// serves it at the issuer-suffixed path, so point them there.
+app.get("/.well-known/oauth-authorization-server", (c) => {
+	const url = new URL(c.req.url);
+	url.pathname = "/.well-known/oauth-authorization-server/api/auth";
+	return auth.handler(new Request(url.toString(), c.req.raw));
+});
 app.on(["GET"], "/.well-known/*", (c) => auth.handler(c.req.raw));
 
 const BEARER_TOKEN = /^Bearer\s+(.+)$/i;
