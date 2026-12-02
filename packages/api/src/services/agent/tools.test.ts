@@ -94,7 +94,13 @@ describe("integrationTypeCatalog", () => {
 
 describe("captcha provider in update_form_settings", () => {
 	const config = {
-		captcha: { hcaptchaSecret: "h", turnstileSecret: "t" },
+		captcha: {
+			hcaptchaSecret: "h",
+			hcaptchaSiteKey: "hs",
+			recaptchaSecret: "r",
+			turnstileSecret: "t",
+			turnstileSiteKey: "ts",
+		},
 	} as AppConfig;
 
 	test("accepts only the three providers", () => {
@@ -117,16 +123,17 @@ describe("captcha provider in update_form_settings", () => {
 		expect(() => assertCaptchaProviderUsable(config, undefined)).not.toThrow();
 	});
 
-	test("refuses a provider without keys and names the usable ones", () => {
+	test("refuses a provider missing a key and names the usable ones", () => {
+		// recaptcha has a secret but no site key: the form couldn't show it.
 		expect(() => assertCaptchaProviderUsable(config, "recaptcha")).toThrow(
-			"no recaptcha keys"
+			"both a secret key and a site key for recaptcha"
 		);
 		expect(() => assertCaptchaProviderUsable(config, "recaptcha")).toThrow(
 			"hcaptcha, turnstile"
 		);
 		expect(() =>
 			assertCaptchaProviderUsable({ captcha: {} } as AppConfig, "turnstile")
-		).toThrow("an administrator has to add keys");
+		).toThrow("an administrator has to add both keys");
 	});
 });
 

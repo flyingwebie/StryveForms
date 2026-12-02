@@ -65,7 +65,7 @@ A small, safe subset — not the full editor schema:
 stryveforms forms update <formId> --settings-file settings.json --json
 ```
 
-(MCP: `update_form_settings`.) Supported keys: `title`, `submitButtonText`, `closesAt` (ISO datetime or `null`), `maxSubmissionsCount`, `redirectUrl`, `useCaptcha`, `captchaProvider` (`hcaptcha`, `recaptcha` or `turnstile`; MCP only). A `captchaProvider` this instance has no keys for is refused; the result's `captchaEnforceable` says whether the captcha will really be checked. For anything else (branding, theme, presentation style, custom CSS…), tell the user to use the form editor's UI — it's not exposed here.
+(MCP: `update_form_settings`.) Supported keys: `title`, `submitButtonText`, `closesAt` (ISO datetime or `null`), `maxSubmissionsCount`, `redirectUrl`, `useCaptcha`, `captchaProvider` (`hcaptcha`, `recaptcha` or `turnstile`; MCP only). A `captchaProvider` this instance lacks a secret key or a site key for is refused; the result's `captchaEnforceable` says whether the captcha will really be checked. For anything else (branding, theme, presentation style, custom CSS…), tell the user to use the form editor's UI — it's not exposed here.
 
 ## Publishing
 

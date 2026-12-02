@@ -50,7 +50,7 @@ import {
 } from "../../lib/submission-filters";
 import { toSubmissionDto } from "../../routers/submission";
 import { buildFields, formSpecSchema } from "../ai/form-spec";
-import { canEnforceCaptcha } from "../captcha";
+import { canUseCaptchaProvider } from "../captcha";
 import { INTEGRATION_CATALOG } from "../integrations/handlers";
 import {
 	cleanIntegrationData,
@@ -337,25 +337,28 @@ export const updateFormSettingsInput = z.object({
 		.enum(CAPTCHA_PROVIDERS)
 		.optional()
 		.describe(
-			"Which captcha the form shows. Must be one this instance has keys for — see get_form's website.captchaEnforceable."
+			"Which captcha the form shows. Must be one this instance has both a secret key and a site key for — see get_form's website.captchaEnforceable."
 		),
 });
 
-/** Refuses a captcha provider this instance can't verify, before anything is saved. */
+/** Refuses a captcha provider this instance can't both show and verify, before anything is saved. */
 export function assertCaptchaProviderUsable(
 	config: Services["config"],
 	provider: string | undefined
 ): void {
-	if (provider === undefined || canEnforceCaptcha(config, provider)) {
+	if (provider === undefined || canUseCaptchaProvider(config, provider)) {
 		return;
 	}
-	const usable = CAPTCHA_PROVIDERS.filter((p) => canEnforceCaptcha(config, p));
+	const usable = CAPTCHA_PROVIDERS.filter((p) =>
+		canUseCaptchaProvider(config, p)
+	);
+	const problem = `This instance doesn't have both a secret key and a site key for ${provider}, so the form couldn't show or check that captcha and new submissions would fail.`;
 	throw new TRPCError({
 		code: "BAD_REQUEST",
 		message:
 			usable.length > 0
-				? `This instance has no ${provider} keys, so that captcha can't be checked. Use one of: ${usable.join(", ")}.`
-				: `This instance has no ${provider} keys, so that captcha can't be checked. No captcha provider is configured here; an administrator has to add keys first.`,
+				? `${problem} Use one of: ${usable.join(", ")}.`
+				: `${problem} No captcha provider is fully configured here; an administrator has to add both keys first.`,
 	});
 }
 
@@ -373,7 +376,8 @@ export async function updateFormSettings(
 	assertCaptchaProviderUsable(ctx.services.config, input.captchaProvider);
 	await snapshotFormVersion(ctx.db, row, ctx.userId);
 	const { formId, closesAt, ...rest } = input;
-	await ctx.db
+	// The response reports what was committed, not the row read beforehand.
+	const [saved] = await ctx.db
 		.update(form)
 		.set({
 			...rest,
@@ -381,15 +385,19 @@ export async function updateFormSettings(
 				? {}
 				: { closesAt: closesAt ? new Date(closesAt) : null }),
 		})
-		.where(eq(form.id, formId));
-	const captcha = {
-		captchaProvider: input.captchaProvider ?? row.captchaProvider,
-		useCaptcha: input.useCaptcha ?? row.useCaptcha,
-	};
+		.where(eq(form.id, formId))
+		.returning({
+			captchaProvider: form.captchaProvider,
+			useCaptcha: form.useCaptcha,
+		});
+	if (!saved) {
+		throw new TRPCError({ code: "NOT_FOUND", message: "Form not found" });
+	}
 	return {
-		captchaEnforceable: hasEnforceableCaptcha(ctx.services.config, captcha),
-		...captcha,
+		captchaEnforceable: hasEnforceableCaptcha(ctx.services.config, saved),
+		captchaProvider: saved.captchaProvider,
 		formId,
+		useCaptcha: saved.useCaptcha,
 	};
 }
 

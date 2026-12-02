@@ -261,7 +261,7 @@ export function buildMcpServerFactory(options: McpServerFactoryOptions) {
 
 		registerWrite(
 			"update_form_settings",
-			"Update a form's title, submit button text, close date, max submissions, redirect URL or captcha (useCaptcha, captchaProvider: hcaptcha, recaptcha or turnstile). A captchaProvider this instance has no keys for is refused. The result says whether the captcha can be enforced.",
+			"Update a form's title, submit button text, close date, max submissions, redirect URL or captcha (useCaptcha, captchaProvider: hcaptcha, recaptcha or turnstile). A captchaProvider this instance lacks a secret key or a site key for is refused. The result says whether the captcha can be enforced.",
 			updateFormSettingsInput,
 			(ctx, input) => updateFormSettings(ctx, input)
 		);
