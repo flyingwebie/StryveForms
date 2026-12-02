@@ -12,15 +12,24 @@ import {
 	DropdownMenuTrigger,
 } from "@StryveForms/ui/components/dropdown-menu";
 import {
+	BedDoubleIcon,
 	BriefcaseIcon,
 	CalendarIcon,
+	ClipboardListIcon,
+	DumbbellIcon,
 	EyeIcon,
 	FileTextIcon,
 	FolderInputIcon,
 	FolderMinusIcon,
 	GraduationCapIcon,
+	HandHeartIcon,
+	HandshakeIcon,
 	HeartIcon,
+	HouseIcon,
+	LifeBuoyIcon,
 	type LucideIcon,
+	MailIcon,
+	MegaphoneIcon,
 	MessageSquareIcon,
 	MoreHorizontalIcon,
 	PencilIcon,
@@ -43,13 +52,22 @@ const CATEGORY_COLORS = [
 
 /** Icon shown in the card's tile when a category matches, chosen to echo the design's per-category art. */
 const CATEGORY_ICONS: Record<string, LucideIcon> = {
+	Business: HandshakeIcon,
 	Education: GraduationCapIcon,
 	Events: SparklesIcon,
 	Feedback: MessageSquareIcon,
+	Fitness: DumbbellIcon,
+	General: MailIcon,
 	Health: HeartIcon,
+	Hospitality: BedDoubleIcon,
 	HR: BriefcaseIcon,
+	Marketing: MegaphoneIcon,
+	Nonprofit: HandHeartIcon,
+	Operations: ClipboardListIcon,
+	"Real estate": HouseIcon,
 	Registration: CalendarIcon,
 	Sales: TrendingUpIcon,
+	Support: LifeBuoyIcon,
 };
 
 /** Deterministic colour per category, for built-in templates that have none of their own. */

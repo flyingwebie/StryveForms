@@ -134,7 +134,7 @@ function EmailHeader({
 				className="sf-accent-bg"
 				style={{
 					backgroundColor: theme.accentColor,
-					padding: "28px 32px",
+					padding: `28px ${theme.contentPaddingRight}px 28px ${theme.contentPaddingLeft}px`,
 					textAlign: align,
 				}}
 			>
@@ -162,7 +162,12 @@ function EmailHeader({
 	}
 
 	return (
-		<Section style={{ padding: "32px 32px 0", textAlign: align }}>
+		<Section
+			style={{
+				padding: `${theme.contentPaddingTop}px ${theme.contentPaddingRight}px 0 ${theme.contentPaddingLeft}px`,
+				textAlign: align,
+			}}
+		>
 			<Logo appName={appName} maxHeight="48px" theme={theme} />
 			{theme.headerStyle === "logo-name" ? (
 				<Text
@@ -420,7 +425,11 @@ export function EmailLayout({
 					}}
 				>
 					<EmailHeader appName={appName} theme={theme} />
-					<Section style={{ padding: "32px" }}>
+					<Section
+						style={{
+							padding: `${theme.contentPaddingTop}px ${theme.contentPaddingRight}px ${theme.contentPaddingBottom}px ${theme.contentPaddingLeft}px`,
+						}}
+					>
 						<EmailThemeProvider theme={theme}>{children}</EmailThemeProvider>
 					</Section>
 				</Container>

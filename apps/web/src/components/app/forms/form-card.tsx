@@ -20,9 +20,12 @@ export interface FormCardSummary extends FormMenuTarget {
 	coverPicture?: string | null;
 	folderId?: string | null;
 	isClosed: boolean;
+	/** When the latest completed submission arrived, if any. */
+	lastSubmissionAt?: Date | string | null;
 	logoPicture?: string | null;
 	properties?: FormField[];
 	submissionsCount: number;
+	tags?: string[] | null;
 	updatedAt: Date | string;
 	viewsCount: number;
 }

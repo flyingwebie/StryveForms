@@ -212,6 +212,9 @@ export const formRouter = router({
 					updatedAt: form.updatedAt,
 					createdAt: form.createdAt,
 					submissionsCount: sql<number>`(select count(*)::int from form_submission s where s.form_id = "form"."id" and s.status = 'completed')`,
+					lastSubmissionAt: sql<
+						string | null
+					>`(select max(s.created_at) from form_submission s where s.form_id = "form"."id" and s.status = 'completed')`,
 					viewsCount: sql<number>`((select count(*) from form_view v where v.form_id = "form"."id") + coalesce((select sum((st.data->>'views')::int) from form_statistic st where st.form_id = "form"."id"), 0))::int`,
 				})
 				.from(form)

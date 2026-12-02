@@ -36,6 +36,7 @@ import {
 	FileTextIcon,
 	LayoutGridIcon,
 	LayoutTemplateIcon,
+	ListIcon,
 	SearchIcon,
 	TableIcon,
 	TagIcon,
@@ -50,6 +51,7 @@ import BulkActionBar from "@/components/app/forms/bulk-action-bar";
 import FormCard, {
 	type FormCardSummary,
 } from "@/components/app/forms/form-card";
+import FormListRow from "@/components/app/forms/form-list-row";
 import FormMenu from "@/components/app/forms/form-menu";
 import { formatRelativeTime } from "@/components/app/forms/format";
 import { useBulkSelection } from "@/components/app/forms/use-bulk-selection";
@@ -71,7 +73,8 @@ const VIEW_STORAGE_KEY = "stryveforms.formsView";
 /** "all" or one of the form availabilities, so the filter matches each card's badge. */
 type StatusFilter = "all" | FormAvailability;
 type SortKey = "created" | "submissions" | "title" | "updated";
-type ViewMode = "grid" | "table";
+type ViewMode = "grid" | "list" | "table";
+const VIEW_MODES: ViewMode[] = ["list", "grid", "table"];
 
 function sortForms(forms: FormCardSummary[], sortBy: SortKey) {
 	const sorted = [...forms];
@@ -92,11 +95,14 @@ function sortForms(forms: FormCardSummary[], sortBy: SortKey) {
 
 function readStoredView(): ViewMode {
 	if (typeof window === "undefined") {
-		return "grid";
+		return "list";
 	}
-	return window.localStorage.getItem(VIEW_STORAGE_KEY) === "table"
-		? "table"
-		: "grid";
+	try {
+		const stored = window.localStorage.getItem(VIEW_STORAGE_KEY);
+		return VIEW_MODES.find((mode) => mode === stored) ?? "list";
+	} catch {
+		return "list";
+	}
 }
 
 export const Route = createFileRoute("/_auth/dashboard/")({
@@ -320,6 +326,14 @@ function FormsToolbar({
 
 			<div className="ml-auto flex items-center gap-1 rounded-lg border border-border p-0.5">
 				<Button
+					aria-label="List view"
+					onClick={() => onViewChange("list")}
+					size="icon-sm"
+					variant={view === "list" ? "secondary" : "ghost"}
+				>
+					<ListIcon />
+				</Button>
+				<Button
 					aria-label="Grid view"
 					onClick={() => onViewChange("grid")}
 					size="icon-sm"
@@ -449,6 +463,24 @@ function FormsListContent({
 		);
 	}
 	const foldersById = new Map(folders.map((f) => [f.id, f]));
+	if (view === "list") {
+		return (
+			<ul className="flex flex-col gap-1">
+				{forms.map((form, index) => (
+					<FormListRow
+						dragIds={[...selectedIds]}
+						folder={form.folderId ? foldersById.get(form.folderId) : null}
+						form={form}
+						key={form.id}
+						onToggleSelect={(event) => onToggleSelect(form, index, event)}
+						selected={selectedIds.has(form.id)}
+						workspaceId={workspaceId}
+						workspaces={workspaces}
+					/>
+				))}
+			</ul>
+		);
+	}
 	return (
 		<div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
 			{forms.map((form, index) => (
@@ -476,7 +508,7 @@ function RouteComponent() {
 	const [tag, setTag] = useState<string>("all");
 	const [status, setStatus] = useState<StatusFilter>("all");
 	const [sortBy, setSortBy] = useState<SortKey>("updated");
-	const [view, setView] = useState<ViewMode>("grid");
+	const [view, setView] = useState<ViewMode>("list");
 	const [newFormOpen, setNewFormOpen] = useState(false);
 
 	useEffect(() => {
@@ -485,7 +517,11 @@ function RouteComponent() {
 
 	const setViewPersisted = (next: ViewMode) => {
 		setView(next);
-		window.localStorage.setItem(VIEW_STORAGE_KEY, next);
+		try {
+			window.localStorage.setItem(VIEW_STORAGE_KEY, next);
+		} catch {
+			// Storage can be unavailable (private browsing); the choice just isn't remembered.
+		}
 	};
 
 	const tagsQuery = useQuery({

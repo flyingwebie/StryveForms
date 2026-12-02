@@ -167,11 +167,11 @@ export default function TemplatePreviewDialog({
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-3xl">
+			<DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-6xl">
 				<DialogHeader>
 					<DialogTitle>{name}</DialogTitle>
 				</DialogHeader>
-				<div className="grid gap-4 md:grid-cols-[1fr_240px]">
+				<div className="grid gap-6 md:grid-cols-[1fr_300px]">
 					<div className="space-y-3">
 						<div className="flex items-start gap-2 rounded-lg bg-info-soft px-3 py-2 text-info text-xs">
 							<InfoIcon className="mt-0.5 size-3.5 shrink-0" />
@@ -179,7 +179,7 @@ export default function TemplatePreviewDialog({
 								Preview — nothing you fill in here is saved
 							</DialogDescription>
 						</div>
-						<div className="rounded-xl border border-border p-4">
+						<div className="rounded-xl border border-border p-4 sm:p-6">
 							<FormRenderer form={form} mode="preview" />
 						</div>
 					</div>
