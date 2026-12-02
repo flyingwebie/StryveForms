@@ -53,6 +53,8 @@ const DEBOUNCE_MS = 400;
 export interface EmailNotificationData {
 	attach_pdf_template_id?: string;
 	email_content?: string;
+	/** "html" (designed, default) or "text" (plain text, no design). */
+	email_format?: "html" | "text";
 	include_hidden_fields_submission_data?: boolean;
 	include_submission_data?: boolean;
 	link_edit_submission?: boolean;
@@ -157,6 +159,56 @@ function SenderFields({
 	);
 }
 
+const FORMAT_OPTIONS = [
+	{
+		description: "Your logo, colours and footer, with the answers in a table.",
+		label: "Designed email",
+		value: "html",
+	},
+	{
+		description:
+			"No design: just the words, the answers and links as text, like an email typed by hand.",
+		label: "Plain text",
+		value: "text",
+	},
+] as const;
+
+/** Designed (HTML) or plain-text email. */
+function FormatField({
+	data,
+	setData,
+}: {
+	data: EmailNotificationData;
+	setData: SetData;
+}) {
+	const value = data.email_format ?? "html";
+	const current = FORMAT_OPTIONS.find((o) => o.value === value);
+	return (
+		<Field label="Format">
+			<Select
+				items={FORMAT_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
+				onValueChange={(next) =>
+					next &&
+					setData((d) => ({ ...d, email_format: next as "html" | "text" }))
+				}
+				value={value}
+			>
+				<SelectTrigger className="w-full">
+					<SelectValue />
+				</SelectTrigger>
+				<SelectContent>
+					{FORMAT_OPTIONS.map((o) => (
+						<SelectItem key={o.value} value={o.value}>
+							{o.label}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+			<p className="text-muted-foreground text-xs">{current?.description}</p>
+		</Field>
+	);
+}
+
 interface PdfTemplateOption {
 	id: string;
 	name: string;
@@ -208,6 +260,7 @@ function AttachPdfField({
 }
 
 interface PreviewData {
+	format?: "html" | "text";
 	fromAddress?: string;
 	html: string;
 	recipients: string[];
@@ -242,7 +295,13 @@ function PreviewPanel({
 		<div className="flex w-full flex-col overflow-hidden rounded-xl border border-border bg-muted/20 lg:sticky lg:top-[4.75rem] lg:max-h-[calc(100svh-10rem)] lg:w-[440px] lg:shrink-0 lg:overflow-y-auto xl:w-[480px]">
 			<div className="flex items-center justify-between gap-2 border-border border-b p-4">
 				<p className="font-medium text-sm">Live preview</p>
-				<div className="flex items-center gap-1 rounded-lg border border-border p-0.5">
+				<div
+					className={
+						data.email_format === "text"
+							? "hidden"
+							: "flex items-center gap-1 rounded-lg border border-border p-0.5"
+					}
+				>
 					<Button
 						onClick={() => onColorSchemeChange("light")}
 						size="sm"
@@ -581,6 +640,8 @@ export default function NotificationEditor({
 							workspaceId={form.workspaceId}
 						/>
 
+						<FormatField data={data} setData={setData} />
+
 						<Field label="Subject">
 							<RichTextEditor
 								aria-label="Subject"
@@ -608,6 +669,9 @@ export default function NotificationEditor({
 							<p className="text-muted-foreground text-xs">
 								Drag the handle at the bottom edge to resize. "@" inserts a form
 								field; "AI" writes or rewrites the message for you.
+								{data.email_format === "text"
+									? " Plain text drops bold, colours and images; links show their address."
+									: ""}
 							</p>
 						</Field>
 

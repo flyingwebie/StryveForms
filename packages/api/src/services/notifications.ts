@@ -14,6 +14,7 @@ import {
 	asDarkPreviewBranding,
 	renderCustomEmailPreview,
 } from "@StryveForms/emails/preview";
+import { escapeHtml } from "@StryveForms/forms/mentions";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
 import { and, desc, eq } from "drizzle-orm";
@@ -23,8 +24,13 @@ import type { Services } from "../context";
 import type { FormRow } from "../lib/serialize";
 import { emailBranding } from "./instance";
 import type { IntegrationRun } from "./integrations/handlers";
-import { composeEmail, pdfAttachment } from "./integrations/handlers";
+import {
+	composeEmail,
+	emailBody,
+	pdfAttachment,
+} from "./integrations/handlers";
 import type { SubmissionRow } from "./integrations/payload";
+import { EMAIL_FORMATS, type EmailFormat } from "./integrations/plain-email";
 import { workspaceMailer } from "./mail";
 import { sampleValueForField } from "./pdf/model";
 
@@ -36,6 +42,8 @@ export const notificationDataSchema = z
 	.object({
 		attach_pdf_template_id: z.string().nullish(),
 		email_content: z.string().nullish(),
+		/** "html" (designed, the default) or "text" (plain text, no design). */
+		email_format: z.enum(EMAIL_FORMATS).nullish(),
 		include_hidden_fields_submission_data: z.boolean().nullish(),
 		include_submission_data: z.boolean().nullish(),
 		link_edit_submission: z.boolean().nullish(),
@@ -99,6 +107,7 @@ export async function loadWorkspaceContext(db: Database, form: FormRow) {
 }
 
 export interface NotificationPreviewResult {
+	format: EmailFormat;
 	fromAddress?: string;
 	html: string;
 	preheader: string;
@@ -109,6 +118,11 @@ export interface NotificationPreviewResult {
 }
 
 const PREHEADER_LENGTH = 150;
+
+/** A plain-text email shown as a mail client would: monospace-free, wrapped, no design. */
+function plainTextPreviewHtml(text: string): string {
+	return `<!doctype html><html><body style="margin:0;padding:24px;background:#ffffff;color:#18181b;font:14px/1.6 -apple-system,BlinkMacSystemFont,'Segoe UI',Helvetica,Arial,sans-serif;white-space:pre-wrap;word-break:break-word">${escapeHtml(text)}</body></html>`;
+}
 
 /**
  * Renders the real email template with a draft's current data — the
@@ -139,15 +153,20 @@ export async function previewEmailNotification(
 		submission,
 		workspaceSettings: ws?.settings ?? null,
 	});
-	const { html, text } = await renderCustomEmailPreview(composed.react, {
-		colorScheme,
-	});
+	const { html, text } =
+		composed.format === "text"
+			? {
+					html: plainTextPreviewHtml(composed.text ?? ""),
+					text: composed.text ?? "",
+				}
+			: await renderCustomEmailPreview(composed.react, { colorScheme });
 	const preheader =
 		text
 			.split("\n")
 			.map((line) => line.trim())
 			.find(Boolean) ?? composed.subject;
 	return {
+		format: composed.format,
 		fromAddress: composed.fromAddress,
 		html,
 		preheader: preheader.slice(0, PREHEADER_LENGTH),
@@ -206,7 +225,7 @@ export async function sendTestEmailNotification(
 		from: composed.fromAddress
 			? `${composed.senderName} <${composed.fromAddress}>`
 			: undefined,
-		react: composed.react,
+		...emailBody(composed),
 		replyTo: composed.replyTo,
 		subject: `[Test] ${composed.subject}`,
 		to,

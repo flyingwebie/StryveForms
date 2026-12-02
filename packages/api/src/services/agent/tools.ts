@@ -856,6 +856,12 @@ export function integrationTypeCatalog(): IntegrationTypeDoc[] {
 				},
 				{
 					description:
+						'"html" (default): the designed email with the logo, colours and footer. "text": a plain-text email with no design; formatting is dropped and links show their address.',
+					key: "email_format",
+					type: '"html" | "text"',
+				},
+				{
+					description:
 						"Include a table of the submission's answers below the body. Defaults to true.",
 					key: "include_submission_data",
 					type: "boolean",

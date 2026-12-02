@@ -3,7 +3,7 @@ import { describe, expect, it } from "bun:test";
 
 import type { AppConfig } from "../../context";
 import type { FormRow } from "../../lib/serialize";
-import { composeEmail } from "./handlers";
+import { composeEmail, emailBody } from "./handlers";
 import type { SubmissionRow } from "./payload";
 
 const CONFIG: AppConfig = {
@@ -58,6 +58,36 @@ const mention = (fieldId: string, label: string) =>
 	`<span mention="true" mention-field-id="${fieldId}" mention-field-name="${label}">${label}</span>`;
 
 describe("composeEmail", () => {
+	it("plain-text format sends the message and answers as text, with no design", () => {
+		const composed = composeEmail({
+			config: CONFIG,
+			data: {
+				email_content: `<p>New enquiry from <strong>${mention("name", "Name")}</strong></p>`,
+				email_format: "text",
+				send_to: "owner@example.com",
+			},
+			form: buildForm(),
+			submission: buildSubmission({ email: "ada@example.com", name: "Ada" }),
+		});
+		expect(composed.format).toBe("text");
+		expect(composed.text).toBe(
+			"New enquiry from Ada\n\n----\n\nEmail: ada@example.com\n\nName: Ada"
+		);
+		expect(emailBody(composed)).toEqual({ text: composed.text });
+	});
+
+	it("the designed format is the default and sends the design", () => {
+		const composed = composeEmail({
+			config: CONFIG,
+			data: { send_to: "owner@example.com" },
+			form: buildForm(),
+			submission: buildSubmission({ name: "Ada" }),
+		});
+		expect(composed.format).toBe("html");
+		expect(composed.text).toBeUndefined();
+		expect(emailBody(composed).react).toBe(composed.react);
+	});
+
 	it("resolves mentions in send_to and subject (used for respondent confirmations)", () => {
 		const composed = composeEmail({
 			config: CONFIG,
