@@ -130,6 +130,26 @@ export function SelectPanel({ field }: { field: FormField }) {
 					</FieldContent>
 				</Field>
 			)}
+			{isMulti || field.without_dropdown || field.allow_creation ? null : (
+				<Field orientation="horizontal">
+					<Checkbox
+						checked={Boolean(field.dropdown_full_width)}
+						id={`${field.id}-dropdown-full-width`}
+						onCheckedChange={(checked) =>
+							updateField(field.id, { dropdown_full_width: checked === true })
+						}
+					/>
+					<FieldContent>
+						<FieldLabel htmlFor={`${field.id}-dropdown-full-width`}>
+							Full-width dropdown
+						</FieldLabel>
+						<FieldDescription>
+							Stretches the dropdown across the field instead of fitting its
+							longest option.
+						</FieldDescription>
+					</FieldContent>
+				</Field>
+			)}
 			<Field orientation="horizontal">
 				<Checkbox
 					checked={Boolean(field.allow_creation)}

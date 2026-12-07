@@ -191,6 +191,7 @@ export function SelectField({
 		return (
 			<NativeSelect
 				aria-invalid={Boolean(error)}
+				className={field.dropdown_full_width ? "w-full" : undefined}
 				disabled={disabled}
 				id={id}
 				onChange={(e) => onChange(e.target.value || undefined)}

@@ -71,6 +71,8 @@ export interface FormField {
 	disable_future_dates?: boolean;
 	disable_past_dates?: boolean;
 	disabled?: boolean;
+	/** Plain dropdown (`select`) stretches to the field's full width. */
+	dropdown_full_width?: boolean;
 	/** URL field that accepts an uploaded file instead of a link. */
 	file_upload?: boolean;
 	generates_auto_increment_id?: boolean;

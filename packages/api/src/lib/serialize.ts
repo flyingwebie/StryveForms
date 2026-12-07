@@ -8,10 +8,11 @@ import {
 	type WorkspaceBrand,
 } from "@StryveForms/forms/brand";
 import { withoutOptionSource } from "@StryveForms/forms/option-source";
-import type {
-	FormSettings,
-	FormUpdate,
-	ImageCredit,
+import {
+	type FormSettings,
+	type FormUpdate,
+	fitFormSettings,
+	type ImageCredit,
 } from "@StryveForms/forms/settings";
 import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
 
@@ -23,7 +24,8 @@ export type FormInsert = typeof form.$inferInsert;
 
 /** Everything the editor needs. Never includes the password hash. */
 export function toFormDto(row: FormRow, config: AppConfig) {
-	const settings: FormSettings = {
+	// Imported forms skip the save rules; repair them so the editor can save.
+	const settings: FormSettings = fitFormSettings({
 		title: row.title,
 		visibility: row.visibility,
 		tags: row.tags,
@@ -85,7 +87,7 @@ export function toFormDto(row: FormRow, config: AppConfig) {
 		canBeIndexed: row.canBeIndexed,
 		seoMeta: row.seoMeta as FormSettings["seoMeta"],
 		analytics: row.analytics as FormSettings["analytics"],
-	};
+	});
 	return {
 		...settings,
 		id: row.id,
