@@ -94,6 +94,7 @@ import { stream } from "hono/streaming";
 
 import { clientIp, createContext } from "./context";
 import { ENV } from "./env.server";
+import { incomingHooksApi } from "./incoming-hooks-api";
 import { rateLimit } from "./rate-limit";
 import { auth, db, services, trustedOrigins } from "./services";
 import { websiteApi } from "./website-api";
@@ -119,6 +120,7 @@ app.use("/*", (c, next) =>
 	c.req.path.startsWith(WEBSITE_API_PREFIX) ? next() : appCors(c, next)
 );
 app.route(WEBSITE_API_PREFIX, websiteApi);
+app.route(WEBSITE_API_PREFIX, incomingHooksApi);
 
 const MINUTE_MS = 60_000;
 // Session checks happen on every page, so the auth limit is generous.

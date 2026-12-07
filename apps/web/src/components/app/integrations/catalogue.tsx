@@ -7,6 +7,8 @@ export const DESCRIPTIONS: Record<string, string> = {
 	activepieces: "Trigger an Activepieces flow with the submission data.",
 	albato: "Trigger an Albato automation with the submission data.",
 	discord: "Post new submissions to a Discord channel.",
+	incoming_webhook:
+		"Receive leads from Zapier, Make, a CRM or any tool that can send a webhook.",
 	email: "Email a notification to one or more addresses on every submission.",
 	make: "Trigger a Make (Integromat) scenario.",
 	n8n: "Trigger an n8n workflow with the submission data.",

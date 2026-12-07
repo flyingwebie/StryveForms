@@ -785,4 +785,5 @@ export const INTEGRATION_CATALOG = [
 	{ id: "pabbly", name: "Pabbly Connect", section: "Automation" },
 	{ id: "activepieces", name: "Activepieces", section: "Automation" },
 	{ id: "albato", name: "Albato", section: "Automation" },
+	{ id: "incoming_webhook", name: "Incoming webhook", section: "Incoming" },
 ] as const;

@@ -11,7 +11,7 @@
  * glyph, an infinity/connection loop, and a bold "P" monogram).
  */
 import { cn } from "@StryveForms/ui/lib/utils";
-import { Mail, Webhook } from "lucide-react";
+import { ArrowDownToLine, Mail, Webhook } from "lucide-react";
 import type { SVGProps } from "react";
 import { siDiscord, siMake, siN8n, siTelegram, siZapier } from "simple-icons";
 
@@ -112,6 +112,10 @@ const BRANDS: Record<string, { bg: string; render: () => React.ReactNode }> = {
 		render: () => <SimpleIcon className="size-4" path={siTelegram.path} />,
 	},
 	webhook: { bg: "#334155", render: () => <Webhook className="size-4" /> },
+	incoming_webhook: {
+		bg: "#0f766e",
+		render: () => <ArrowDownToLine className="size-4" />,
+	},
 	zapier: {
 		bg: "#ff4a00",
 		render: () => <SimpleIcon className="size-4" path={siZapier.path} />,

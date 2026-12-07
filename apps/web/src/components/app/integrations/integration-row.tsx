@@ -53,6 +53,9 @@ function targetSummary(
 			.filter(Boolean);
 		return recipients.length > 0 ? recipients.join(", ") : null;
 	}
+	if (integrationId === "incoming_webhook") {
+		return typeof data.url === "string" ? `Receives at ${data.url}` : null;
+	}
 	if (integrationId === "telegram") {
 		return typeof data.chat_id === "string" && data.chat_id
 			? `Chat ${data.chat_id}`
@@ -103,6 +106,8 @@ export function IntegrationRow({
 }) {
 	const target = targetSummary(integration.integrationId, integration.data);
 	const needsReconnect = Boolean(integration.settings?.needsReconnect);
+	const incoming = integration.integrationId === "incoming_webhook";
+	const successLabel = incoming ? "Received " : "Sent ";
 
 	return (
 		<Item variant="outline">
@@ -135,17 +140,19 @@ export function IntegrationRow({
 								: "text-destructive"
 						}
 					>
-						{lastRun.type === "success" ? "Sent " : "Failed "}
+						{lastRun.type === "success" ? successLabel : "Failed "}
 						{new Date(lastRun.createdAt).toLocaleString()}
 					</span>
 				</div>
 			) : null}
 			<ItemActions>
-				<Button onClick={onTest} size="sm" variant="ghost">
-					<SendIcon /> Send test
-				</Button>
+				{incoming ? null : (
+					<Button onClick={onTest} size="sm" variant="ghost">
+						<SendIcon /> Send test
+					</Button>
+				)}
 				<Button onClick={onViewEvents} size="sm" variant="ghost">
-					<ScrollTextIcon /> Delivery log
+					<ScrollTextIcon /> {incoming ? "Received log" : "Delivery log"}
 				</Button>
 				<Switch
 					checked={integration.status === "active"}
