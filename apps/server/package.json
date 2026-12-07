@@ -28,6 +28,7 @@
     "drizzle-orm": "catalog:",
     "fflate": "^0.8.3",
     "hono": "^4.13.7",
+    "sharp": "0.34",
     "varlock": "catalog:",
     "zod": "catalog:"
   },

@@ -17,6 +17,7 @@ import {
 } from "../lib/files";
 import { checkFormPassword } from "../lib/form-password";
 import { newId } from "../lib/ids";
+import { getImageOptimization, optimizeImage } from "./media/optimize";
 import { completedCount } from "./submissions";
 
 const MB = 1024 * 1024;
@@ -176,19 +177,25 @@ export async function uploadSubmissionFile(
 	}
 	const name = canonicalFileName(input.file.name);
 	const key = tempUploadKey(name);
-	await services.storage.put(key, input.file, input.file.type || undefined);
+	const stored = await optimizeImage(
+		input.file,
+		input.file.name,
+		await getImageOptimization(db)
+	);
+	const mimeType = stored.type || input.file.type || null;
+	await services.storage.put(key, stored, mimeType ?? undefined);
 	await db.insert(storedFile).values({
 		formId: row.form.id,
 		id: newId(),
 		key,
 		kind: "upload",
-		mimeType: input.file.type || null,
+		mimeType,
 		originalName: input.file.name,
-		size: input.file.size,
+		size: stored.size,
 		temporary: true,
 		workspaceId: row.form.workspaceId,
 	});
-	return { name, originalName: input.file.name, size: input.file.size };
+	return { name, originalName: input.file.name, size: stored.size };
 }
 
 /** Stores an image or media file used in a form (logo, cover, image block). */
@@ -206,14 +213,19 @@ export async function uploadAsset(
 		throw new UploadError(`Files must be ${maxBytes / MB} MB or smaller`, 413);
 	}
 	const name = canonicalFileName(input.file.name);
-	await services.storage.put(assetKey(name), input.file, type);
+	const stored = await optimizeImage(
+		input.file,
+		input.file.name,
+		await getImageOptimization(db)
+	);
+	await services.storage.put(assetKey(name), stored, type);
 	await db.insert(storedFile).values({
 		id: newId(),
 		key: assetKey(name),
 		kind: "asset",
 		mimeType: type,
 		originalName: input.file.name,
-		size: input.file.size,
+		size: stored.size,
 		workspaceId: input.workspaceId,
 	});
 	return { url: assetUrl(services.config, name) };

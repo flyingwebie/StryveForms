@@ -34,7 +34,30 @@ import {
 	INSTANCE_ID,
 } from "../instance";
 
+/** Longest side choices for optimised images, in pixels. */
+export const IMAGE_DIMENSIONS = [1280, 1600, 2048, 2560, 3840] as const;
+export const IMAGE_QUALITY_RANGE = { max: 95, min: 50 } as const;
+
 export const mediaSettingsSchema = z.object({
+	/**
+	 * Shrink uploaded photos before they're stored: resize to
+	 * `maxImageDimension`, re-encode at `imageQuality`, keep the format. On by
+	 * default so a busy form doesn't fill the storage server with 10 MB phone photos.
+	 */
+	optimizeImages: z.boolean().default(true),
+	maxImageDimension: z
+		.number()
+		.int()
+		.refine((value) => (IMAGE_DIMENSIONS as readonly number[]).includes(value))
+		.default(2048),
+	imageQuality: z
+		.number()
+		.int()
+		.min(IMAGE_QUALITY_RANGE.min)
+		.max(IMAGE_QUALITY_RANGE.max)
+		.default(80),
+	/** Drop camera details and GPS location from photos. */
+	stripImageMetadata: z.boolean().default(true),
 	/** Master switch, independent of whether a key is saved — lets an admin keep a key on file but turn the tab off. */
 	unsplashEnabled: z.boolean().default(false),
 	/** AES-256-GCM ciphertext (base64) of the Unsplash Access Key, or null if none is saved. */
@@ -44,6 +67,10 @@ export const mediaSettingsSchema = z.object({
 export type MediaSettings = z.infer<typeof mediaSettingsSchema>;
 
 const DEFAULT_MEDIA_SETTINGS: MediaSettings = {
+	imageQuality: 80,
+	maxImageDimension: 2048,
+	optimizeImages: true,
+	stripImageMetadata: true,
 	unsplashAccessKeyEncrypted: null,
 	unsplashEnabled: false,
 };
