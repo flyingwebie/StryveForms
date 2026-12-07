@@ -73,6 +73,37 @@ describe("optimizeImage", () => {
 	});
 });
 
+describe("HEIC photos", () => {
+	it("turns an iPhone photo into a JPEG", async () => {
+		const heic = Bun.file(new URL("./fixtures/sample.heic", import.meta.url));
+		const original = new Blob([await heic.arrayBuffer()], {
+			type: "image/heic",
+		});
+		const results = await Promise.all(
+			[true, false].map((optimizeImages) =>
+				optimizeImage(original, "IMG_0001.HEIC", { ...ON, optimizeImages })
+			)
+		);
+		const formats = await Promise.all(
+			results.map(async (result) => {
+				const meta = await sharp(
+					Buffer.from(await result.arrayBuffer())
+				).metadata();
+				return [result.type, meta.format];
+			})
+		);
+		expect(formats).toEqual([
+			["image/jpeg", "jpeg"],
+			["image/jpeg", "jpeg"],
+		]);
+	});
+
+	it("keeps an unreadable HEIC as it came", async () => {
+		const broken = new Blob(["nope"], { type: "image/heic" });
+		expect(await optimizeImage(broken, "x.heic", ON)).toBe(broken);
+	});
+});
+
 describe("imageTypeOf", () => {
 	it("falls back to the extension when the type is missing", () => {
 		expect(imageTypeOf("", "photo.JPG")).toBe("image/jpeg");

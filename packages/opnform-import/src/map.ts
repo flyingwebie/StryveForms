@@ -1,3 +1,4 @@
+import { convertedFileName } from "@StryveForms/forms/file-names";
 import {
 	BORDER_RADII,
 	CAPTCHA_PROVIDERS,
@@ -255,7 +256,7 @@ export interface MappedSubmission {
 /** Keeps OpnForm's `name_<uuid>.ext` names; otherwise builds one. */
 export function storedFileName(name: string): string {
 	if (UUID_SUFFIX.test(name) || SIGNATURE_NAME.test(name)) {
-		return name;
+		return convertedFileName(name);
 	}
 	const dot = name.lastIndexOf(".");
 	const hasExt = dot > 0 && dot < name.length - 1;
@@ -269,7 +270,7 @@ export function storedFileName(name: string): string {
 		.replace(UNSAFE_NAME_CHARS, "_")
 		.slice(0, MAX_BASE_LENGTH);
 	const unique = `${base || "file"}_${crypto.randomUUID()}`;
-	return ext ? `${unique}.${ext}` : unique;
+	return convertedFileName(ext ? `${unique}.${ext}` : unique);
 }
 
 function isFileValue(v: unknown): v is OpnformFileValue {

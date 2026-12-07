@@ -11,8 +11,8 @@ import {
 	storedFile,
 } from "@StryveForms/db/schema/forms";
 import { emails } from "@StryveForms/emails/messages";
+import { convertedFileName } from "@StryveForms/forms/file-names";
 import { and, eq, inArray, sql } from "drizzle-orm";
-
 import type { Services } from "../../context";
 import { assetKey, assetUrl, submissionFileKey } from "../../lib/files";
 import { newId } from "../../lib/ids";
@@ -217,7 +217,9 @@ export async function copyAsset(
 		original,
 		await getImageOptimization(db)
 	);
-	const name = `${newId()}_${original.replace(UNSAFE_NAME, "_").slice(-60)}`;
+	const name = convertedFileName(
+		`${newId()}_${original.replace(UNSAFE_NAME, "_").slice(-60)}`
+	);
 	await services.storage.put(assetKey(name), blob, blob.type || undefined);
 	await db.insert(storedFile).values({
 		id: newId(),

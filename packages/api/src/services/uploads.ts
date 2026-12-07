@@ -4,9 +4,9 @@ import {
 	formAvailability,
 	showsFormFields,
 } from "@StryveForms/forms/availability";
+import { convertedFileName } from "@StryveForms/forms/file-names";
 import type { FormField } from "@StryveForms/forms/types";
 import { and, eq, isNull, or } from "drizzle-orm";
-
 import type { Services } from "../context";
 import { getMembership } from "../lib/access";
 import {
@@ -30,6 +30,9 @@ const IMAGE_TYPES = new Set([
 	"image/webp",
 	"image/svg+xml",
 	"image/avif",
+	// iPhone photos; stored as JPEG.
+	"image/heic",
+	"image/heif",
 ]);
 const MEDIA_TYPES = new Set([
 	"video/mp4",
@@ -165,7 +168,9 @@ export async function uploadSubmissionFile(
 	if (input.file.size > limitMb * MB) {
 		throw new UploadError(`Files must be ${limitMb} MB or smaller`, 413);
 	}
-	const ext = extensionOf(input.file.name);
+	// iPhone photos are stored as JPEG, so they pass a "jpg" allow-list too.
+	const storedName = convertedFileName(input.file.name);
+	const ext = extensionOf(storedName);
 	const allowed = (field.allowed_file_types ?? "")
 		.split(",")
 		.map((t) => t.trim().toLowerCase().replace(LEADING_DOT, ""))
@@ -190,12 +195,12 @@ export async function uploadSubmissionFile(
 		key,
 		kind: "upload",
 		mimeType,
-		originalName: input.file.name,
+		originalName: storedName,
 		size: stored.size,
 		temporary: true,
 		workspaceId: row.form.workspaceId,
 	});
-	return { name, originalName: input.file.name, size: stored.size };
+	return { name, originalName: storedName, size: stored.size };
 }
 
 /** Stores an image or media file used in a form (logo, cover, image block). */
@@ -218,13 +223,14 @@ export async function uploadAsset(
 		input.file.name,
 		await getImageOptimization(db)
 	);
-	await services.storage.put(assetKey(name), stored, type);
+	const storedType = stored.type || type;
+	await services.storage.put(assetKey(name), stored, storedType);
 	await db.insert(storedFile).values({
 		id: newId(),
 		key: assetKey(name),
 		kind: "asset",
-		mimeType: type,
-		originalName: input.file.name,
+		mimeType: storedType,
+		originalName: convertedFileName(input.file.name),
 		size: stored.size,
 		workspaceId: input.workspaceId,
 	});

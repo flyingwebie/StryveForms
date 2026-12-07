@@ -1,3 +1,4 @@
+/// <reference path="../../types/heic-decode.d.ts" />
 /**
  * Shrinks uploaded photos before they reach storage (Admin → Images, on by
  * default). A photo is resized so its longest side fits the configured size,
@@ -5,9 +6,15 @@
  * its own format, so file names and links never change. Anything that isn't
  * a still JPEG, PNG, WebP or AVIF is stored as it came, and so is a result
  * that wouldn't be smaller.
+ *
+ * iPhone HEIC photos are always turned into JPEG (with or without
+ * optimisation), because only Safari can show HEIC. Their stored names end in
+ * .jpg already (`convertedFileName`).
  */
 
 import type { Database } from "@StryveForms/db";
+import { isHeicName } from "@StryveForms/forms/file-names";
+import decodeHeic from "heic-decode";
 import sharp from "sharp";
 
 import { getMediaSettings, type MediaSettings } from "./settings";
@@ -31,6 +38,49 @@ const EXTENSION_TYPES: Record<string, string> = {
 	png: "image/png",
 	webp: "image/webp",
 };
+
+const HEIC_TYPES = new Set(["image/heic", "image/heif"]);
+/** Quality for a HEIC photo converted while optimisation is off: close to the original. */
+const HEIC_FALLBACK_QUALITY = 90;
+const RGBA_CHANNELS = 4;
+
+export function isHeic(type: string | undefined, name: string): boolean {
+	const declared = type?.split(";")[0]?.trim().toLowerCase();
+	return Boolean(declared && HEIC_TYPES.has(declared)) || isHeicName(name);
+}
+
+/** Decodes a HEIC photo (sharp's prebuilt binaries can't) into a sharp pipeline. */
+async function heicPipeline(input: Uint8Array): Promise<sharp.Sharp> {
+	const { data, height, width } = await decodeHeic({ buffer: input });
+	return sharp(Buffer.from(data.buffer, data.byteOffset, data.byteLength), {
+		raw: { channels: RGBA_CHANNELS, height, width },
+	});
+}
+
+/** A HEIC photo as a JPEG, resized like any other photo when optimisation is on. */
+async function heicToJpeg(
+	file: Blob,
+	settings: ImageOptimization
+): Promise<Blob> {
+	try {
+		let pipeline = await heicPipeline(new Uint8Array(await file.arrayBuffer()));
+		if (settings.optimizeImages) {
+			pipeline = pipeline.resize({
+				fit: "inside",
+				height: settings.maxImageDimension,
+				width: settings.maxImageDimension,
+				withoutEnlargement: true,
+			});
+		}
+		const quality = settings.optimizeImages
+			? settings.imageQuality
+			: HEIC_FALLBACK_QUALITY;
+		const output = await pipeline.jpeg({ mozjpeg: true, quality }).toBuffer();
+		return new Blob([new Uint8Array(output)], { type: "image/jpeg" });
+	} catch {
+		return file;
+	}
+}
 
 /** Huge or broken images are left alone rather than tying up the server. */
 const MAX_INPUT_PIXELS = 100_000_000;
@@ -96,6 +146,9 @@ export async function optimizeImage(
 	name: string,
 	settings: ImageOptimization
 ): Promise<Blob> {
+	if (isHeic(file.type, name)) {
+		return await heicToJpeg(file, settings);
+	}
 	if (!settings.optimizeImages) {
 		return file;
 	}
