@@ -11,6 +11,10 @@ import {
 	isPastClosing,
 } from "@StryveForms/forms/availability";
 import {
+	MAX_OPTION_SOURCE_URL_LENGTH,
+	OptionSourceError,
+} from "@StryveForms/forms/option-source";
+import {
 	defaultFormSettings,
 	formUpdateSchema,
 	VISIBILITIES,
@@ -25,6 +29,10 @@ import { assertFieldIdsKept, assertSlugKept } from "../lib/field-lock";
 import { folderSubtreeIds } from "../lib/folders";
 import { formSlug, newId, slugify } from "../lib/ids";
 import { type FormRow, toFormColumns, toFormDto } from "../lib/serialize";
+import {
+	fetchOptionSource,
+	takeOptionFetchSlot,
+} from "../services/option-source";
 import { getTemplate } from "../services/templates";
 import {
 	createSubmitKey,
@@ -359,6 +367,52 @@ export const formRouter = router({
 				creatorId: ctx.session.user.id,
 			});
 			return { id, slug };
+		}),
+
+	/**
+	 * Downloads options for a select / multi-select field from a URL. The
+	 * editor saves them into the field like typed options; nothing is fetched
+	 * when respondents open the form. See services/option-source.ts.
+	 */
+	fetchFieldOptions: protectedProcedure
+		.input(
+			z.object({
+				formId: z.string(),
+				source: z.object({
+					image_key: z.string().max(100).optional(),
+					label_key: z.string().max(100).optional(),
+					path: z.string().max(200).optional(),
+					url: z.string().min(1).max(MAX_OPTION_SOURCE_URL_LENGTH),
+				}),
+			})
+		)
+		.mutation(async ({ ctx, input }) => {
+			await requireForm(
+				ctx.db,
+				input.formId,
+				ctx.session.user.id,
+				"edit",
+				"edit_forms"
+			);
+			if (!takeOptionFetchSlot(ctx.session.user.id)) {
+				throw new TRPCError({
+					code: "TOO_MANY_REQUESTS",
+					message: "Too many fetches. Try again in a minute.",
+				});
+			}
+			try {
+				return await fetchOptionSource(input.source);
+			} catch (error) {
+				// biome-ignore lint/style/useErrorCause: TRPCError takes the cause in its options object
+				throw new TRPCError({
+					cause: error,
+					code: "BAD_REQUEST",
+					message:
+						error instanceof OptionSourceError
+							? error.message
+							: "Couldn't fetch options from that URL.",
+				});
+			}
 		}),
 
 	update: protectedProcedure

@@ -5,6 +5,7 @@
 
 import type { FieldType } from "./blocks";
 import type { ConditionNode, FieldLogic } from "./logic";
+import type { OptionSource } from "./option-source";
 
 export type FieldWidth = "full" | "1/2" | "1/3" | "2/3" | "1/4" | "3/4";
 export type FieldAlign = "left" | "center" | "right" | "justify";
@@ -94,6 +95,8 @@ export interface FormField {
 	next_btn_text?: string | null;
 	option_display_mode?: "text_only" | "text_and_image" | "image_only";
 	option_image_size?: "sm" | "md" | "lg";
+	/** Where fetched options came from (editor only; stripped from public forms). */
+	options_source?: OptionSource;
 	placeholder?: string;
 	prefill?: unknown;
 	prefill_today?: boolean;

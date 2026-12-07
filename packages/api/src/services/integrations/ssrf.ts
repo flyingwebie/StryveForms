@@ -12,7 +12,18 @@ const PRIVATE_V4 = [
 	/^198\.1[89]\./,
 	/^2(2[4-9]|[3-5]\d)\./,
 ];
-const PRIVATE_V6 = [/^::1$/, /^::$/, /^f[cd]/i, /^fe[89ab]/i, /^::ffff:/i];
+const PRIVATE_V6 = [
+	/^::1$/,
+	/^::$/,
+	/^f[cd]/i,
+	/^fe[89ab]/i,
+	/^ff/i,
+	/^::ffff:/i,
+	// IPv4-compatible, NAT64 and 6to4 addresses can carry a private IPv4 one.
+	/^::\d+\./,
+	/^64:ff9b:/i,
+	/^2002:/i,
+];
 
 export function isPrivateAddress(ip: string): boolean {
 	if (isIP(ip) === 4) {

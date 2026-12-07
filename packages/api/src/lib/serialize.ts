@@ -7,6 +7,7 @@ import {
 	resolveTopImage,
 	type WorkspaceBrand,
 } from "@StryveForms/forms/brand";
+import { withoutOptionSource } from "@StryveForms/forms/option-source";
 import type {
 	FormSettings,
 	FormUpdate,
@@ -222,7 +223,8 @@ export function toPublicFormDto(
 		slug: dto.slug,
 		title: dto.title,
 		visibility: dto.visibility,
-		properties: dto.properties as FormField[],
+		// Where fetched options came from is for the editor only.
+		properties: (dto.properties as FormField[]).map(withoutOptionSource),
 		computedVariables: dto.computedVariables as ComputedVariable[],
 		language: dto.language,
 		fontFamily: branded.fontFamily,
