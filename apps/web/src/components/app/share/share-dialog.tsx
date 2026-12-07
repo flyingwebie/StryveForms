@@ -35,7 +35,7 @@ export default function ShareDialog({
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="max-h-[85vh] min-w-0 overflow-y-auto overflow-x-hidden sm:max-w-3xl">
+			<DialogContent className="max-h-[90vh] min-w-0 overflow-y-auto overflow-x-hidden sm:max-w-[min(72rem,calc(100vw-2rem))]">
 				<DialogHeader>
 					<DialogTitle>Share this form</DialogTitle>
 					<DialogDescription>

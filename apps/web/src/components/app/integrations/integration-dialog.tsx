@@ -37,6 +37,7 @@ import {
 	WebhookFields,
 	WebhookLikeSettingsFields,
 } from "./field-groups";
+import { IncomingWebhookPanel } from "./incoming-webhook-panel";
 import { SetupHelpCard } from "./setup-help";
 import { TestSendButton } from "./test-send-button";
 
@@ -48,6 +49,16 @@ export interface IntegrationRecord {
 	settings?: IntegrationSettings;
 	status: "active" | "inactive";
 }
+
+export const INCOMING_WEBHOOK_ID = "incoming_webhook";
+/** Data keys of an incoming webhook that only the server writes. */
+const INCOMING_SERVER_KEYS = [
+	"url",
+	"has_token",
+	"token_hint",
+	"last_payload",
+	"last_payload_at",
+] as const;
 
 const WEBHOOK_AUTOMATION_IDS = new Set([
 	"webhook",
@@ -186,6 +197,11 @@ export default function IntegrationDialog({
 	const [source, setSource] = useState<PreviewSource>("sample");
 	const [active, setActive] = useState(true);
 	const [condition, setCondition] = useState<SimpleCondition | null>(null);
+	const isIncoming = integrationId === INCOMING_WEBHOOK_ID;
+	// An incoming webhook needs a saved row (and so an id) before it has a URL.
+	const [incomingId, setIncomingId] = useState<string | null>(
+		existing?.id ?? null
+	);
 
 	const fields = answerFields(
 		form.properties as FormField[],
@@ -231,16 +247,63 @@ export default function IntegrationDialog({
 		})
 	);
 
-	const isPending = create.isPending || update.isPending;
+	const createIncoming = useMutation(
+		trpc.integration.create.mutationOptions({
+			onError: (error) => toast.error(error.message),
+		})
+	);
+	const [refreshing, setRefreshing] = useState(false);
+
+	/** Pulls the server-written keys (URL, last sample) into the open dialog, keeping unsaved edits. */
+	async function refreshIncoming(id: string) {
+		setRefreshing(true);
+		try {
+			const rows = await queryClient.fetchQuery({
+				...trpc.integration.list.queryOptions({ formId: form.id }),
+				staleTime: 0,
+			});
+			const row = rows.find((r) => r.id === id);
+			if (row) {
+				const server = row.data as IntegrationData;
+				setData((current) => {
+					const next = { ...current };
+					for (const key of INCOMING_SERVER_KEYS) {
+						next[key] = server[key];
+					}
+					return next;
+				});
+			}
+		} finally {
+			setRefreshing(false);
+		}
+	}
+
+	async function startIncoming() {
+		const { id } = await createIncoming.mutateAsync({
+			data: {},
+			formId: form.id,
+			integrationId,
+			logic: null,
+			settings: {},
+			status: "active",
+		});
+		setIncomingId(id);
+		await invalidate();
+		await refreshIncoming(id);
+	}
+
+	const isPending =
+		create.isPending || update.isPending || createIncoming.isPending;
 
 	const save = () => {
 		const logic = conditionToLogic(condition, fields);
 		const status = active ? "active" : "inactive";
-		if (existing) {
+		const savedId = existing?.id ?? incomingId;
+		if (savedId) {
 			update.mutate({
 				data,
 				formId: form.id,
-				id: existing.id,
+				id: savedId,
 				logic,
 				settings,
 				status,
@@ -271,54 +334,36 @@ export default function IntegrationDialog({
 					) : null}
 				</DialogHeader>
 
-				{integrationId === "email" ? null : (
-					<SetupHelpCard integrationId={integrationId} />
-				)}
-
-				<FieldsFor
-					computedVariables={form.computedVariables as ComputedVariable[]}
-					data={data}
-					fields={fields}
-					integrationId={integrationId}
-					pdfTemplates={pdfTemplates}
-					setData={setData}
-					setSettings={setSettings}
-					settings={settings}
-				/>
-
-				<SettingsFor
-					integrationId={integrationId}
-					setSettings={setSettings}
-					settings={settings}
-				/>
-
-				<div className="space-y-2 border-border border-t pt-4">
-					<ConditionPicker
-						condition={condition}
-						fields={fields}
-						onChange={setCondition}
+				{isIncoming ? (
+					<IncomingBody
+						data={data}
+						form={form}
+						incomingId={incomingId}
+						onRefresh={() => incomingId && refreshIncoming(incomingId)}
+						onStart={startIncoming}
+						refreshing={refreshing}
+						setData={setData}
+						setSettings={setSettings}
+						settings={settings}
+						starting={createIncoming.isPending}
 					/>
-				</div>
-
-				{integrationId === "email" ? null : (
-					<div className="space-y-4 border-border border-t pt-4">
-						<DeliveryPreview
-							data={data}
-							formId={form.id}
-							integrationId={integrationId}
-							onSourceChange={setSource}
-							settings={settings}
-							source={source}
-						/>
-						<TestSendButton
-							data={data}
-							formId={form.id}
-							id={existing?.id}
-							integrationId={integrationId}
-							settings={settings}
-							source={source}
-						/>
-					</div>
+				) : (
+					<OutgoingBody
+						computedVariables={form.computedVariables as ComputedVariable[]}
+						condition={condition}
+						data={data}
+						existingId={existing?.id}
+						fields={fields}
+						formId={form.id}
+						integrationId={integrationId}
+						pdfTemplates={pdfTemplates}
+						setCondition={setCondition}
+						setData={setData}
+						setSettings={setSettings}
+						setSource={setSource}
+						settings={settings}
+						source={source}
+					/>
 				)}
 
 				<div className="flex items-center justify-between gap-3 border-border border-t pt-4">
@@ -331,11 +376,153 @@ export default function IntegrationDialog({
 				</div>
 
 				<DialogFooter>
-					<Button disabled={isPending} onClick={save}>
+					<Button
+						disabled={isPending || (isIncoming && !incomingId)}
+						onClick={save}
+					>
 						{isPending ? "Saving…" : "Save"}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
+	);
+}
+
+/** Setup for an incoming webhook: a button to create its URL, then the panel. */
+function IncomingBody({
+	data,
+	form,
+	incomingId,
+	onRefresh,
+	onStart,
+	refreshing,
+	setData,
+	setSettings,
+	settings,
+	starting,
+}: {
+	data: IntegrationData;
+	form: FormDto;
+	incomingId: string | null;
+	onRefresh: () => void;
+	onStart: () => void;
+	refreshing: boolean;
+	setData: (data: IntegrationData) => void;
+	setSettings: (settings: IntegrationSettings) => void;
+	settings: IntegrationSettings;
+	starting: boolean;
+}) {
+	if (!incomingId) {
+		return (
+			<div className="space-y-3 rounded-xl border border-border border-dashed p-4 text-sm">
+				<p>
+					Get a URL that other tools can send leads to. Each request becomes a
+					submission of this form, with the same notifications and integrations
+					as any other.
+				</p>
+				<Button disabled={starting} onClick={onStart} type="button">
+					{starting ? "Creating…" : "Create webhook URL"}
+				</Button>
+			</div>
+		);
+	}
+	return (
+		<IncomingWebhookPanel
+			data={data}
+			form={form}
+			integrationId={incomingId}
+			onRefresh={onRefresh}
+			refreshing={refreshing}
+			setData={setData}
+			setSettings={setSettings}
+			settings={settings}
+		/>
+	);
+}
+
+/** Everything an outgoing integration shows: target, settings, condition, preview and test. */
+function OutgoingBody({
+	computedVariables,
+	condition,
+	data,
+	existingId,
+	fields,
+	formId,
+	integrationId,
+	pdfTemplates,
+	setCondition,
+	setData,
+	setSettings,
+	setSource,
+	settings,
+	source,
+}: {
+	computedVariables: ComputedVariable[];
+	condition: SimpleCondition | null;
+	data: IntegrationData;
+	existingId: string | undefined;
+	fields: FormField[];
+	formId: string;
+	integrationId: string;
+	pdfTemplates: PdfTemplateOption[];
+	setCondition: (condition: SimpleCondition | null) => void;
+	setData: (data: IntegrationData) => void;
+	setSettings: (settings: IntegrationSettings) => void;
+	setSource: (source: PreviewSource) => void;
+	settings: IntegrationSettings;
+	source: PreviewSource;
+}) {
+	return (
+		<>
+			{integrationId === "email" ? null : (
+				<SetupHelpCard integrationId={integrationId} />
+			)}
+
+			<FieldsFor
+				computedVariables={computedVariables}
+				data={data}
+				fields={fields}
+				integrationId={integrationId}
+				pdfTemplates={pdfTemplates}
+				setData={setData}
+				setSettings={setSettings}
+				settings={settings}
+			/>
+
+			<SettingsFor
+				integrationId={integrationId}
+				setSettings={setSettings}
+				settings={settings}
+			/>
+
+			<div className="space-y-2 border-border border-t pt-4">
+				<ConditionPicker
+					condition={condition}
+					fields={fields}
+					onChange={setCondition}
+				/>
+			</div>
+
+			{integrationId === "email" ? null : (
+				<div className="space-y-4 border-border border-t pt-4">
+					<DeliveryPreview
+						data={data}
+						formId={formId}
+						integrationId={integrationId}
+						onSourceChange={setSource}
+						settings={settings}
+						source={source}
+					/>
+					<TestSendButton
+						data={data}
+						formId={formId}
+						id={existingId}
+						integrationId={integrationId}
+						settings={settings}
+						source={source}
+					/>
+				</div>
+			)}
+		</>
 	);
 }

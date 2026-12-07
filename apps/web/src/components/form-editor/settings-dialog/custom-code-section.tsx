@@ -20,6 +20,24 @@ export function CustomCodeSection() {
 						onChange={(e) => patch({ customCss: e.target.value })}
 						value={settings.customCss ?? ""}
 					/>
+					<p className="mt-1.5 text-muted-foreground text-xs">
+						Applies everywhere the form is shown. Target{" "}
+						<code className="font-mono">.sf-field</code>,{" "}
+						<code className="font-mono">.sf-input</code>,{" "}
+						<code className="font-mono">.sf-button-primary</code> or{" "}
+						<code className="font-mono">[data-field-name="Email"]</code>.
+					</p>
+				</SettingsFullRow>
+				<SettingsFullRow htmlFor="embed-css" label="Embed CSS">
+					<Textarea
+						className="min-h-32 font-mono"
+						id="embed-css"
+						onChange={(e) => patch({ embedCss: e.target.value })}
+						value={settings.embedCss ?? ""}
+					/>
+					<p className="mt-1.5 text-muted-foreground text-xs">
+						Only applies when the form is embedded on another website.
+					</p>
 				</SettingsFullRow>
 				<SettingsFullRow htmlFor="custom-head-code" label="Head HTML">
 					<Textarea

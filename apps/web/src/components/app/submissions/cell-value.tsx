@@ -53,7 +53,7 @@ export default function CellValue({
 	if (isFileField(field)) {
 		const files = Array.isArray(value) ? value : [value];
 		return (
-			<div className="flex flex-wrap gap-2">
+			<div className="flex gap-2 overflow-hidden">
 				{files.map((file) => {
 					const fileName =
 						typeof file === "string"
@@ -68,7 +68,7 @@ export default function CellValue({
 					}
 					return (
 						<a
-							className="underline"
+							className="truncate underline"
 							href={fileUrl ?? "#"}
 							key={fileName}
 							rel="noopener noreferrer"
@@ -86,14 +86,16 @@ export default function CellValue({
 	if (display === null) {
 		return <span className="text-muted-foreground">—</span>;
 	}
-	if (typeof display === "string") {
-		return <span>{display}</span>;
-	}
+	const text =
+		typeof display === "string"
+			? display
+			: display
+					.map((item) => (typeof item === "string" ? item : item.name))
+					.join(", ");
+	// The full answer shows on hover when the column cuts it off.
 	return (
-		<span>
-			{display
-				.map((item) => (typeof item === "string" ? item : item.name))
-				.join(", ")}
+		<span className="block truncate" title={text}>
+			{text}
 		</span>
 	);
 }

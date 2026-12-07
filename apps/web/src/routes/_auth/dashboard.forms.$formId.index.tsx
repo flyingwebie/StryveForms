@@ -46,6 +46,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import {
 	type ColumnDef,
+	type ColumnSizingState,
 	flexRender,
 	getCoreRowModel,
 	type Table as ReactTableInstance,
@@ -77,6 +78,7 @@ import {
 	ColumnOrderMenu,
 } from "@/components/app/submissions/column-order-menu";
 import {
+	COLUMN_SIZE,
 	SELECT_COLUMN_ID,
 	useSubmissionColumns,
 } from "@/components/app/submissions/columns";
@@ -106,6 +108,11 @@ const DATE_PRESETS = [
 
 function columnStorageKey(formId: string) {
 	return `stryveforms.submissionColumns.${formId}`;
+}
+
+/** Per-form column widths the user dragged to. */
+function columnWidthStorageKey(formId: string) {
+	return `stryveforms.submissionColumnWidths.${formId}`;
 }
 
 /** Per-form column order, kept separate from visibility (task: reorder columns). */
@@ -146,11 +153,11 @@ function SortableHeader({
 	const sorted = column.getIsSorted();
 	return (
 		<button
-			className="flex items-center gap-1 hover:text-foreground"
+			className="flex min-w-0 max-w-full items-center gap-1 hover:text-foreground"
 			onClick={column.getToggleSortingHandler()}
 			type="button"
 		>
-			{children}
+			<span className="truncate">{children}</span>
 			{sorted === "asc" ? " ↑" : null}
 			{sorted === "desc" ? " ↓" : null}
 		</button>
@@ -564,7 +571,11 @@ function SubmissionsTable({
 				onDragEnd={handleHeaderDragEnd}
 				sensors={headerDragSensors}
 			>
-				<Table>
+				{/* Fixed layout: every column keeps its own width, long answers are cut off with "…" instead of pushing into the next column. */}
+				<Table
+					className="table-fixed"
+					style={{ minWidth: "100%", width: table.getTotalSize() }}
+				>
 					<TableHeader className="sticky top-0 z-10 bg-background shadow-[0_1px_0_0_var(--border)]">
 						{table.getHeaderGroups().map((headerGroup) => (
 							<SortableContext
@@ -576,8 +587,13 @@ function SubmissionsTable({
 									{headerGroup.headers.map((header) => (
 										<SortableTableHead
 											draggable={header.column.id !== SELECT_COLUMN_ID}
-											id={header.column.id}
+											header={header}
 											key={header.id}
+											label={
+												typeof header.column.columnDef.header === "string"
+													? header.column.columnDef.header
+													: "column"
+											}
 										>
 											{header.isPlaceholder ? null : (
 												<SortableHeader column={header.column}>
@@ -613,6 +629,7 @@ function SubmissionsTable({
 								>
 									{row.getVisibleCells().map((cell) => (
 										<TableCell
+											className="overflow-hidden text-ellipsis"
 											key={cell.id}
 											onClick={(event) => {
 												if (cell.column.id === SELECT_COLUMN_ID) {
@@ -722,6 +739,16 @@ function RouteComponent() {
 	const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
 	const [columnVisibility, setColumnVisibility] = useState<VisibilityState>({});
 	const [columnOrder, setColumnOrderState] = useState<string[]>([]);
+	const [columnSizing, setColumnSizing] = useState<ColumnSizingState>({});
+
+	useEffect(() => {
+		try {
+			const saved = window.localStorage.getItem(columnWidthStorageKey(formId));
+			setColumnSizing(saved ? JSON.parse(saved) : {});
+		} catch {
+			setColumnSizing({});
+		}
+	}, [formId]);
 
 	useEffect(() => {
 		try {
@@ -838,8 +865,14 @@ function RouteComponent() {
 	};
 
 	const table = useReactTable({
+		columnResizeMode: "onChange",
 		columns,
 		data: items,
+		defaultColumn: {
+			maxSize: COLUMN_SIZE.max,
+			minSize: COLUMN_SIZE.min,
+			size: COLUMN_SIZE.default,
+		},
 		// Sorting is done server-side (submission.list's sortBy/sortDir) across
 		// every page, not just the rows currently loaded — so the table must
 		// not re-sort them itself.
@@ -852,6 +885,21 @@ function RouteComponent() {
 			const previous = [SELECT_COLUMN_ID, ...columnOrder];
 			const next = typeof updater === "function" ? updater(previous) : updater;
 			persistColumnOrder(next.filter((id) => id !== SELECT_COLUMN_ID));
+		},
+		onColumnSizingChange: (updater) => {
+			setColumnSizing((previous) => {
+				const next =
+					typeof updater === "function" ? updater(previous) : updater;
+				try {
+					window.localStorage.setItem(
+						columnWidthStorageKey(formId),
+						JSON.stringify(next)
+					);
+				} catch {
+					// Widths are a convenience; not saving them is fine.
+				}
+				return next;
+			});
 		},
 		onColumnVisibilityChange: (updater) => {
 			setColumnVisibility((previous) => {
@@ -869,6 +917,7 @@ function RouteComponent() {
 		// The checkbox column always stays first — it's not shown in the reorder UI.
 		state: {
 			columnOrder: [SELECT_COLUMN_ID, ...columnOrder],
+			columnSizing,
 			columnVisibility,
 			rowSelection,
 			sorting,

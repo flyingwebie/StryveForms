@@ -82,6 +82,9 @@ function RouteComponent() {
 	const automation = (catalog.data ?? []).filter(
 		(item) => item.section === "Automation"
 	);
+	const incoming = (catalog.data ?? []).filter(
+		(item) => item.section === "Incoming"
+	);
 	const integrations = list.data ?? [];
 
 	if (!formQuery.data) {
@@ -137,6 +140,11 @@ function RouteComponent() {
 					items={automation}
 					onAdd={setDialogIntegrationId}
 					title="Automation"
+				/>
+				<IntegrationCatalogue
+					items={incoming}
+					onAdd={setDialogIntegrationId}
+					title="Receive leads"
 				/>
 			</div>
 

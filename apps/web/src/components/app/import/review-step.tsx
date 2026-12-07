@@ -309,14 +309,21 @@ function FormRow({ form }: { form: FormPreview }) {
 }
 
 export default function ReviewStep({
+	keepConnected,
 	onBack,
+	onKeepConnectedChange,
 	onStart,
 	options,
 	preview,
+	sourceName,
 	starting,
 }: {
+	/** Keep the source connected so it can be synced until the move is done. */
+	keepConnected?: boolean;
 	onBack: () => void;
+	onKeepConnectedChange?: (keep: boolean) => void;
 	onStart: () => void;
+	sourceName?: string;
 	/** Summary of the chosen options, shown next to the start button. */
 	options: string[];
 	preview: ImportPreview;
@@ -432,6 +439,29 @@ export default function ReviewStep({
 					))}
 				</Accordion>
 			</div>
+
+			{onKeepConnectedChange ? (
+				<div className="flex items-start justify-between gap-4 rounded-xl border bg-card p-4">
+					<div className="space-y-1">
+						<label className="font-medium text-sm" htmlFor="keep-connected">
+							Keep {sourceName ?? "the source"} connected and sync new
+							submissions
+						</label>
+						<p className="text-muted-foreground text-xs">
+							Useful while you still collect on{" "}
+							{sourceName ?? "the old platform"}. Your token is stored
+							encrypted. Syncing only adds new forms and submissions; changes
+							you make here are never overwritten. Sync by hand or on a
+							schedule, and disconnect once you've moved over.
+						</p>
+					</div>
+					<Switch
+						checked={Boolean(keepConnected)}
+						id="keep-connected"
+						onCheckedChange={onKeepConnectedChange}
+					/>
+				</div>
+			) : null}
 
 			<div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-between gap-3 border-t bg-background/90 px-1 py-4 backdrop-blur">
 				<Button onClick={onBack} variant="outline">

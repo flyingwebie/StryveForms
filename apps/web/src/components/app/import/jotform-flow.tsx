@@ -44,6 +44,7 @@ export default function JotformFlow({
 	const [connection, setConnection] = useState<JotformConnection | null>(null);
 	const [choice, setChoice] = useState<JotformChoice>(DEFAULT_CHOICE);
 	const [preview, setPreview] = useState<ImportPreview | null>(null);
+	const [keepConnected, setKeepConnected] = useState(true);
 	const [analysisId, setAnalysisId] = useState<string | null>(null);
 	const showPreview = useCallback((result: ImportPreview) => {
 		setAnalysisId(null);
@@ -100,10 +101,13 @@ export default function JotformFlow({
 		step = 2;
 		content = (
 			<ReviewStep
+				keepConnected={keepConnected}
 				onBack={() => setPreview(null)}
-				onStart={() => start.mutate(payload)}
+				onKeepConnectedChange={setKeepConnected}
+				onStart={() => start.mutate({ ...payload, keepConnected })}
 				options={optionSummary(payload.options)}
 				preview={preview}
+				sourceName="JotForm"
 				starting={start.isPending}
 			/>
 		);

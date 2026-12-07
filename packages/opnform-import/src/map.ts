@@ -118,6 +118,7 @@ export function mapForm(source: OpnformForm): MappedForm {
 		settings: obj(f.settings),
 		customCode: str(f.custom_code),
 		customCss: str(f.custom_css),
+		embedCss: null,
 		submitButtonText: str(f.submit_button_text),
 		databaseFieldsUpdate: Array.isArray(f.database_fields_update)
 			? f.database_fields_update.filter(

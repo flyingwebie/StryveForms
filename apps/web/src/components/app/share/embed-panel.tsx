@@ -1,4 +1,8 @@
 import type { FormDto } from "@StryveForms/api/lib/serialize";
+import {
+	type EmbedStyle,
+	embedStyleQuery,
+} from "@StryveForms/forms/embed-style";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
@@ -34,18 +38,39 @@ import ColorPicker, {
 import { uploadAsset } from "@/lib/upload-asset";
 import { useTRPC } from "@/utils/trpc";
 import { CodeBlock } from "../code-block";
+import { EmbedCssEditor, EmbedStyleOptions } from "./embed-style-options";
 
 const DEFAULT_HEIGHT = 600;
+const PREVIEW_BACKGROUND = "#f8fafc";
+const HEX6 = /^#[0-9a-f]{6}$/i;
+const LIGHT_LUMINANCE = 140;
+
+/** Dark text on a light mock page, light text on a dark one. */
+function contrastingPreviewText(background: string): string {
+	if (!HEX6.test(background)) {
+		return "#0f172a";
+	}
+	const n = Number.parseInt(background.slice(1), 16);
+	const r = Math.floor(n / 65_536) % 256;
+	const g = Math.floor(n / 256) % 256;
+	const b = n % 256;
+	return 0.299 * r + 0.587 * g + 0.114 * b > LIGHT_LUMINANCE
+		? "#0f172a"
+		: "#f8fafc";
+}
 
 /** Appends `embed=1` to the form's share URL, same as embed.js does for any
  * iframe it finds — baked into the generated snippets here too so a visitor
  * never needs embed.js just for that: the public page itself drops its
  * full-viewport min-height and (with "Transparent background" on) shows
  * through to the host page whenever this param is present. */
-function withEmbedParam(url: string): string {
+function withEmbedParam(url: string, style: EmbedStyle = {}): string {
 	try {
 		const parsed = new URL(url);
 		parsed.searchParams.set("embed", "1");
+		for (const [key, value] of embedStyleQuery(style)) {
+			parsed.searchParams.set(key, value);
+		}
 		return parsed.toString();
 	} catch {
 		return url;
@@ -208,16 +233,18 @@ function buildPopupSnippetConfig(
 
 /** A mock webpage running the real generated snippet, so the preview always matches what you copy. */
 function EmbedPreviewFrame({
+	background = PREVIEW_BACKGROUND,
 	height = 420,
 	snippetHtml,
 }: {
+	background?: string;
 	height?: number;
 	snippetHtml: string;
 }) {
 	const doc = useMemo(
 		() => `<!doctype html><html><head><meta charset="utf-8" />
 <style>
-html,body{margin:0;height:100%;font-family:ui-sans-serif,system-ui,sans-serif;background:#f8fafc;color:#0f172a;}
+html,body{margin:0;height:100%;font-family:ui-sans-serif,system-ui,sans-serif;background:${background};color:${contrastingPreviewText(background)};}
 .sf-preview-page{max-width:640px;margin:0 auto;padding:48px 24px;box-sizing:border-box;}
 .sf-preview-page h1{font-size:26px;margin:0 0 10px;}
 .sf-preview-page p{color:#64748b;line-height:1.6;margin:0 0 8px;}
@@ -230,7 +257,7 @@ html,body{margin:0;height:100%;font-family:ui-sans-serif,system-ui,sans-serif;ba
 </div>
 ${snippetHtml}
 </body></html>`,
-		[snippetHtml]
+		[background, snippetHtml]
 	);
 
 	return (
@@ -600,6 +627,9 @@ export function EmbedPanel({
 	const queryClient = useQueryClient();
 	const [fixedHeight, setFixedHeight] = useState(false);
 	const [height, setHeight] = useState(DEFAULT_HEIGHT);
+	const [embedStyle, setEmbedStyle] = useState<EmbedStyle>({});
+	const [previewBackground, setPreviewBackground] =
+		useState(PREVIEW_BACKGROUND);
 
 	const rawSettings = (form.settings as Record<string, unknown> | null) ?? {};
 	const [draft, setDraft] = useState<EmbedPopupSettings>(() =>
@@ -620,7 +650,7 @@ export function EmbedPanel({
 		})
 	);
 
-	const embedShareUrl = withEmbedParam(form.shareUrl);
+	const embedShareUrl = withEmbedParam(form.shareUrl, embedStyle);
 	const iframeStyle = fixedHeight
 		? `border:none;width:100%;height:${height}px`
 		: "border:none;width:100%";
@@ -631,6 +661,35 @@ export function EmbedPanel({
 	const popupConfig = buildPopupSnippetConfig(draft, brandColor, embedShareUrl);
 	const popupCode = `<script data-sf='${JSON.stringify(popupConfig)}' src="${appOrigin}/widgets/embed.js"></script>`;
 
+	const styleControls = (
+		<>
+			<EmbedStyleOptions
+				form={form}
+				onChange={setEmbedStyle}
+				style={embedStyle}
+			/>
+			<EmbedCssEditor form={form} />
+		</>
+	);
+	const previewBackgroundPicker = (
+		<div className="flex items-center justify-between gap-3">
+			<Label>Live preview</Label>
+			<label
+				className="flex items-center gap-2 text-muted-foreground text-xs"
+				htmlFor="embed-preview-background"
+			>
+				Website background
+				<input
+					className="size-6 cursor-pointer rounded border border-border bg-transparent"
+					id="embed-preview-background"
+					onChange={(event) => setPreviewBackground(event.target.value)}
+					type="color"
+					value={previewBackground}
+				/>
+			</label>
+		</div>
+	);
+
 	return (
 		<Tabs className="min-w-0" defaultValue="iframe">
 			<TabsList>
@@ -638,7 +697,7 @@ export function EmbedPanel({
 				<TabsTrigger value="popup">Popup launcher</TabsTrigger>
 			</TabsList>
 			<TabsContent className="min-w-0" value="iframe">
-				<div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+				<div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,440px)_1fr]">
 					<div className="min-w-0 space-y-3">
 						<label
 							className="flex items-center gap-2 text-sm"
@@ -675,17 +734,22 @@ export function EmbedPanel({
 								content.
 							</p>
 						)}
+						{styleControls}
 						<Label>Embed code</Label>
 						<CodeBlock code={iframeCode} filename="embed.html" />
 					</div>
-					<div className="min-w-0 space-y-3">
-						<Label>Live preview</Label>
-						<EmbedPreviewFrame height={420} snippetHtml={iframeCode} />
+					<div className="min-w-0 space-y-3 lg:sticky lg:top-0 lg:self-start">
+						{previewBackgroundPicker}
+						<EmbedPreviewFrame
+							background={previewBackground}
+							height={560}
+							snippetHtml={iframeCode}
+						/>
 					</div>
 				</div>
 			</TabsContent>
 			<TabsContent className="min-w-0" value="popup">
-				<div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,420px)_1fr]">
+				<div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,440px)_1fr]">
 					<div className="min-w-0 space-y-5">
 						<PopupCustomizer
 							brandColor={brandColor}
@@ -704,14 +768,19 @@ export function EmbedPanel({
 						>
 							{save.isPending ? "Saving…" : "Save customization"}
 						</Button>
+						{styleControls}
 						<div className="space-y-2">
 							<Label>Embed code</Label>
 							<CodeBlock code={popupCode} filename="popup.html" />
 						</div>
 					</div>
-					<div className="min-w-0 space-y-3">
-						<Label>Live preview</Label>
-						<EmbedPreviewFrame height={520} snippetHtml={popupCode} />
+					<div className="min-w-0 space-y-3 lg:sticky lg:top-0 lg:self-start">
+						{previewBackgroundPicker}
+						<EmbedPreviewFrame
+							background={previewBackground}
+							height={600}
+							snippetHtml={popupCode}
+						/>
 					</div>
 				</div>
 			</TabsContent>

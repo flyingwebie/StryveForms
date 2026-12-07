@@ -12,6 +12,12 @@ import { requireForm } from "../lib/access";
 import { runIntegrations } from "../services/integrations/dispatch";
 import { INTEGRATION_CATALOG } from "../services/integrations/handlers";
 import {
+	INCOMING_WEBHOOK_ID,
+	publicIncomingData,
+	revealIncomingToken,
+	rotateIncomingToken,
+} from "../services/integrations/incoming";
+import {
 	cleanIntegrationData,
 	createFormIntegration,
 	deleteFormIntegration,
@@ -56,7 +62,7 @@ export const integrationRouter = router({
 		.input(z.object({ formId: z.string() }))
 		.query(async ({ ctx, input }) => {
 			await requireForm(ctx.db, input.formId, ctx.session.user.id);
-			return ctx.db
+			const rows = await ctx.db
 				.select()
 				.from(formIntegration)
 				.where(
@@ -66,7 +72,39 @@ export const integrationRouter = router({
 					)
 				)
 				.orderBy(formIntegration.createdAt);
+			// An incoming webhook's token stays on the server; `reveal` hands it out.
+			return rows.map((row) =>
+				row.integrationId === INCOMING_WEBHOOK_ID
+					? { ...row, data: publicIncomingData(ctx.services.config, row) }
+					: row
+			);
 		}),
+
+	/** Incoming webhook: the URL with its token, to copy into the sending tool. */
+	incomingReveal: protectedProcedure
+		.input(z.object({ formId: z.string(), id: z.string() }))
+		.mutation(({ ctx, input }) =>
+			revealIncomingToken(
+				ctx.db,
+				ctx.services.config,
+				input.formId,
+				input.id,
+				ctx.session.user.id
+			)
+		),
+
+	/** Incoming webhook: a new token; the old URL stops working. */
+	incomingRotate: protectedProcedure
+		.input(z.object({ formId: z.string(), id: z.string() }))
+		.mutation(({ ctx, input }) =>
+			rotateIncomingToken(
+				ctx.db,
+				ctx.services.config,
+				input.formId,
+				input.id,
+				ctx.session.user.id
+			)
+		),
 
 	create: protectedProcedure
 		.input(integrationInput.extend({ formId: z.string() }))

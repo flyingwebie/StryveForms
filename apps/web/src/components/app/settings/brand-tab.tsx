@@ -134,6 +134,7 @@ function sampleForm(brand: WorkspaceBrand): PublicFormDto {
 		coverSettings: null,
 		customCode: null,
 		customCss: null,
+		embedCss: null,
 		darkMode: "light",
 		editableSubmissions: false,
 		editableSubmissionsButtonText: "Edit submission",

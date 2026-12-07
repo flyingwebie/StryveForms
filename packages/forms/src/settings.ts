@@ -233,6 +233,8 @@ export const formSettingsSchema = z.object({
 
 	customCode: z.string().max(100_000).nullable(),
 	customCss: z.string().max(100_000).nullable(),
+	/** Extra CSS applied only when the form is embedded (iframe or popup). */
+	embedCss: z.string().max(100_000).nullable(),
 
 	submitButtonText: z.string().max(50).nullable(),
 	databaseFieldsUpdate: z.array(z.string()).nullable(),
@@ -311,6 +313,7 @@ export function defaultFormSettings(): FormSettings {
 		settings: {},
 		customCode: null,
 		customCss: null,
+		embedCss: null,
 		submitButtonText: null,
 		databaseFieldsUpdate: null,
 		clearEmptyFieldsOnUpdate: false,

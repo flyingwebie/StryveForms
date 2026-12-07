@@ -260,6 +260,8 @@ export const form = pgTable(
 		/* Custom code */
 		customCode: text("custom_code"),
 		customCss: text("custom_css"),
+		/** Extra CSS applied only when the form is embedded (iframe or popup). */
+		embedCss: text("embed_css"),
 
 		/* Submission behaviour */
 		submitButtonText: text("submit_button_text"),
@@ -651,6 +653,52 @@ export const importMapping = pgTable(
 			t.sourceId,
 			t.userId
 		),
+	]
+);
+
+/**
+ * A source a user migrates from and keeps in sync until the move is done:
+ * its API credential (encrypted), what was imported, and the sync schedule.
+ * Deleted when the user disconnects it.
+ */
+export const importSource = pgTable(
+	"import_source",
+	{
+		id: text("id").primaryKey(),
+		userId: text("user_id")
+			.notNull()
+			.references(() => user.id, { onDelete: "cascade" }),
+		source: text("source").$type<"opnform" | "jotform">().notNull(),
+		/** Normalised source base URL, the same value `import_mapping` uses. */
+		sourceUrl: text("source_url").notNull(),
+		/** Shown in the UI, e.g. the OpnForm host or JotForm username. */
+		label: text("label").notNull(),
+		/** API token / key, sealed with the server secret (lib/secret-box.ts). */
+		credentialSealed: text("credential_sealed").notNull(),
+		credentialHint: text("credential_hint"),
+		/** Extra options needed to reconnect, e.g. JotForm's API region. */
+		connectOptions: jsonb("connect_options")
+			.$type<Record<string, unknown>>()
+			.default({})
+			.notNull(),
+		/** The imports to repeat: one entry per target workspace. */
+		runs: jsonb("runs")
+			.$type<Record<string, unknown>[]>()
+			.default([])
+			.notNull(),
+		schedule: text("schedule")
+			.$type<"off" | "hourly" | "daily">()
+			.default("off")
+			.notNull(),
+		lastSyncAt: timestamp("last_sync_at", { withTimezone: true }),
+		lastJobId: text("last_job_id"),
+		lastError: text("last_error"),
+		nextSyncAt: timestamp("next_sync_at", { withTimezone: true }),
+		...timestamps,
+	},
+	(t) => [
+		uniqueIndex("import_source_unique").on(t.userId, t.source, t.sourceUrl),
+		index("import_source_next_sync_idx").on(t.nextSyncAt),
 	]
 );
 

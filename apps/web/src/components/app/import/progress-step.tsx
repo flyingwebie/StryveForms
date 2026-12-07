@@ -1,3 +1,4 @@
+import type { ImportNotice } from "@StryveForms/api/lib/import-notices";
 import { isJobActive } from "@StryveForms/api/lib/job-lifecycle";
 import { Button } from "@StryveForms/ui/components/button";
 import { Progress } from "@StryveForms/ui/components/progress";
@@ -16,6 +17,8 @@ import { toast } from "sonner";
 
 import { useWorkspaces } from "@/lib/workspace";
 import { useTRPC } from "@/utils/trpc";
+
+import ImportNotices from "./import-notices";
 
 const LOG_COLORS: Record<"info" | "warn" | "error", string> = {
 	error: "text-destructive",
@@ -96,6 +99,7 @@ interface JobDto {
 	error: string | null;
 	finishedAt: string | null;
 	log: { at: string; level: "info" | "warn" | "error"; message: string }[];
+	notices?: ImportNotice[];
 	progress: unknown;
 	startedAt: string | null;
 	status: string;
@@ -153,6 +157,7 @@ function CompletedPanel({
 					value={elapsed}
 				/>
 			</div>
+			<ImportNotices notices={job.notices} />
 			{targets && targets.length > 0 ? (
 				<ImportedTargets targets={targets} />
 			) : null}
@@ -209,6 +214,8 @@ function RunningPanel({
 				/>
 				<ProgressRow done={files.done} label="Files" total={files.total} />
 			</div>
+
+			<ImportNotices notices={job.notices} />
 
 			<div className="max-h-56 space-y-1 overflow-y-auto rounded-lg border bg-muted/30 p-3 font-mono text-xs">
 				{job.log.map((entry) => (

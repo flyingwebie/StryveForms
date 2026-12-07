@@ -2,6 +2,7 @@ import { EyeIcon, ShieldIcon, ZapIcon } from "lucide-react";
 import { useState } from "react";
 
 import StryveformsImportFlow from "../backup/stryveforms-import-flow";
+import ConnectedSources from "./connected-sources";
 import JotformFlow from "./jotform-flow";
 import OpnformFlow from "./opnform-flow";
 import ProgressStep, { type ImportTarget } from "./progress-step";
@@ -111,6 +112,8 @@ export default function ImportCenter({
 				</div>
 				<SourcePicker onPick={setSource} />
 			</div>
+
+			<ConnectedSources />
 
 			<RecentImportJobs onResume={(id) => setJob({ id })} />
 		</div>

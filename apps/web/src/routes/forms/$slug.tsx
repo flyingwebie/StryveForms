@@ -2,6 +2,10 @@ import {
 	type FormAvailability,
 	showsFormFields,
 } from "@StryveForms/forms/availability";
+import {
+	isEmbedStyleParam,
+	parseEmbedStyle,
+} from "@StryveForms/forms/embed-style";
 import { resolveMentions } from "@StryveForms/forms/mentions";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
@@ -79,7 +83,8 @@ function parseUrlParams(search: string): UrlPrefillResult {
 			key.endsWith("[]") ||
 			key === "submission_id" ||
 			key === "auto_submit" ||
-			key === "embed"
+			key === "embed" ||
+			isEmbedStyleParam(key)
 		) {
 			continue;
 		}
@@ -349,8 +354,15 @@ function PublicFormPage() {
 	const [passwordSubmitting, setPasswordSubmitting] = useState(false);
 	const viewedRef = useRef(false);
 	const embedRef = useRef<HTMLElement>(null);
-	const { embed } = Route.useSearch();
-	const isEmbed = embed === "1";
+	const search = Route.useSearch();
+	const isEmbed = search.embed === "1" || search.embed === "true";
+	// Read from the router (not `window.location`) so SSR renders the same look.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: parsed once per URL
+	const embedStyle = useMemo(
+		() =>
+			isEmbed ? parseEmbedStyle(search as Record<string, unknown>) : undefined,
+		[isEmbed]
+	);
 
 	useEffect(() => {
 		const el = embedRef.current;
@@ -529,6 +541,7 @@ function PublicFormPage() {
 			<FormRenderer
 				autoSubmit={urlState.autoSubmit}
 				embed={isEmbed}
+				embedStyle={embedStyle}
 				form={data.form}
 				initialValues={initialValues}
 				mode="live"

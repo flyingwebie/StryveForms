@@ -16,6 +16,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Services } from "../../context";
 import { assetKey, assetUrl, submissionFileKey } from "../../lib/files";
 import { newId } from "../../lib/ids";
+import type { ImportLogEntry, ImportNotice } from "../../lib/import-notices";
 import { ACTIVE_JOB_STATUSES } from "../../lib/job-lifecycle";
 import { emailBranding } from "../instance";
 
@@ -52,7 +53,7 @@ export function cancelImport(jobId: string) {
 export class ImportCancelled extends Error {}
 
 export class JobReporter {
-	readonly log: { at: string; level: LogLevel; message: string }[] = [];
+	readonly log: ImportLogEntry[] = [];
 	readonly progress: ImportProgress = {
 		files: { done: 0, total: 0 },
 		forms: { done: 0, total: 0 },
@@ -69,8 +70,13 @@ export class JobReporter {
 		this.jobId = jobId;
 	}
 
-	add(level: LogLevel, message: string) {
-		this.log.push({ at: new Date().toISOString(), level, message });
+	add(level: LogLevel, message: string, code?: ImportNotice) {
+		this.log.push({
+			at: new Date().toISOString(),
+			level,
+			message,
+			...(code ? { code } : {}),
+		});
 		if (this.log.length > MAX_LOG_ENTRIES) {
 			this.log.splice(0, this.log.length - MAX_LOG_ENTRIES);
 		}
@@ -172,6 +178,26 @@ export class ImportMappings {
 	}
 }
 
+/**
+ * For a sync: the form a source form was imported into before. `deleted`
+ * when it was deleted here since, so the sync leaves it deleted.
+ */
+export async function previousImport(
+	db: Database,
+	mappings: ImportMappings,
+	sourceFormId: string
+): Promise<{ deleted: boolean; id: string } | null> {
+	const id = await mappings.get("form", sourceFormId);
+	if (!id) {
+		return null;
+	}
+	const [row] = await db
+		.select({ deletedAt: form.deletedAt })
+		.from(form)
+		.where(eq(form.id, id));
+	return row ? { deleted: row.deletedAt !== null, id } : null;
+}
+
 /* --------------------------------- Files --------------------------------- */
 
 /** Copies an image used in a form (logo, cover, image block) into storage. */
@@ -233,6 +259,30 @@ export async function storeSubmissionFile(
 		size: blob.size,
 		submissionId: file.submissionId,
 	});
+}
+
+/**
+ * The files of a submission that were never stored, for example because the
+ * source refused the download the first time. Lets a sync try them again
+ * without touching the submission itself.
+ */
+export async function missingSubmissionFiles<T extends { storedName: string }>(
+	db: Database,
+	formId: string,
+	files: T[]
+): Promise<T[]> {
+	if (files.length === 0) {
+		return files;
+	}
+	const keys = files.map((file) => submissionFileKey(formId, file.storedName));
+	const stored = await db
+		.select({ key: storedFile.key })
+		.from(storedFile)
+		.where(inArray(storedFile.key, keys));
+	const have = new Set(stored.map((row) => row.key));
+	return files.filter(
+		(file) => !have.has(submissionFileKey(formId, file.storedName))
+	);
 }
 
 /** Runs tasks with a fixed number of workers. */
@@ -322,6 +372,8 @@ export function runJob(
 	db: Database,
 	services: Services,
 	input: {
+		/** Sync runs only email when they fail; the migration bar shows the rest. */
+		emailOnSuccess?: boolean;
 		reporter: JobReporter;
 		run: () => Promise<void>;
 		source: ImportSource;
@@ -343,7 +395,9 @@ export function runJob(
 					status: "completed",
 				})
 				.where(eq(importJob.id, reporter.jobId));
-			await sendSummaryEmail(db, services, { ...input, status: "completed" });
+			if (input.emailOnSuccess !== false) {
+				await sendSummaryEmail(db, services, { ...input, status: "completed" });
+			}
 		} catch (error) {
 			const wasCancelled = error instanceof ImportCancelled;
 			const message = wasCancelled

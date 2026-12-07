@@ -84,6 +84,9 @@ export default function RecentImportJobs({
 									{meta}
 								</p>
 							</div>
+							{job.notices.length > 0 ? (
+								<Badge variant="warning">Files missing</Badge>
+							) : null}
 							<Badge variant={STATUS_VARIANT[job.status] ?? "neutral"}>
 								<span
 									aria-hidden="true"

@@ -53,7 +53,7 @@ export function widthClassFor(width: FormField["width"]): string {
 function HelpText({ html, id }: { html: string; id: string }) {
 	return (
 		<div
-			className="text-neutral-500 text-sm dark:text-neutral-400"
+			className="sf-help text-neutral-500 text-sm dark:text-neutral-400"
 			// biome-ignore lint/security/noDangerouslySetInnerHtml: form owner's own HTML help text; mentions are HTML-escaped by resolveMentions
 			dangerouslySetInnerHTML={{ __html: html }}
 			id={id}
@@ -152,13 +152,17 @@ export function FieldWrapper({
 	// style) instead of a small form label — classic keeps the compact label.
 	const labelClassName =
 		presentation === "focused"
-			? "font-bold text-2xl text-neutral-900 tracking-tight @lg/page:text-3xl dark:text-white"
+			? "sf-label font-bold text-2xl text-neutral-900 tracking-tight @lg/page:text-3xl dark:text-white"
 			: labelTheme({ size, theme, uppercase: uppercaseLabels });
 	const Layout = inlineLabel ? InlineLabelLayout : StackedLabelLayout;
 
 	return (
 		<div
-			className={`${fieldWidthClass(field)} ${ALIGN_CLASS[field.align ?? "left"] ?? ""} flex flex-col gap-1.5 ${presentation === "focused" ? "gap-2" : ""}`}
+			className={`sf-field ${fieldWidthClass(field)} ${ALIGN_CLASS[field.align ?? "left"] ?? ""} flex flex-col gap-1.5 ${presentation === "focused" ? "gap-2" : ""}`}
+			data-field-id={field.id}
+			data-field-name={field.name}
+			data-field-type={field.type}
+			data-invalid={error ? "" : undefined}
 		>
 			<Layout
 				field={field}
@@ -172,7 +176,7 @@ export function FieldWrapper({
 			</Layout>
 			{error ? (
 				<p
-					className="break-words text-red-500 text-xs"
+					className="sf-error break-words text-red-500 text-xs"
 					id={errorId}
 					role="alert"
 				>

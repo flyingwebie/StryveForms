@@ -14,6 +14,7 @@ import { requireForm } from "../../lib/access";
 import { newId } from "../../lib/ids";
 import { sanitizeRichText } from "../sanitize";
 import { INTEGRATION_CATALOG } from "./handlers";
+import { mergeServerOnlyData } from "./incoming";
 import { assertPublicUrl, UnsafeUrlError } from "./ssrf";
 
 /** Data keys that hold a URL the server will POST/fetch to — always run through the SSRF guard. */
@@ -67,7 +68,7 @@ export async function createFormIntegration(
 	await requireForm(db, formId, userId, "edit", "manage_integrations");
 	const id = newId();
 	await db.insert(formIntegration).values({
-		data: await cleanIntegrationData(input.data ?? {}),
+		data: mergeServerOnlyData(await cleanIntegrationData(input.data ?? {}), {}),
 		formId,
 		id,
 		integrationId: input.integrationId,
@@ -95,11 +96,25 @@ export async function updateFormIntegration(
 ): Promise<{ ok: true }> {
 	await requireForm(db, formId, userId, "edit", "manage_integrations");
 	const { data, ...rest } = patch;
+	let nextData: Record<string, unknown> | undefined;
+	if (data) {
+		// Tokens and received samples are written by the server only.
+		const [previous] = await db
+			.select({ data: formIntegration.data })
+			.from(formIntegration)
+			.where(
+				and(eq(formIntegration.id, id), eq(formIntegration.formId, formId))
+			);
+		nextData = mergeServerOnlyData(
+			await cleanIntegrationData(data),
+			previous?.data ?? {}
+		);
+	}
 	await db
 		.update(formIntegration)
 		.set({
 			...rest,
-			...(data ? { data: await cleanIntegrationData(data) } : {}),
+			...(nextData ? { data: nextData } : {}),
 		})
 		.where(and(eq(formIntegration.id, id), eq(formIntegration.formId, formId)));
 	return { ok: true };
