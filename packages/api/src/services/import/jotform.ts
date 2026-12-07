@@ -379,7 +379,8 @@ function reportFileError(ctx: RunContext, name: string, error: unknown) {
 	if (ctx.refusedDownloads === 1) {
 		ctx.reporter.add(
 			"warn",
-			`Couldn't copy file ${name}: ${(error as Error).message} ${REFUSED_HELP}`
+			`Couldn't copy file ${name}: ${(error as Error).message} ${REFUSED_HELP}`,
+			"jotform_files_locked"
 		);
 	}
 }
@@ -771,7 +772,8 @@ async function runImport(ctx: RunContext, selection: JotformSelection) {
 	if (ctx.refusedDownloads > 1) {
 		reporter.add(
 			"warn",
-			`${ctx.refusedDownloads} files weren't copied because JotForm requires signing in to view uploads. See the first warning for how to fix it, then sync again.`
+			`${ctx.refusedDownloads} files weren't copied because JotForm requires signing in to view uploads. See the first warning for how to fix it, then sync again.`,
+			"jotform_files_locked"
 		);
 	}
 }

@@ -6,6 +6,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { protectedProcedure, router } from "../index";
+import { type ImportLogEntry, jobNotices } from "../lib/import-notices";
 import { cancelImport } from "../services/import/jobs";
 import {
 	connectJotform,
@@ -90,11 +91,8 @@ function toJobDto(row: typeof importJob.$inferSelect) {
 		error: row.error,
 		finishedAt: row.finishedAt?.toISOString() ?? null,
 		id: row.id,
-		log: row.log as {
-			at: string;
-			level: "info" | "warn" | "error";
-			message: string;
-		}[],
+		log: row.log as ImportLogEntry[],
+		notices: jobNotices(row.log as ImportLogEntry[]),
 		progress: row.progress,
 		source: row.source,
 		sourceUrl: row.sourceUrl,

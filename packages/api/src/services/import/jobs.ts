@@ -16,6 +16,7 @@ import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Services } from "../../context";
 import { assetKey, assetUrl, submissionFileKey } from "../../lib/files";
 import { newId } from "../../lib/ids";
+import type { ImportLogEntry, ImportNotice } from "../../lib/import-notices";
 import { ACTIVE_JOB_STATUSES } from "../../lib/job-lifecycle";
 import { emailBranding } from "../instance";
 
@@ -52,7 +53,7 @@ export function cancelImport(jobId: string) {
 export class ImportCancelled extends Error {}
 
 export class JobReporter {
-	readonly log: { at: string; level: LogLevel; message: string }[] = [];
+	readonly log: ImportLogEntry[] = [];
 	readonly progress: ImportProgress = {
 		files: { done: 0, total: 0 },
 		forms: { done: 0, total: 0 },
@@ -69,8 +70,13 @@ export class JobReporter {
 		this.jobId = jobId;
 	}
 
-	add(level: LogLevel, message: string) {
-		this.log.push({ at: new Date().toISOString(), level, message });
+	add(level: LogLevel, message: string, code?: ImportNotice) {
+		this.log.push({
+			at: new Date().toISOString(),
+			level,
+			message,
+			...(code ? { code } : {}),
+		});
 		if (this.log.length > MAX_LOG_ENTRIES) {
 			this.log.splice(0, this.log.length - MAX_LOG_ENTRIES);
 		}

@@ -14,6 +14,7 @@ import ConfirmDialog from "@/components/app/confirm-dialog";
 import { useTRPC } from "@/utils/trpc";
 
 import { formatAgo, plural } from "./format";
+import ImportNotices from "./import-notices";
 
 const SCHEDULE_LABELS = {
 	daily: "Every day",
@@ -133,63 +134,63 @@ export default function ConnectedSources() {
 					const status = syncStatus(source);
 					const running = status.tone === "running";
 					return (
-						<div
-							className="flex flex-wrap items-center justify-between gap-3 p-4"
-							key={source.id}
-						>
-							<div className="min-w-0 space-y-0.5">
-								<p className="flex items-center gap-2 font-medium text-sm">
-									{source.sourceName}
-									<Badge variant="outline">{source.label}</Badge>
-								</p>
-								<p className="text-muted-foreground text-xs">
-									{plural(source.formCount, "form")} · token ending{" "}
-									<code>{source.credentialHint}</code>
-								</p>
-								<p className={`text-xs ${TONE_CLASS[status.tone]}`}>
-									{status.text}
-								</p>
+						<div className="space-y-3 p-4" key={source.id}>
+							<div className="flex flex-wrap items-center justify-between gap-3">
+								<div className="min-w-0 space-y-0.5">
+									<p className="flex items-center gap-2 font-medium text-sm">
+										{source.sourceName}
+										<Badge variant="outline">{source.label}</Badge>
+									</p>
+									<p className="text-muted-foreground text-xs">
+										{plural(source.formCount, "form")} · token ending{" "}
+										<code>{source.credentialHint}</code>
+									</p>
+									<p className={`text-xs ${TONE_CLASS[status.tone]}`}>
+										{status.text}
+									</p>
+								</div>
+								<div className="flex flex-wrap items-center gap-2">
+									<NativeSelect
+										aria-label={`Sync schedule for ${source.sourceName}`}
+										onChange={(event) =>
+											schedule.mutate({
+												id: source.id,
+												schedule: event.target.value as Schedule,
+											})
+										}
+										size="sm"
+										value={source.schedule}
+									>
+										{(Object.keys(SCHEDULE_LABELS) as Schedule[]).map((key) => (
+											<NativeSelectOption key={key} value={key}>
+												{SCHEDULE_LABELS[key]}
+											</NativeSelectOption>
+										))}
+									</NativeSelect>
+									<Button
+										disabled={running || sync.isPending}
+										onClick={() => sync.mutate({ id: source.id })}
+										size="sm"
+										variant="outline"
+									>
+										<RefreshCwIcon className={running ? "animate-spin" : ""} />
+										Sync now
+									</Button>
+									<Button
+										onClick={() =>
+											setDisconnecting({
+												id: source.id,
+												name: `${source.sourceName} (${source.label})`,
+											})
+										}
+										size="sm"
+										variant="ghost"
+									>
+										<UnplugIcon /> Disconnect
+									</Button>
+								</div>
 							</div>
-							<div className="flex flex-wrap items-center gap-2">
-								<NativeSelect
-									aria-label={`Sync schedule for ${source.sourceName}`}
-									onChange={(event) =>
-										schedule.mutate({
-											id: source.id,
-											schedule: event.target.value as Schedule,
-										})
-									}
-									size="sm"
-									value={source.schedule}
-								>
-									{(Object.keys(SCHEDULE_LABELS) as Schedule[]).map((key) => (
-										<NativeSelectOption key={key} value={key}>
-											{SCHEDULE_LABELS[key]}
-										</NativeSelectOption>
-									))}
-								</NativeSelect>
-								<Button
-									disabled={running || sync.isPending}
-									onClick={() => sync.mutate({ id: source.id })}
-									size="sm"
-									variant="outline"
-								>
-									<RefreshCwIcon className={running ? "animate-spin" : ""} />
-									Sync now
-								</Button>
-								<Button
-									onClick={() =>
-										setDisconnecting({
-											id: source.id,
-											name: `${source.sourceName} (${source.label})`,
-										})
-									}
-									size="sm"
-									variant="ghost"
-								>
-									<UnplugIcon /> Disconnect
-								</Button>
-							</div>
+							<ImportNotices notices={source.lastJob?.notices} />
 						</div>
 					);
 				})}

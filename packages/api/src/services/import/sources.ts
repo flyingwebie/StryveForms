@@ -14,6 +14,7 @@ import { and, asc, eq, inArray, isNotNull, lte, ne } from "drizzle-orm";
 
 import type { Services } from "../../context";
 import { newId } from "../../lib/ids";
+import { type ImportLogEntry, jobNotices } from "../../lib/import-notices";
 import { ACTIVE_JOB_STATUSES } from "../../lib/job-lifecycle";
 import { openSecret, sealSecret } from "../../lib/secret-box";
 import { SOURCE_NAMES } from "./jobs";
@@ -199,6 +200,7 @@ export async function listSources(db: Database, userId: string) {
 			? {
 					finishedAt: job.finishedAt?.toISOString() ?? null,
 					id: job.id,
+					notices: jobNotices(job.log as ImportLogEntry[]),
 					status: job.status,
 				}
 			: null,
