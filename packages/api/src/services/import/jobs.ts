@@ -255,6 +255,30 @@ export async function storeSubmissionFile(
 	});
 }
 
+/**
+ * The files of a submission that were never stored, for example because the
+ * source refused the download the first time. Lets a sync try them again
+ * without touching the submission itself.
+ */
+export async function missingSubmissionFiles<T extends { storedName: string }>(
+	db: Database,
+	formId: string,
+	files: T[]
+): Promise<T[]> {
+	if (files.length === 0) {
+		return files;
+	}
+	const keys = files.map((file) => submissionFileKey(formId, file.storedName));
+	const stored = await db
+		.select({ key: storedFile.key })
+		.from(storedFile)
+		.where(inArray(storedFile.key, keys));
+	const have = new Set(stored.map((row) => row.key));
+	return files.filter(
+		(file) => !have.has(submissionFileKey(formId, file.storedName))
+	);
+}
+
 /** Runs tasks with a fixed number of workers. */
 export async function runPool<T>(
 	items: T[],

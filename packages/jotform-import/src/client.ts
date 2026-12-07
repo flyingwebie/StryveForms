@@ -376,7 +376,7 @@ export class JotformClient {
 		throw new JotformError(
 			status === 404
 				? "The file no longer exists on JotForm"
-				: "JotForm refused the download. If your account requires signing in to view uploaded files, turn that off for the import and run it again.",
+				: "JotForm refused the download. If your account requires signing in to view uploaded files, turn that off in JotForm (Settings → Security) and sync again.",
 			{ status: status || 403 }
 		);
 	}

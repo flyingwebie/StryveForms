@@ -15,6 +15,7 @@ import type { FormField } from "@StryveForms/forms/types";
 import {
 	JotformClient,
 	type JotformConnectOptions,
+	JotformError,
 } from "@StryveForms/jotform-import/client";
 import {
 	mapForm,
@@ -41,6 +42,7 @@ import {
 	ImportCancelled,
 	ImportMappings,
 	JobReporter,
+	missingSubmissionFiles,
 	previousImport,
 	runJob,
 	runPool,
@@ -351,10 +353,36 @@ interface RunContext {
 	db: Database;
 	mappings: ImportMappings;
 	options: JotformImportOptions;
+	/** Uploads JotForm refused to hand over; reported once, then counted. */
+	refusedDownloads: number;
 	reporter: JobReporter;
 	services: Services;
 	userId: string;
 }
+
+const REFUSED_STATUSES = new Set([401, 403]);
+
+function isRefusedDownload(error: unknown) {
+	return error instanceof JotformError && REFUSED_STATUSES.has(error.status);
+}
+
+/** One warning with the fix for the first refusal instead of one per file. */
+function reportFileError(ctx: RunContext, name: string, error: unknown) {
+	if (!isRefusedDownload(error)) {
+		ctx.reporter.add(
+			"warn",
+			`Couldn't copy file ${name}: ${(error as Error).message}`
+		);
+		return;
+	}
+	ctx.refusedDownloads += 1;
+	if (ctx.refusedDownloads === 1) {
+		ctx.reporter.add("warn", `Couldn't copy file ${name}: ${REFUSED_HELP}`);
+	}
+}
+
+const REFUSED_HELP =
+	"JotForm refused the download because your account requires signing in to view uploaded files. In JotForm open Settings → Security, turn off “Require log-in to view uploaded files”, then press Sync now (or import again): only the missing files are copied. You can turn the setting back on afterwards.";
 
 async function resolveWorkspace(ctx: RunContext, target: string | "new") {
 	if (target !== "new") {
@@ -539,6 +567,14 @@ async function upsertSubmission(
 	const key = `${source.form_id}:${source.id}`;
 	const existingId = await ctx.mappings.get("submission", key);
 	if (existingId && ctx.options.sync) {
+		// Leave the submission alone, but retry files that failed before.
+		await copySubmissionFiles(
+			ctx,
+			formId,
+			existingId,
+			await missingSubmissionFiles(ctx.db, formId, mapped.files),
+			signatureFields
+		);
 		return;
 	}
 	let submissionId: string;
@@ -566,11 +602,27 @@ async function upsertSubmission(
 		});
 		await ctx.mappings.set("submission", key, submissionId);
 	}
-	if (!ctx.options.files || mapped.files.length === 0) {
+	await copySubmissionFiles(
+		ctx,
+		formId,
+		submissionId,
+		mapped.files,
+		signatureFields
+	);
+}
+
+async function copySubmissionFiles(
+	ctx: RunContext,
+	formId: string,
+	submissionId: string,
+	files: ReturnType<typeof mapSubmission>["files"],
+	signatureFields: Set<string>
+) {
+	if (!ctx.options.files || files.length === 0) {
 		return;
 	}
-	ctx.reporter.progress.files.total += mapped.files.length;
-	await runPool(mapped.files, FILE_CONCURRENCY, async (file) => {
+	ctx.reporter.progress.files.total += files.length;
+	await runPool(files, FILE_CONCURRENCY, async (file) => {
 		try {
 			await storeSubmissionFile(
 				ctx.db,
@@ -585,10 +637,7 @@ async function upsertSubmission(
 				() => ctx.client.download(file.url)
 			);
 		} catch (error) {
-			ctx.reporter.add(
-				"warn",
-				`Couldn't copy file ${file.originalName}: ${(error as Error).message}`
-			);
+			reportFileError(ctx, file.originalName, error);
 		}
 		ctx.reporter.progress.files.done += 1;
 	});
@@ -716,6 +765,12 @@ async function runImport(ctx: RunContext, selection: JotformSelection) {
 		reporter.progress.forms.done += 1;
 		await reporter.flush(true);
 	}
+	if (ctx.refusedDownloads > 1) {
+		reporter.add(
+			"warn",
+			`${ctx.refusedDownloads} files weren't copied because JotForm requires signing in to view uploads. Turn that off in JotForm (Settings → Security) and sync again.`
+		);
+	}
 }
 
 export async function startJotformImport(
@@ -740,6 +795,7 @@ export async function startJotformImport(
 		db,
 		mappings: mappingsFor(db, connection),
 		options: selection.options,
+		refusedDownloads: 0,
 		reporter,
 		services,
 		userId: connection.userId,
