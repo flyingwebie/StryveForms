@@ -50,6 +50,7 @@ import {
 import { storageSource } from "@StryveForms/api/services/backup/streams";
 import { exportSubmissionsCsv } from "@StryveForms/api/services/export";
 import { failInterruptedJobs } from "@StryveForms/api/services/import/jobs";
+import { startImportSyncScheduler } from "@StryveForms/api/services/import/sources";
 import { getInstanceSettings } from "@StryveForms/api/services/instance";
 import { startMaintenance } from "@StryveForms/api/services/maintenance";
 import { renderTemplatePdfForSubmission } from "@StryveForms/api/services/pdf/generate";
@@ -1320,6 +1321,7 @@ app.get("/", (c) => c.text("OK"));
 
 if (ENV.NODE_ENV !== "test") {
 	startMaintenance(db, services);
+	startImportSyncScheduler(db, services);
 	failInterruptedJobs(db).catch((error: unknown) =>
 		console.error("[import]", error)
 	);

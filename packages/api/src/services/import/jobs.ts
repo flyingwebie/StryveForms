@@ -172,6 +172,26 @@ export class ImportMappings {
 	}
 }
 
+/**
+ * For a sync: the form a source form was imported into before. `deleted`
+ * when it was deleted here since, so the sync leaves it deleted.
+ */
+export async function previousImport(
+	db: Database,
+	mappings: ImportMappings,
+	sourceFormId: string
+): Promise<{ deleted: boolean; id: string } | null> {
+	const id = await mappings.get("form", sourceFormId);
+	if (!id) {
+		return null;
+	}
+	const [row] = await db
+		.select({ deletedAt: form.deletedAt })
+		.from(form)
+		.where(eq(form.id, id));
+	return row ? { deleted: row.deletedAt !== null, id } : null;
+}
+
 /* --------------------------------- Files --------------------------------- */
 
 /** Copies an image used in a form (logo, cover, image block) into storage. */
@@ -322,6 +342,8 @@ export function runJob(
 	db: Database,
 	services: Services,
 	input: {
+		/** Sync runs only email when they fail; the migration bar shows the rest. */
+		emailOnSuccess?: boolean;
 		reporter: JobReporter;
 		run: () => Promise<void>;
 		source: ImportSource;
@@ -343,7 +365,9 @@ export function runJob(
 					status: "completed",
 				})
 				.where(eq(importJob.id, reporter.jobId));
-			await sendSummaryEmail(db, services, { ...input, status: "completed" });
+			if (input.emailOnSuccess !== false) {
+				await sendSummaryEmail(db, services, { ...input, status: "completed" });
+			}
 		} catch (error) {
 			const wasCancelled = error instanceof ImportCancelled;
 			const message = wasCancelled

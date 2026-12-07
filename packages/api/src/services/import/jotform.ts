@@ -41,6 +41,7 @@ import {
 	ImportCancelled,
 	ImportMappings,
 	JobReporter,
+	previousImport,
 	runJob,
 	runPool,
 	storeSubmissionFile,
@@ -162,6 +163,8 @@ export interface JotformImportOptions {
 	files: boolean;
 	integrations: boolean;
 	submissions: boolean;
+	/** A sync run: leave what was imported before alone, add only what's new. */
+	sync?: boolean;
 }
 
 export interface JotformSelection {
@@ -458,6 +461,19 @@ async function importForm(
 		ctx.client.getQuestions(summary.id),
 		ctx.client.getProperties(summary.id),
 	]);
+	if (ctx.options.sync) {
+		// Imported before: keep the form as it is here (it may have been
+		// edited) and skip copying its images again.
+		const kept = await previousImport(ctx.db, ctx.mappings, summary.id);
+		if (kept) {
+			return {
+				created: false,
+				formId: kept.deleted ? null : kept.id,
+				properties,
+				questions,
+			};
+		}
+	}
 	const mapped = mapForm(summary, questions, properties);
 	const fields = await copyImages(
 		ctx,
@@ -485,6 +501,7 @@ async function importForm(
 		: [];
 	const columns = toFormColumns(settings);
 	let formId: string;
+	const created = !existing;
 	if (existing) {
 		formId = existing.id;
 		// Keep the brand choices made in StryveForms since the first import.
@@ -508,7 +525,7 @@ async function importForm(
 		await ctx.mappings.set("form", summary.id, formId);
 		ctx.reporter.add("info", `Imported “${summary.title}” → /forms/${slug}`);
 	}
-	return { formId, properties, questions };
+	return { created, formId, properties, questions };
 }
 
 async function upsertSubmission(
@@ -521,6 +538,9 @@ async function upsertSubmission(
 	const mapped = mapSubmission(source, questions);
 	const key = `${source.form_id}:${source.id}`;
 	const existingId = await ctx.mappings.get("submission", key);
+	if (existingId && ctx.options.sync) {
+		return;
+	}
 	let submissionId: string;
 	if (existingId) {
 		submissionId = existingId;
@@ -652,24 +672,41 @@ async function importIntegrations(
 	}
 }
 
+/** One form: its settings, then its submissions and integrations. */
+async function importOneForm(
+	ctx: RunContext,
+	summary: JotformFormSummary,
+	workspaceId: string
+) {
+	const { created, formId, properties, questions } = await importForm(
+		ctx,
+		summary,
+		workspaceId
+	);
+	await ctx.reporter.flush(true);
+	if (!formId) {
+		ctx.reporter.add(
+			"info",
+			`Skipped “${summary.title}”: it was deleted in StryveForms`
+		);
+		return;
+	}
+	if (ctx.options.submissions) {
+		await importSubmissions(ctx, summary, formId, questions);
+	}
+	// A sync never touches integrations set up on a form imported before.
+	if (ctx.options.integrations && (created || !ctx.options.sync)) {
+		await importIntegrations(ctx, summary, formId, questions, properties);
+	}
+}
+
 async function runImport(ctx: RunContext, selection: JotformSelection) {
 	const { reporter } = ctx;
 	const workspaceId = await resolveWorkspace(ctx, selection.targetWorkspaceId);
 	for (const summary of selectedForms(ctx.connection, selection.formIds)) {
 		reporter.checkCancelled();
 		try {
-			const { formId, properties, questions } = await importForm(
-				ctx,
-				summary,
-				workspaceId
-			);
-			await reporter.flush(true);
-			if (ctx.options.submissions) {
-				await importSubmissions(ctx, summary, formId, questions);
-			}
-			if (ctx.options.integrations) {
-				await importIntegrations(ctx, summary, formId, questions, properties);
-			}
+			await importOneForm(ctx, summary, workspaceId);
 		} catch (error) {
 			if (error instanceof ImportCancelled) {
 				throw error;
@@ -708,6 +745,7 @@ export async function startJotformImport(
 		userId: connection.userId,
 	};
 	runJob(db, services, {
+		emailOnSuccess: !selection.options.sync,
 		reporter,
 		run: () => runImport(ctx, selection),
 		source: "jotform",

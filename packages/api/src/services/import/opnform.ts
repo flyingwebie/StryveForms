@@ -44,6 +44,7 @@ import {
 	ImportCancelled,
 	ImportMappings,
 	JobReporter,
+	previousImport,
 	runJob,
 	storeSubmissionFile,
 } from "./jobs";
@@ -163,6 +164,11 @@ export interface ImportOptions {
 	integrations: boolean;
 	keepSlugs: boolean;
 	submissions: boolean;
+	/**
+	 * A sync run: forms and submissions imported before are left as they are
+	 * here (they may have been edited since); only new ones are added.
+	 */
+	sync?: boolean;
 }
 
 interface RunContext {
@@ -330,6 +336,27 @@ async function importForm(
 ) {
 	const source = await ctx.client.getForm(sourceFormId);
 	ctx.reporter.progress.currentForm = source.title;
+	const allProperties = [
+		...source.properties,
+		...((source.removed_properties ?? []) as OpnformProperty[]),
+	];
+	if (ctx.options.sync) {
+		// Imported before: keep the form as it is here (it may have been
+		// edited) and skip copying its images again.
+		const kept = await previousImport(
+			ctx.db,
+			ctx.mappings,
+			String(sourceFormId)
+		);
+		if (kept) {
+			return {
+				created: false,
+				formId: kept.deleted ? null : kept.id,
+				properties: allProperties,
+				source,
+			};
+		}
+	}
 	const mapped = mapForm(source);
 	const replacements = await copyAssets(ctx, mapped.settings, workspaceId);
 	const settings = replaceUrls(mapped.settings, replacements);
@@ -360,6 +387,7 @@ async function importForm(
 				.where(eq(form.id, existingId))
 		: [];
 	let formId: string;
+	const created = !existing;
 	if (existing) {
 		formId = existing.id;
 		await ctx.db
@@ -394,11 +422,9 @@ async function importForm(
 			target: [formStatistic.formId, formStatistic.date],
 		});
 	return {
+		created,
 		formId,
-		properties: [
-			...source.properties,
-			...((source.removed_properties ?? []) as OpnformProperty[]),
-		],
+		properties: allProperties,
 		source,
 	};
 }
@@ -493,6 +519,9 @@ async function upsertSubmission(
 	const mapped = mapSubmission(source, properties);
 	const mappingKey = `${sourceFormId}:${source.id}`;
 	const existingId = await ctx.mappings.get("submission", mappingKey);
+	if (existingId && ctx.options.sync) {
+		return;
+	}
 	let submissionId: string;
 	if (existingId) {
 		submissionId = existingId;
@@ -630,6 +659,35 @@ async function importIntegrations(
 
 /* ---------------------------------- Runner ------------------------------- */
 
+/** One form: its settings, then its submissions and integrations. */
+async function importOneForm(
+	ctx: RunContext,
+	sourceFormId: number,
+	workspaceId: string
+) {
+	const {
+		created,
+		formId,
+		properties,
+		source: sourceForm,
+	} = await importForm(ctx, sourceFormId, workspaceId);
+	await ctx.reporter.flush(true);
+	if (!formId) {
+		ctx.reporter.add(
+			"info",
+			`Skipped “${sourceForm.title}”: it was deleted in StryveForms`
+		);
+		return;
+	}
+	if (ctx.options.submissions) {
+		await importSubmissions(ctx, sourceFormId, formId, properties);
+	}
+	// A sync never touches integrations set up on a form imported before.
+	if (ctx.options.integrations && (created || !ctx.options.sync)) {
+		await importIntegrations(ctx, sourceFormId, formId, sourceForm.title);
+	}
+}
+
 async function runImport(ctx: RunContext, selections: ImportSelection[]) {
 	const { reporter } = ctx;
 	for (const selection of selections) {
@@ -641,18 +699,7 @@ async function runImport(ctx: RunContext, selections: ImportSelection[]) {
 		for (const sourceFormId of selection.formIds) {
 			reporter.checkCancelled();
 			try {
-				const {
-					formId,
-					properties,
-					source: sourceForm,
-				} = await importForm(ctx, sourceFormId, workspaceId);
-				await reporter.flush(true);
-				if (ctx.options.submissions) {
-					await importSubmissions(ctx, sourceFormId, formId, properties);
-				}
-				if (ctx.options.integrations) {
-					await importIntegrations(ctx, sourceFormId, formId, sourceForm.title);
-				}
+				await importOneForm(ctx, sourceFormId, workspaceId);
 			} catch (error) {
 				if (error instanceof ImportCancelled) {
 					throw error;
@@ -700,6 +747,7 @@ export async function startImport(
 		userId: connection.userId,
 	};
 	runJob(db, services, {
+		emailOnSuccess: !options.sync,
 		reporter,
 		run: () => runImport(ctx, selections),
 		source: "opnform",

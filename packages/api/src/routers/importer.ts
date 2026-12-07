@@ -25,6 +25,14 @@ import {
 	getPreviewTask,
 	startPreviewTask,
 } from "../services/import/preview";
+import {
+	disconnectSource,
+	listSources,
+	rememberSource,
+	SYNC_SCHEDULES,
+	setSyncSchedule,
+	syncSource,
+} from "../services/import/sources";
 
 function requireOpnform(connectionId: string, userId: string) {
 	const connection = getConnection(connectionId, userId);
@@ -189,20 +197,37 @@ const opnformRouter = router({
 		.input(
 			z.object({
 				connectionId: z.string(),
+				/** Keep the token (encrypted) so this source can be synced later. */
+				keepConnected: z.boolean().default(true),
 				options: opnformOptions,
 				selections: opnformSelections,
 			})
 		)
 		.mutation(({ ctx, input }) =>
-			guard(() =>
-				startImport(
+			guard(async () => {
+				const connection = requireOpnform(
+					input.connectionId,
+					ctx.session.user.id
+				);
+				const result = await startImport(
 					ctx.db,
 					ctx.services,
-					requireOpnform(input.connectionId, ctx.session.user.id),
+					connection,
 					input.selections,
 					input.options
-				)
-			)
+				);
+				if (input.keepConnected) {
+					await rememberSource(ctx.db, ctx.services, {
+						credential: connection.token,
+						label: new URL(connection.baseUrl).host,
+						run: { options: input.options, selections: input.selections },
+						source: "opnform",
+						sourceUrl: connection.baseUrl,
+						userId: ctx.session.user.id,
+					});
+				}
+				return result;
+			})
 		),
 });
 
@@ -256,24 +281,83 @@ const jotformRouter = router({
 		}),
 
 	start: protectedProcedure
-		.input(jotformSelection)
+		.input(
+			jotformSelection.extend({
+				/** Keep the API key (encrypted) so this source can be synced later. */
+				keepConnected: z.boolean().default(true),
+			})
+		)
 		.mutation(({ ctx, input }) =>
-			guard(() =>
-				startJotformImport(
+			guard(async () => {
+				const connection = requireJotform(
+					input.connectionId,
+					ctx.session.user.id
+				);
+				const result = await startJotformImport(
 					ctx.db,
 					ctx.services,
-					requireJotform(input.connectionId, ctx.session.user.id),
+					connection,
 					input
-				)
-			)
+				);
+				if (input.keepConnected) {
+					await rememberSource(ctx.db, ctx.services, {
+						connectOptions: {
+							endpoint:
+								connection.region === "enterprise"
+									? { url: connection.baseUrl }
+									: connection.region,
+						},
+						credential: connection.apiKey,
+						label: connection.user.username,
+						run: {
+							formIds: input.formIds,
+							options: input.options,
+							targetWorkspaceId: input.targetWorkspaceId,
+						},
+						source: "jotform",
+						sourceUrl: connection.baseUrl,
+						userId: ctx.session.user.id,
+					});
+				}
+				return result;
+			})
 		),
 });
 
 /* ---------------------------------- Jobs --------------------------------- */
 
+/* -------------------------------- Sources -------------------------------- */
+
+const sourcesRouter = router({
+	/** Sources still connected for syncing (the migration bar reads this). */
+	list: protectedProcedure.query(({ ctx }) =>
+		listSources(ctx.db, ctx.session.user.id)
+	),
+
+	sync: protectedProcedure
+		.input(z.object({ id: z.string() }))
+		.mutation(({ ctx, input }) =>
+			syncSource(ctx.db, ctx.services, ctx.session.user.id, input.id)
+		),
+
+	schedule: protectedProcedure
+		.input(z.object({ id: z.string(), schedule: z.enum(SYNC_SCHEDULES) }))
+		.mutation(({ ctx, input }) =>
+			setSyncSchedule(ctx.db, ctx.session.user.id, input.id, input.schedule)
+		),
+
+	/** Deletes the stored credential. Everything imported stays. */
+	disconnect: protectedProcedure
+		.input(z.object({ id: z.string() }))
+		.mutation(({ ctx, input }) =>
+			disconnectSource(ctx.db, ctx.session.user.id, input.id)
+		),
+});
+
 export const importerRouter = router({
 	jotform: jotformRouter,
 	opnform: opnformRouter,
+	sources: sourcesRouter,
 
 	/** Progress, log and (once done) the result of an import analysis. */
 	previewStatus: protectedProcedure

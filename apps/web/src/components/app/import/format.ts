@@ -29,3 +29,24 @@ export function formatDuration(seconds: number): string {
 export function plural(count: number, word: string): string {
 	return `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
 }
+
+const DAY = 86_400;
+
+/** "just now", "5 min ago", "3 h ago", "2 days ago". */
+export function formatAgo(iso: string, now: number = Date.now()): string {
+	const seconds = Math.max(
+		0,
+		Math.round((now - new Date(iso).getTime()) / 1000)
+	);
+	if (seconds < MINUTE) {
+		return "just now";
+	}
+	if (seconds < HOUR) {
+		return `${Math.round(seconds / MINUTE)} min ago`;
+	}
+	if (seconds < DAY) {
+		return `${Math.round(seconds / HOUR)} h ago`;
+	}
+	const days = Math.round(seconds / DAY);
+	return `${days} day${days === 1 ? "" : "s"} ago`;
+}

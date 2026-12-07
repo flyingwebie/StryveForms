@@ -12,6 +12,7 @@ import { useEffect, useRef } from "react";
 
 import AppHeader from "@/components/app/app-header";
 import AppSidebar from "@/components/app/app-sidebar";
+import MigrationBar from "@/components/app/migration-bar";
 import SetupBanner from "@/components/app/setup-banner";
 import { ShellProvider } from "@/components/app/shell-context";
 import TwoFactorNudgeBanner from "@/components/app/two-factor-nudge-banner";
@@ -61,6 +62,7 @@ function AuthLayout() {
 				/>
 				<SidebarInset className="h-svh min-w-0 overflow-hidden md:peer-data-[variant=inset]:h-[calc(100svh-1rem)] md:peer-data-[variant=inset]:border md:peer-data-[variant=inset]:shadow-xs">
 					<AppHeader activeWorkspace={activeWorkspace} />
+					<MigrationBar />
 					<SetupBanner />
 					<TwoFactorNudgeBanner />
 					<div

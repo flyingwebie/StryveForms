@@ -49,6 +49,7 @@ export default function OpnformFlow({
 	);
 	const [options, setOptions] = useState<ImportOptions>(DEFAULT_OPTIONS);
 	const [preview, setPreview] = useState<ImportPreview | null>(null);
+	const [keepConnected, setKeepConnected] = useState(true);
 	const [analysisId, setAnalysisId] = useState<string | null>(null);
 	const showPreview = useCallback((result: ImportPreview) => {
 		setAnalysisId(null);
@@ -84,16 +85,20 @@ export default function OpnformFlow({
 		step = 2;
 		content = (
 			<ReviewStep
+				keepConnected={keepConnected}
 				onBack={() => setPreview(null)}
+				onKeepConnectedChange={setKeepConnected}
 				onStart={() =>
 					start.mutate({
 						connectionId: connection.connectionId,
+						keepConnected,
 						options: effective,
 						selections: plan.selections,
 					})
 				}
 				options={optionSummary(effective)}
 				preview={preview}
+				sourceName="OpnForm"
 				starting={start.isPending}
 			/>
 		);
