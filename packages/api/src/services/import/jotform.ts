@@ -377,12 +377,15 @@ function reportFileError(ctx: RunContext, name: string, error: unknown) {
 	}
 	ctx.refusedDownloads += 1;
 	if (ctx.refusedDownloads === 1) {
-		ctx.reporter.add("warn", `Couldn't copy file ${name}: ${REFUSED_HELP}`);
+		ctx.reporter.add(
+			"warn",
+			`Couldn't copy file ${name}: ${(error as Error).message} ${REFUSED_HELP}`
+		);
 	}
 }
 
 const REFUSED_HELP =
-	"JotForm refused the download because your account requires signing in to view uploaded files. In JotForm open Settings → Security, turn off “Require log-in to view uploaded files”, then press Sync now (or import again): only the missing files are copied. You can turn the setting back on afterwards.";
+	"JotForm only hands uploaded files to the signed-in account owner. In JotForm, Settings → Security, untick “Require log-in to view uploaded files”. If it's already unticked, JotForm is still enforcing it because identity verification is on for the account (JotForm turns it on for forms that collect sensitive data): remove it under Settings → Data, or ask JotForm support. Then press Sync now: only the missing files are copied.";
 
 async function resolveWorkspace(ctx: RunContext, target: string | "new") {
 	if (target !== "new") {
@@ -768,7 +771,7 @@ async function runImport(ctx: RunContext, selection: JotformSelection) {
 	if (ctx.refusedDownloads > 1) {
 		reporter.add(
 			"warn",
-			`${ctx.refusedDownloads} files weren't copied because JotForm requires signing in to view uploads. Turn that off in JotForm (Settings → Security) and sync again.`
+			`${ctx.refusedDownloads} files weren't copied because JotForm requires signing in to view uploads. See the first warning for how to fix it, then sync again.`
 		);
 	}
 }

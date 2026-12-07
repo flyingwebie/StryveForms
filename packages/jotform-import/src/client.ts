@@ -25,6 +25,7 @@ const MAX_RETRIES = 5;
 /** Requests in flight at once; more trips JotForm's burst limit (HTTP 429). */
 const MAX_IN_FLIGHT = 3;
 const REQUEST_TIMEOUT_MS = 60_000;
+const LOGIN_PATH = /\/login\b/;
 const DOWNLOAD_TIMEOUT_MS = 120_000;
 const TRAILING_SLASHES = /\/+$/;
 const API_SUFFIX = /\/api$/i;
@@ -360,6 +361,7 @@ export class JotformClient {
 			[withKey.toString(), {}],
 		];
 		let status = 0;
+		let toLogin = false;
 		for (const [target, headers] of attempts) {
 			const response = await this.fetchFn(target, {
 				headers,
@@ -371,13 +373,19 @@ export class JotformClient {
 			if (response.ok && !type.includes("text/html")) {
 				return await response.blob();
 			}
+			toLogin ||= LOGIN_PATH.test(response.url);
 			await response.body?.cancel();
 		}
+		if (status === 404) {
+			throw new JotformError("The file no longer exists on JotForm", {
+				status,
+			});
+		}
 		throw new JotformError(
-			status === 404
-				? "The file no longer exists on JotForm"
-				: "JotForm refused the download. If your account requires signing in to view uploaded files, turn that off in JotForm (Settings → Security) and sync again.",
-			{ status: status || 403 }
+			toLogin
+				? "JotForm asked to sign in before handing over the file."
+				: `JotForm refused the download (HTTP ${status}).`,
+			{ status: toLogin || status < 400 ? 403 : status }
 		);
 	}
 }
