@@ -116,6 +116,8 @@ export const DEFAULT_MAX_SUBMISSIONS_TEXT =
 const TRACKING_ID = /^[A-Za-z0-9\-_.]+$/;
 const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i;
 const MAX_FIELDS = 1000;
+/** Thank-you, closed and limit messages are HTML; imported ones can be long. */
+const RICH_TEXT_MAX = 100_000;
 
 const looseObject = z.record(z.string(), z.unknown());
 
@@ -241,14 +243,14 @@ export const formSettingsSchema = z.object({
 	clearEmptyFieldsOnUpdate: z.boolean(),
 	reFillable: z.boolean(),
 	reFillButtonText: z.string().max(50).nullable(),
-	submittedText: z.string().max(10_000).nullable(),
+	submittedText: z.string().max(RICH_TEXT_MAX).nullable(),
 	redirectUrl: z.string().max(2000).nullable(),
 	useCaptcha: z.boolean(),
 	captchaProvider: z.enum(CAPTCHA_PROVIDERS),
 	closesAt: z.string().datetime({ offset: true }).nullable(),
-	closedText: z.string().max(10_000).nullable(),
+	closedText: z.string().max(RICH_TEXT_MAX).nullable(),
 	maxSubmissionsCount: z.number().int().min(1).nullable(),
-	maxSubmissionsReachedText: z.string().max(10_000).nullable(),
+	maxSubmissionsReachedText: z.string().max(RICH_TEXT_MAX).nullable(),
 	editableSubmissions: z.boolean(),
 	editableSubmissionsButtonText: z.string().max(50).nullable(),
 	/** Shows a "Download PDF" button on the respondent success screen. */
@@ -343,6 +345,108 @@ export function defaultFormSettings(): FormSettings {
 		seoMeta: {},
 		analytics: {},
 	};
+}
+
+type Path = readonly PropertyKey[];
+
+function valueAt(root: unknown, path: Path): unknown {
+	let current = root;
+	for (const key of path) {
+		if (current === null || typeof current !== "object") {
+			return;
+		}
+		current = (current as Record<PropertyKey, unknown>)[key];
+	}
+	return current;
+}
+
+function parentOf(
+	root: unknown,
+	path: Path
+): Record<PropertyKey, unknown> | null {
+	const parent = valueAt(root, path.slice(0, -1));
+	return parent !== null && typeof parent === "object"
+		? (parent as Record<PropertyKey, unknown>)
+		: null;
+}
+
+/** Repairs one failing value, or leaves it when there's no safe repair. */
+function repairIssue(
+	fixed: Record<string, unknown>,
+	defaults: Record<string, unknown>,
+	issue: z.core.$ZodIssue
+): void {
+	const { path } = issue;
+	const [top] = path;
+	const last = path.at(-1);
+	const parent = parentOf(fixed, path);
+	if (typeof top !== "string" || last === undefined || !parent) {
+		return;
+	}
+	const value = valueAt(fixed, path);
+	const maximum =
+		issue.code === "too_big" && typeof issue.maximum === "number"
+			? issue.maximum
+			: null;
+	if (maximum !== null && (typeof value === "string" || Array.isArray(value))) {
+		parent[last] = value.slice(0, maximum);
+		return;
+	}
+	if (top === "properties") {
+		// Only a field's label is repaired; guessing other keys could lose answers.
+		if (last === "name" && path.length === 3) {
+			parent[last] =
+				typeof value === "number" ? String(value) : "Untitled field";
+		}
+		return;
+	}
+	if (path.length === 1) {
+		parent[last] = defaults[top];
+		return;
+	}
+	// Every nested setting is optional, so a bad one is dropped.
+	delete parent[last];
+}
+
+/**
+ * Makes stored settings pass `formSettingsSchema`, so the editor can save
+ * them. Imported forms are written straight to the database, and one value
+ * outside the rules (a long message, an unknown option, a missing object)
+ * would otherwise make every save fail. Too-long text and lists are cut to
+ * the limit; any other bad setting falls back to its default.
+ */
+export function fitFormSettings(settings: FormSettings): FormSettings {
+	if (formSettingsSchema.safeParse(settings).success) {
+		return settings;
+	}
+	const fixed = structuredClone(settings) as Record<string, unknown>;
+	const defaults = defaultFormSettings() as Record<string, unknown>;
+	// Repairing a parent can reveal issues in its children, so try a few times.
+	for (let round = 0; round < 3; round += 1) {
+		const result = formSettingsSchema.safeParse(fixed);
+		if (result.success) {
+			break;
+		}
+		for (const issue of result.error.issues) {
+			repairIssue(fixed, defaults, issue);
+		}
+	}
+	return fixed as FormSettings;
+}
+
+/** One readable line per problem, e.g. `Submit button text: Too big…`. */
+export function describeSettingsIssues(
+	issues: readonly z.core.$ZodIssue[],
+	limit = 3
+): string {
+	const lines = issues.slice(0, limit).map((issue) => {
+		const where = issue.path
+			.map((key) => (typeof key === "number" ? `#${key + 1}` : String(key)))
+			.join(" › ");
+		return where ? `${where}: ${issue.message}` : issue.message;
+	});
+	const more = issues.length - lines.length;
+	return more > 0 ? `${lines.join("; ")} (and ${more} more)` : lines.join("; ");
 }
 
 export const formUpdateSchema = formSettingsSchema.partial();

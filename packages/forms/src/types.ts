@@ -5,6 +5,7 @@
 
 import type { FieldType } from "./blocks";
 import type { ConditionNode, FieldLogic } from "./logic";
+import type { OptionSource } from "./option-source";
 
 export type FieldWidth = "full" | "1/2" | "1/3" | "2/3" | "1/4" | "3/4";
 export type FieldAlign = "left" | "center" | "right" | "justify";
@@ -70,6 +71,8 @@ export interface FormField {
 	disable_future_dates?: boolean;
 	disable_past_dates?: boolean;
 	disabled?: boolean;
+	/** Plain dropdown (`select`) stretches to the field's full width. */
+	dropdown_full_width?: boolean;
 	/** URL field that accepts an uploaded file instead of a link. */
 	file_upload?: boolean;
 	generates_auto_increment_id?: boolean;
@@ -94,6 +97,8 @@ export interface FormField {
 	next_btn_text?: string | null;
 	option_display_mode?: "text_only" | "text_and_image" | "image_only";
 	option_image_size?: "sm" | "md" | "lg";
+	/** Where fetched options came from (editor only; stripped from public forms). */
+	options_source?: OptionSource;
 	placeholder?: string;
 	prefill?: unknown;
 	prefill_today?: boolean;

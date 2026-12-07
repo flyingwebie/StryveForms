@@ -1,3 +1,4 @@
+import type { OptionSource } from "@StryveForms/forms/option-source";
 import type { FormField, SelectOption } from "@StryveForms/forms/types";
 import { fieldOptions } from "@StryveForms/forms/types";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
@@ -16,6 +17,7 @@ import {
 
 import { useEditor } from "../../state/editor-context";
 import { OptionListEditor } from "../option-list-editor";
+import { OptionSourceEditor } from "../option-source-editor";
 
 const DISPLAY_MODES = [
 	{ label: "Text only", value: "text_only" },
@@ -43,8 +45,21 @@ export function SelectPanel({ field }: { field: FormField }) {
 		);
 	}
 
+	function setFetchedOptions(
+		next: SelectOption[],
+		source: OptionSource | undefined
+	) {
+		updateField(field.id, {
+			...(isMulti
+				? { multi_select: { options: next } }
+				: { select: { options: next } }),
+			options_source: source,
+		});
+	}
+
 	return (
 		<FieldSet>
+			<OptionSourceEditor field={field} onOptionsChange={setFetchedOptions} />
 			<OptionListEditor
 				onChange={setOptions}
 				options={options}
@@ -111,6 +126,26 @@ export function SelectPanel({ field }: { field: FormField }) {
 						</FieldLabel>
 						<FieldDescription>
 							Unchecked: every option shows as its own radio button instead.
+						</FieldDescription>
+					</FieldContent>
+				</Field>
+			)}
+			{isMulti || field.without_dropdown || field.allow_creation ? null : (
+				<Field orientation="horizontal">
+					<Checkbox
+						checked={Boolean(field.dropdown_full_width)}
+						id={`${field.id}-dropdown-full-width`}
+						onCheckedChange={(checked) =>
+							updateField(field.id, { dropdown_full_width: checked === true })
+						}
+					/>
+					<FieldContent>
+						<FieldLabel htmlFor={`${field.id}-dropdown-full-width`}>
+							Full-width dropdown
+						</FieldLabel>
+						<FieldDescription>
+							Stretches the dropdown across the field instead of fitting its
+							longest option.
 						</FieldDescription>
 					</FieldContent>
 				</Field>
