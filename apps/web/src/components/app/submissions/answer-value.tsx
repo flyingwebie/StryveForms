@@ -6,11 +6,12 @@ import {
 	isFileField,
 } from "@StryveForms/forms/values";
 import { Badge } from "@StryveForms/ui/components/badge";
-import { FileIcon, StarIcon } from "lucide-react";
+import { FileIcon, PlayIcon, StarIcon } from "lucide-react";
+import { useState } from "react";
 
+import { type MediaItem, MediaLightbox, mediaKind } from "./media-lightbox";
 import { ratingStars } from "./submission-format";
 
-const IMAGE_EXTENSION = /\.(png|jpe?g|gif|webp|svg|avif)$/i;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const URL_RE = /^https?:\/\//i;
 const THUMB_PX = 80;
@@ -32,17 +33,71 @@ function fileNameAndUrl(file: unknown): { name: string; url: string } | null {
 	return { name, url };
 }
 
-/** File thumbnails with preview (images) and a download link for everything else. */
+/** A photo or video thumbnail that opens the lightbox. */
+function MediaThumb({ item, onOpen }: { item: MediaItem; onOpen: () => void }) {
+	const label = displayFileName(item.name);
+	return (
+		<button
+			aria-label={`Open ${label}`}
+			className="group relative flex cursor-zoom-in flex-col items-center gap-1"
+			onClick={onOpen}
+			type="button"
+		>
+			{item.kind === "image" ? (
+				<img
+					alt={label}
+					className="size-20 rounded-lg border border-border object-cover transition-opacity group-hover:opacity-90"
+					height={THUMB_PX}
+					src={item.url}
+					width={THUMB_PX}
+				/>
+			) : (
+				<span className="relative flex size-20 items-center justify-center overflow-hidden rounded-lg border border-border bg-black">
+					<video
+						className="size-full object-cover opacity-80"
+						muted
+						preload="metadata"
+						src={`${item.url}#t=0.1`}
+					/>
+					<PlayIcon className="absolute size-6 fill-white text-white drop-shadow" />
+				</span>
+			)}
+			<span className="max-w-20 truncate text-muted-foreground text-xs underline-offset-2 group-hover:underline">
+				{label}
+			</span>
+		</button>
+	);
+}
+
+/** Photos and videos open in the lightbox; other files are a download link. */
 function FileAnswer({ value }: { value: unknown }) {
+	const [openIndex, setOpenIndex] = useState<number | null>(null);
 	const files = Array.isArray(value) ? value : [value];
 	const resolved = files.map(fileNameAndUrl).filter((f) => f !== null);
 	if (resolved.length === 0) {
 		return <NoAnswer />;
 	}
+	const media: MediaItem[] = [];
+	for (const file of resolved) {
+		const kind = mediaKind(file.name);
+		if (kind) {
+			media.push({ kind, name: displayFileName(file.name), url: file.url });
+		}
+	}
 	return (
 		<div className="flex flex-wrap gap-2">
 			{resolved.map(({ name, url }) => {
-				const isImage = IMAGE_EXTENSION.test(name);
+				const mediaIndex = media.findIndex((entry) => entry.url === url);
+				const item = media[mediaIndex];
+				if (item) {
+					return (
+						<MediaThumb
+							item={item}
+							key={name}
+							onOpen={() => setOpenIndex(mediaIndex)}
+						/>
+					);
+				}
 				return (
 					<a
 						className="group relative flex flex-col items-center gap-1"
@@ -51,46 +106,62 @@ function FileAnswer({ value }: { value: unknown }) {
 						rel="noopener noreferrer"
 						target="_blank"
 					>
-						{isImage ? (
-							<img
-								alt={displayFileName(name)}
-								className="size-20 rounded-lg border border-border object-cover"
-								height={THUMB_PX}
-								src={url}
-								width={THUMB_PX}
-							/>
-						) : (
-							<span className="flex size-20 items-center justify-center rounded-lg border border-border bg-muted">
-								<FileIcon className="size-6 text-muted-foreground" />
-							</span>
-						)}
+						<span className="flex size-20 items-center justify-center rounded-lg border border-border bg-muted">
+							<FileIcon className="size-6 text-muted-foreground" />
+						</span>
 						<span className="max-w-20 truncate text-muted-foreground text-xs underline-offset-2 group-hover:underline">
 							{displayFileName(name)}
 						</span>
 					</a>
 				);
 			})}
+			<MediaLightbox
+				index={openIndex ?? 0}
+				items={media}
+				onIndexChange={setOpenIndex}
+				onOpenChange={(open) => {
+					if (!open) {
+						setOpenIndex(null);
+					}
+				}}
+				open={openIndex !== null}
+			/>
 		</div>
 	);
 }
 
 /** A drawn/uploaded signature, shown larger than a regular file thumbnail. */
 function SignatureAnswer({ value }: { value: unknown }) {
+	const [open, setOpen] = useState(false);
 	const [first] = Array.isArray(value) ? value : [value];
 	const resolved = fileNameAndUrl(first) ?? fileNameAndUrl(fileList(value)[0]);
 	if (!resolved) {
 		return <NoAnswer />;
 	}
 	return (
-		<a href={resolved.url} rel="noopener noreferrer" target="_blank">
-			<img
-				alt="Signature"
-				className="h-24 max-w-full rounded-lg border border-border bg-white object-contain p-2"
-				height={96}
-				src={resolved.url}
-				width={300}
+		<>
+			<button
+				aria-label="Open signature"
+				className="cursor-zoom-in"
+				onClick={() => setOpen(true)}
+				type="button"
+			>
+				<img
+					alt="Signature"
+					className="h-24 max-w-full rounded-lg border border-border bg-white object-contain p-2"
+					height={96}
+					src={resolved.url}
+					width={300}
+				/>
+			</button>
+			<MediaLightbox
+				index={0}
+				items={[{ kind: "image", name: "Signature", url: resolved.url }]}
+				onIndexChange={() => undefined}
+				onOpenChange={setOpen}
+				open={open}
 			/>
-		</a>
+		</>
 	);
 }
 
