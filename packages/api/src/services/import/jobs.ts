@@ -11,14 +11,15 @@ import {
 	storedFile,
 } from "@StryveForms/db/schema/forms";
 import { emails } from "@StryveForms/emails/messages";
+import { convertedFileName } from "@StryveForms/forms/file-names";
 import { and, eq, inArray, sql } from "drizzle-orm";
-
 import type { Services } from "../../context";
 import { assetKey, assetUrl, submissionFileKey } from "../../lib/files";
 import { newId } from "../../lib/ids";
 import type { ImportLogEntry, ImportNotice } from "../../lib/import-notices";
 import { ACTIVE_JOB_STATUSES } from "../../lib/job-lifecycle";
 import { emailBranding } from "../instance";
+import { getImageOptimization, optimizeImage } from "../media/optimize";
 
 const MAX_LOG_ENTRIES = 500;
 const PROGRESS_FLUSH_MS = 1000;
@@ -208,11 +209,17 @@ export async function copyAsset(
 	url: string,
 	download: (url: string) => Promise<Blob>
 ): Promise<string> {
-	const blob = await download(url);
 	const original = decodeURIComponent(
 		new URL(url).pathname.split("/").pop() ?? "asset"
 	);
-	const name = `${newId()}_${original.replace(UNSAFE_NAME, "_").slice(-60)}`;
+	const blob = await optimizeImage(
+		await download(url),
+		original,
+		await getImageOptimization(db)
+	);
+	const name = convertedFileName(
+		`${newId()}_${original.replace(UNSAFE_NAME, "_").slice(-60)}`
+	);
 	await services.storage.put(assetKey(name), blob, blob.type || undefined);
 	await db.insert(storedFile).values({
 		id: newId(),
@@ -247,7 +254,16 @@ export async function storeSubmissionFile(
 	if (already) {
 		return;
 	}
-	const blob = await download();
+	const downloaded = await download();
+	// Signatures stay exactly as drawn; photos are shrunk like new uploads.
+	const blob =
+		file.kind === "signature"
+			? downloaded
+			: await optimizeImage(
+					downloaded,
+					file.originalName,
+					await getImageOptimization(db)
+				);
 	await services.storage.put(key, blob, blob.type || undefined);
 	await db.insert(storedFile).values({
 		formId: file.formId,

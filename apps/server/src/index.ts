@@ -482,7 +482,8 @@ app.get("/api/files/:formId/:name", async (c) => {
 		return c.notFound();
 	}
 	const type = blob.type || "application/octet-stream";
-	const inline = SAFE_INLINE.test(type);
+	// ?download=1 saves the file instead of showing it (the lightbox's download button).
+	const inline = SAFE_INLINE.test(type) && c.req.query("download") !== "1";
 	return new Response(blob, {
 		headers: {
 			"Content-Disposition": `${inline ? "inline" : "attachment"}; filename="${name.replace(/"/g, "")}"`,

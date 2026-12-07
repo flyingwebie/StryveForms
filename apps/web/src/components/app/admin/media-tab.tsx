@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import { formatTrpcError } from "@/lib/format-trpc-error";
 import { useTRPC } from "@/utils/trpc";
 
+import ImageOptimizationSection from "./image-optimization-section";
 import { SettingsRow, SettingsSection } from "./settings-row";
 
 const STEPS = [
@@ -80,7 +81,9 @@ export default function AdminMediaTab() {
 
 	return (
 		<div className="space-y-8 pb-20">
-			<div>
+			<ImageOptimizationSection />
+
+			<SettingsSection title="Unsplash">
 				<SettingsRow
 					description="Adds an Unsplash search tab to the image picker."
 					label="Enable Unsplash"
@@ -164,7 +167,7 @@ export default function AdminMediaTab() {
 						</Button>
 					</div>
 				</SettingsRow>
-			</div>
+			</SettingsSection>
 
 			<SettingsSection title="How to get an access key">
 				<ol className="space-y-2.5 text-sm">

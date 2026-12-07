@@ -4,6 +4,7 @@
  * answers are read and a line for the import overview.
  */
 
+import { convertedFileName } from "@StryveForms/forms/file-names";
 import { mentionHtml } from "@StryveForms/forms/mentions";
 import {
 	defaultFormSettings,
@@ -278,7 +279,7 @@ export function storedFileName(name: string, seed: string): string {
 	const hex = createHash("sha256").update(`jotform:${seed}`).digest("hex");
 	const id = `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
 	const unique = `${stem || "file"}_${id}`;
-	return ext ? `${unique}.${ext}` : unique;
+	return convertedFileName(ext ? `${unique}.${ext}` : unique);
 }
 
 function fileNameFromUrl(url: string): string {

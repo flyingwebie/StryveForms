@@ -10,7 +10,7 @@ import {
 const form = {
 	borderRadius: "small" as const,
 	color: "#3b82f6",
-	darkMode: "auto" as const,
+	darkMode: "auto" as "auto" | "dark" | "light",
 	fontFamily: null,
 	showBrandLogo: true,
 	size: "md" as const,

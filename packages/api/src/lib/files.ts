@@ -1,3 +1,5 @@
+import { convertedFileName } from "@StryveForms/forms/file-names";
+
 import type { AppConfig } from "../context";
 import { signPath } from "./signing";
 
@@ -34,7 +36,7 @@ export function canonicalFileName(
 		.replace(UNSAFE_NAME_CHARS, "_")
 		.slice(0, MAX_BASE_LENGTH);
 	const name = base ? `${base}_${uuid}` : uuid;
-	return ext ? `${name}.${ext}` : name;
+	return convertedFileName(ext ? `${name}.${ext}` : name);
 }
 
 /** Temporary, signed link to a respondent's uploaded file. */

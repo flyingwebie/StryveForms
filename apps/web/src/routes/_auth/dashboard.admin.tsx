@@ -87,9 +87,9 @@ const GROUPS: SettingsNavGroup[] = [
 			},
 			{
 				description:
-					"The Unsplash Access Key used by the image picker's Unsplash tab, with an enable toggle and a how-to.",
+					"How uploaded photos are shrunk before they're stored, and the Unsplash Access Key for the image picker.",
 				icon: ImageIcon,
-				label: "Images & Unsplash",
+				label: "Images & uploads",
 				value: "media",
 			},
 			{

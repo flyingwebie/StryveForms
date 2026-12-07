@@ -11,6 +11,10 @@ import {
 import { getInstanceSettings } from "../services/instance";
 import { listWorkspaceLibrary } from "../services/media/library";
 import {
+	getMediaSettings,
+	IMAGE_DIMENSIONS,
+	IMAGE_QUALITY_RANGE,
+	mediaSettingsSchema,
 	resolveMediaSettings,
 	updateMediaSettings,
 } from "../services/media/settings";
@@ -113,6 +117,40 @@ export const mediaRouter = router({
 				lastFour,
 			};
 		}),
+
+		/** How uploaded photos are shrunk before they're stored (on by default). */
+		imageOptimization: adminProcedure.query(async ({ ctx }) => {
+			const media = await getMediaSettings(ctx.db);
+			return {
+				dimensions: IMAGE_DIMENSIONS,
+				imageQuality: media.imageQuality,
+				maxImageDimension: media.maxImageDimension,
+				optimizeImages: media.optimizeImages,
+				qualityRange: IMAGE_QUALITY_RANGE,
+				stripImageMetadata: media.stripImageMetadata,
+			};
+		}),
+
+		saveImageOptimization: adminProcedure
+			.input(
+				mediaSettingsSchema
+					.pick({
+						imageQuality: true,
+						maxImageDimension: true,
+						optimizeImages: true,
+						stripImageMetadata: true,
+					})
+					.partial()
+			)
+			.mutation(async ({ ctx, input }) => {
+				const next = await updateMediaSettings(ctx.db, input);
+				return {
+					imageQuality: next.imageQuality,
+					maxImageDimension: next.maxImageDimension,
+					optimizeImages: next.optimizeImages,
+					stripImageMetadata: next.stripImageMetadata,
+				};
+			}),
 
 		/** Removes the saved key and turns the tab off. */
 		remove: adminProcedure.mutation(async ({ ctx }) => {

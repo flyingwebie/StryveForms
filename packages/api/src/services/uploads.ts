@@ -4,9 +4,9 @@ import {
 	formAvailability,
 	showsFormFields,
 } from "@StryveForms/forms/availability";
+import { convertedFileName } from "@StryveForms/forms/file-names";
 import type { FormField } from "@StryveForms/forms/types";
 import { and, eq, isNull, or } from "drizzle-orm";
-
 import type { Services } from "../context";
 import { getMembership } from "../lib/access";
 import {
@@ -17,6 +17,7 @@ import {
 } from "../lib/files";
 import { checkFormPassword } from "../lib/form-password";
 import { newId } from "../lib/ids";
+import { getImageOptimization, optimizeImage } from "./media/optimize";
 import { completedCount } from "./submissions";
 
 const MB = 1024 * 1024;
@@ -29,6 +30,9 @@ const IMAGE_TYPES = new Set([
 	"image/webp",
 	"image/svg+xml",
 	"image/avif",
+	// iPhone photos; stored as JPEG.
+	"image/heic",
+	"image/heif",
 ]);
 const MEDIA_TYPES = new Set([
 	"video/mp4",
@@ -164,7 +168,9 @@ export async function uploadSubmissionFile(
 	if (input.file.size > limitMb * MB) {
 		throw new UploadError(`Files must be ${limitMb} MB or smaller`, 413);
 	}
-	const ext = extensionOf(input.file.name);
+	// iPhone photos are stored as JPEG, so they pass a "jpg" allow-list too.
+	const storedName = convertedFileName(input.file.name);
+	const ext = extensionOf(storedName);
 	const allowed = (field.allowed_file_types ?? "")
 		.split(",")
 		.map((t) => t.trim().toLowerCase().replace(LEADING_DOT, ""))
@@ -176,19 +182,25 @@ export async function uploadSubmissionFile(
 	}
 	const name = canonicalFileName(input.file.name);
 	const key = tempUploadKey(name);
-	await services.storage.put(key, input.file, input.file.type || undefined);
+	const stored = await optimizeImage(
+		input.file,
+		input.file.name,
+		await getImageOptimization(db)
+	);
+	const mimeType = stored.type || input.file.type || null;
+	await services.storage.put(key, stored, mimeType ?? undefined);
 	await db.insert(storedFile).values({
 		formId: row.form.id,
 		id: newId(),
 		key,
 		kind: "upload",
-		mimeType: input.file.type || null,
-		originalName: input.file.name,
-		size: input.file.size,
+		mimeType,
+		originalName: storedName,
+		size: stored.size,
 		temporary: true,
 		workspaceId: row.form.workspaceId,
 	});
-	return { name, originalName: input.file.name, size: input.file.size };
+	return { name, originalName: storedName, size: stored.size };
 }
 
 /** Stores an image or media file used in a form (logo, cover, image block). */
@@ -206,14 +218,20 @@ export async function uploadAsset(
 		throw new UploadError(`Files must be ${maxBytes / MB} MB or smaller`, 413);
 	}
 	const name = canonicalFileName(input.file.name);
-	await services.storage.put(assetKey(name), input.file, type);
+	const stored = await optimizeImage(
+		input.file,
+		input.file.name,
+		await getImageOptimization(db)
+	);
+	const storedType = stored.type || type;
+	await services.storage.put(assetKey(name), stored, storedType);
 	await db.insert(storedFile).values({
 		id: newId(),
 		key: assetKey(name),
 		kind: "asset",
-		mimeType: type,
-		originalName: input.file.name,
-		size: input.file.size,
+		mimeType: storedType,
+		originalName: convertedFileName(input.file.name),
+		size: stored.size,
 		workspaceId: input.workspaceId,
 	});
 	return { url: assetUrl(services.config, name) };
