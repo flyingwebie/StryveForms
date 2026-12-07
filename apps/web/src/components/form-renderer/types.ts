@@ -1,4 +1,5 @@
 import type { PublicFormDto } from "@StryveForms/api/lib/serialize";
+import type { EmbedStyle } from "@StryveForms/forms/embed-style";
 import type { FormField } from "@StryveForms/forms/types";
 
 /** `live`: real submissions go to the API. `preview`: nothing leaves the browser. */
@@ -20,6 +21,8 @@ export interface FormRendererProps {
 	/** Rendering inside an iframe/popup embed (`?embed=1`): drops the full-viewport
 	 * min-height so the host page's auto-resize can shrink the iframe down to fit. */
 	embed?: boolean;
+	/** Per-embed overrides from the embed URL (`?sf_theme=dark&sf_hide_title=1`). Only used with `embed`. */
+	embedStyle?: EmbedStyle;
 	/** Form title / fields / theme / settings — the public DTO served by `public.form`. */
 	form: PublicFormDto;
 	/** Extra values applied once on mount, before any answer (URL prefill, edit-submission data). */

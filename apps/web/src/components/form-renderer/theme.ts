@@ -95,6 +95,8 @@ export const surfaceTheme = tv({
 /** Text input / textarea / native select look, matching OpnForm's `text-input.theme.js`. */
 export const inputTheme = tv({
 	base: [
+		// Stable hook for custom / embed CSS (see STYLE_HOOKS in @StryveForms/forms/embed-style).
+		"sf-input",
 		// `h-auto` overrides shadcn's own `h-8` on Input/NativeSelect, so the
 		// size variants' padding below actually grows the control instead of
 		// being clipped inside a fixed 32px box.
@@ -138,7 +140,7 @@ export const inputTheme = tv({
 });
 
 export const labelTheme = tv({
-	base: "inline align-baseline text-neutral-700 dark:text-neutral-300",
+	base: "sf-label inline align-baseline text-neutral-700 dark:text-neutral-300",
 	variants: {
 		theme: {
 			default: "font-semibold",
@@ -160,7 +162,7 @@ export const labelTheme = tv({
 });
 
 export const choiceOptionTheme = tv({
-	base: "flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-colors",
+	base: "sf-option flex w-full cursor-pointer items-center justify-between gap-3 rounded-lg border px-4 py-3 text-left text-sm transition-colors",
 	variants: {
 		selected: {
 			true: "border-[var(--color-form)] bg-[color-mix(in_srgb,var(--bg-form-color)_10%,transparent)]",
@@ -187,7 +189,7 @@ export const kbdHintTheme =
 	"shrink-0 rounded-md border border-neutral-300 px-1.5 py-0.5 font-mono text-[11px] text-neutral-400 dark:border-neutral-600 dark:text-neutral-500";
 
 export const submitButtonTheme = tv({
-	base: "inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--color-form)] px-5 py-3 font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50",
+	base: "sf-button sf-button-primary inline-flex items-center justify-center gap-2 rounded-lg bg-[var(--color-form)] px-5 py-3 font-semibold text-[var(--primary-foreground)] transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50",
 });
 
 /** Height/radius for composite controls that can't take `inputTheme` directly (PhoneInput's own wrapper). */
@@ -206,7 +208,7 @@ export function compositeInputClass(
 
 /** Previous/secondary button: accent-coloured outline instead of a filled fill. */
 export const outlineButtonTheme = tv({
-	base: "inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-form)] px-5 py-3 font-semibold text-[var(--color-form)] transition-colors hover:bg-[color-mix(in_srgb,var(--bg-form-color)_10%,transparent)] disabled:cursor-not-allowed disabled:opacity-50",
+	base: "sf-button sf-button-secondary inline-flex items-center justify-center gap-2 rounded-lg border border-[var(--color-form)] px-5 py-3 font-semibold text-[var(--color-form)] transition-colors hover:bg-[color-mix(in_srgb,var(--bg-form-color)_10%,transparent)] disabled:cursor-not-allowed disabled:opacity-50",
 });
 
 /**

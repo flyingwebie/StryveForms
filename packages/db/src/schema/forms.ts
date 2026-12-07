@@ -260,6 +260,8 @@ export const form = pgTable(
 		/* Custom code */
 		customCode: text("custom_code"),
 		customCss: text("custom_css"),
+		/** Extra CSS applied only when the form is embedded (iframe or popup). */
+		embedCss: text("embed_css"),
 
 		/* Submission behaviour */
 		submitButtonText: text("submit_button_text"),

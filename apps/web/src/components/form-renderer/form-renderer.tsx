@@ -1,4 +1,5 @@
 import type { PublicFormDto } from "@StryveForms/api/lib/serialize";
+import { applyEmbedStyle } from "@StryveForms/forms/embed-style";
 import { showsClassicLayoutImages } from "@StryveForms/forms/presentation";
 import { useMutation } from "@tanstack/react-query";
 import { Loader2 } from "lucide-react";
@@ -349,6 +350,7 @@ function FormBody({
 	focusedFrameless,
 	form,
 	frameStyle,
+	hideTitle,
 	interactiveContent,
 	isFocused,
 	resolvedLogo,
@@ -359,6 +361,7 @@ function FormBody({
 	focusedFrameless: boolean;
 	form: PublicFormDto;
 	frameStyle: React.CSSProperties;
+	hideTitle: boolean;
 	interactiveContent: React.ReactNode;
 	isFocused: boolean;
 	resolvedLogo: string | null;
@@ -389,7 +392,7 @@ function FormBody({
 			<div
 				// `@container`: field widths below respond to this box's own size
 				// (e.g. a narrow embed, or a real phone), not the browser viewport.
-				className={cardClass}
+				className={`sf-card ${cardClass}`}
 				dir={dir}
 				style={frameStyle}
 			>
@@ -399,8 +402,8 @@ function FormBody({
 					show={form.showBrandLogo}
 					src={resolvedLogo}
 				/>
-				{isFocused ? null : (
-					<h1 className="mb-6 font-semibold text-xl">{form.title}</h1>
+				{isFocused || hideTitle ? null : (
+					<h1 className="sf-title mb-6 font-semibold text-xl">{form.title}</h1>
 				)}
 				{interactiveContent}
 				<OptionalBrandingBadge dict={dict} form={form} />
@@ -520,11 +523,46 @@ type SubmissionState =
 	| { phase: "submitting" }
 	| { phase: "submitted"; result: SubmitOutcome };
 
-export function FormRenderer({
+export function FormRenderer(props: FormRendererProps) {
+	const { embed, embedStyle, form: savedForm } = props;
+	// An embed can restyle this copy of the form (theme, accent, font…)
+	// without touching the saved design.
+	const form = useMemo(
+		() =>
+			embed && embedStyle ? applyEmbedStyle(savedForm, embedStyle) : savedForm,
+		[embed, embedStyle, savedForm]
+	);
+	const css = [savedForm.customCss, embed ? savedForm.embedCss : null]
+		.filter(Boolean)
+		.join("\n");
+	return (
+		<>
+			{css ? <FormCustomCss css={css} /> : null}
+			<FormRendererInner
+				{...props}
+				form={form}
+				hideTitle={Boolean(embed && embedStyle?.hideTitle)}
+				transparent={Boolean(embed && embedStyle?.transparent)}
+			/>
+		</>
+	);
+}
+
+/**
+ * The form's own CSS. Classes to target are listed in `STYLE_HOOKS` (forms/embed-style)
+ * (`.sf-form`, `.sf-field`, `.sf-input`…). It's the owner's code, like the
+ * head HTML; `</style` is escaped so it can't close the tag early.
+ */
+function FormCustomCss({ css }: { css: string }) {
+	return <style>{css.replaceAll("</style", "<\\/style")}</style>;
+}
+
+function FormRendererInner({
 	autoSubmit,
 	className,
 	embed,
 	form,
+	hideTitle,
 	initialValues,
 	mode,
 	onPartialSaved,
@@ -532,7 +570,8 @@ export function FormRenderer({
 	password,
 	submissionId: editingSubmissionId,
 	tracking,
-}: FormRendererProps) {
+	transparent,
+}: FormRendererProps & { hideTitle: boolean; transparent: boolean }) {
 	const trpc = useTRPC();
 	const dict = useMemo(() => getDictionary(form.language), [form.language]);
 	const startedAtRef = useRef(Date.now());
@@ -801,8 +840,9 @@ export function FormRenderer({
 	// in a framed card at all; `BackgroundImageLayer`/`HeaderImage` above
 	// decide whether the background/header image for the other presets show.
 	const framed =
-		!showsClassicLayoutImages(form.presentationStyle) ||
-		form.classicLayout !== "header-image";
+		!transparent &&
+		(!showsClassicLayoutImages(form.presentationStyle) ||
+			form.classicLayout !== "header-image");
 	const frameStyle = frameStyleFor(form, framed, scheme);
 
 	const cardClass = isWallpaper
@@ -818,7 +858,7 @@ export function FormRenderer({
 		// background image the form itself shows, for visual continuity.
 		return (
 			<div
-				className={`${schemeClass} @container/page relative isolate flex ${pagePadding} items-center justify-center`.concat(
+				className={`sf-form ${schemeClass} @container/page relative isolate flex ${pagePadding} items-center justify-center`.concat(
 					className ? ` ${className}` : ""
 				)}
 				style={{ ...style, backgroundColor: pageBackgroundColor }}
@@ -879,7 +919,7 @@ export function FormRenderer({
 
 	return (
 		<div
-			className={`${schemeClass} @container/page relative isolate flex flex-col ${className ?? ""}`}
+			className={`sf-form ${schemeClass} @container/page relative isolate flex flex-col ${className ?? ""}`}
 			style={{ ...style, backgroundColor: pageBackgroundColor }}
 		>
 			{focusedProgress === null ? null : (
@@ -905,6 +945,7 @@ export function FormRenderer({
 						focusedFrameless={focusedFrameless}
 						form={form}
 						frameStyle={frameStyle}
+						hideTitle={hideTitle}
 						interactiveContent={interactiveContent}
 						isFocused={isFocused}
 						resolvedLogo={resolvedLogo}

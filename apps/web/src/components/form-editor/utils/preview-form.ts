@@ -153,6 +153,7 @@ export function toPreviewForm(
 			"none",
 		customCode: settings.customCode,
 		customCss: settings.customCss,
+		embedCss: settings.embedCss,
 		pdfDownloadButtonText: settings.pdfDownloadButtonText,
 		pdfDownloadEnabled: settings.pdfDownloadEnabled,
 		submitButtonText: settings.submitButtonText,
