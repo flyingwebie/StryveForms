@@ -11,7 +11,7 @@ const STEPS = [
 /** Horizontal numbered progress indicator for the setup wizard's four steps. */
 export default function SetupStepper({ current }: { current: number }) {
 	return (
-		<ol className="flex w-full max-w-xl items-center">
+		<ol className="flex w-full max-w-2xl items-center">
 			{STEPS.map(({ label, step }, index) => {
 				const done = step < current;
 				const active = step === current;

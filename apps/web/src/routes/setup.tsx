@@ -92,7 +92,7 @@ function RouteComponent() {
 				) : null}
 
 				{step === "restore" ? (
-					<Card className="w-full max-w-md">
+					<Card className="w-full max-w-2xl">
 						<CardHeader>
 							<CardTitle>{copy?.title}</CardTitle>
 							<CardDescription>{copy?.description}</CardDescription>
@@ -104,7 +104,7 @@ function RouteComponent() {
 				) : null}
 
 				{step === 1 ? (
-					<Card className="w-full max-w-md">
+					<Card className="w-full max-w-2xl">
 						<CardHeader>
 							<CardTitle>{copy?.title}</CardTitle>
 							<CardDescription>{copy?.description}</CardDescription>
@@ -134,7 +134,7 @@ function RouteComponent() {
 				) : null}
 
 				{step === 3 ? (
-					<Card className="w-full max-w-md">
+					<Card className="w-full max-w-2xl">
 						<CardHeader>
 							<CardTitle>{copy?.title}</CardTitle>
 							<CardDescription>{copy?.description}</CardDescription>
