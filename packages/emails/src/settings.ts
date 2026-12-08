@@ -46,6 +46,14 @@ export type EmailHeaderStyle = (typeof EMAIL_HEADER_STYLES)[number];
 export const EMAIL_LOGO_ALIGNS = ["left", "center"] as const;
 export type EmailLogoAlign = (typeof EMAIL_LOGO_ALIGNS)[number];
 
+/**
+ * Which uploaded logo the header shows. "auto" shows the main logo, and the
+ * dark-mode logo to readers whose mail app is in dark mode; the other two
+ * always show the same one.
+ */
+export const EMAIL_LOGO_MODES = ["auto", "main", "dark"] as const;
+export type EmailLogoMode = (typeof EMAIL_LOGO_MODES)[number];
+
 export const EMAIL_BUTTON_STYLES = ["filled", "outline"] as const;
 export type EmailButtonStyle = (typeof EMAIL_BUTTON_STYLES)[number];
 
@@ -65,6 +73,8 @@ export const EMAIL_SOCIAL_ALIGNS = ["left", "center", "right"] as const;
 export type EmailSocialAlign = (typeof EMAIL_SOCIAL_ALIGNS)[number];
 
 export interface EmailSocialLink {
+	/** An uploaded PNG/JPG shown instead of the network's badge (used by "Other" links). */
+	iconUrl?: string;
 	label: string;
 	network: SocialNetworkId;
 	url: string;
@@ -99,6 +109,8 @@ export interface EmailSettings {
 	logoAlign: EmailLogoAlign;
 	/** Logo shown instead of `logoUrl` when the client is in dark mode. */
 	logoDarkUrl: string | null;
+	/** Which of the two logos the header shows — see `EMAIL_LOGO_MODES`. */
+	logoMode: EmailLogoMode;
 	logoUrl: string | null;
 	logoWidth: number;
 	mutedColor: string;
@@ -136,6 +148,7 @@ export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
 	headingColor: "#18181b",
 	logoAlign: "left",
 	logoDarkUrl: null,
+	logoMode: "auto",
 	logoUrl: null,
 	logoWidth: 140,
 	mutedColor: "#71717a",
@@ -193,13 +206,17 @@ export function normalizeSocialUrl(raw: string): string {
 }
 
 /** The fully-resolved shape saved to the database: every link has a network and a label. */
+const iconUrlSchema = z.string().max(2000).optional();
+
 export const emailSocialLinkSchema = z.object({
+	iconUrl: iconUrlSchema,
 	label: z.string().min(1).max(60),
 	network: z.enum(SOCIAL_NETWORK_IDS),
 	url: z.string().max(500).refine(isParseableUrl, "Must be a valid URL"),
 });
 
 const draftSocialLinkSchema = z.object({
+	iconUrl: iconUrlSchema,
 	label: z.string().max(60).optional(),
 	network: z.enum(SOCIAL_NETWORK_IDS).optional(),
 	url: z.string().max(500),
@@ -222,6 +239,7 @@ export const emailSocialLinksInputSchema = z
 			.map((link) => {
 				const network = link.network ?? detectSocialNetwork(link.url);
 				return {
+					...(link.iconUrl ? { iconUrl: link.iconUrl } : {}),
 					label: link.label?.trim() || SOCIAL_NETWORKS[network].label,
 					network,
 					url: link.url,
@@ -256,6 +274,7 @@ export const emailSettingsSchema = z
 		headingColor: hexColor(),
 		logoAlign: z.enum(EMAIL_LOGO_ALIGNS),
 		logoDarkUrl: z.string().max(2000).nullable(),
+		logoMode: z.enum(EMAIL_LOGO_MODES),
 		logoUrl: z.string().max(2000).nullable(),
 		logoWidth: z.number().int().min(24).max(400),
 		mutedColor: hexColor(),

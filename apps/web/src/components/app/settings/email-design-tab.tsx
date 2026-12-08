@@ -1,8 +1,8 @@
 import type { EmailSettings } from "@StryveForms/emails/settings";
-import type { TemplateContentOverrides } from "@StryveForms/emails/template-content";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { Switch } from "@StryveForms/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
@@ -12,7 +12,6 @@ import {
 	EmailPreviewPanel,
 	useEmailPreviewState,
 } from "@/components/app/emails/email-preview-panel";
-import { TemplateContentEditor } from "@/components/app/emails/template-content-editor";
 import { authClient } from "@/lib/auth-client";
 import { formatTrpcError } from "@/lib/format-trpc-error";
 import type { WorkspaceSummary } from "@/lib/workspace";
@@ -51,9 +50,6 @@ export default function EmailDesignSettingsTab({
 	const designQuery = useQuery(
 		trpc.workspace.emailDesign.get.queryOptions({ workspaceId })
 	);
-	const contentQuery = useQuery(
-		trpc.workspace.emailDesign.getContent.queryOptions({ workspaceId })
-	);
 	const templatesQuery = useQuery(
 		trpc.workspace.emailDesign.templates.queryOptions()
 	);
@@ -61,10 +57,6 @@ export default function EmailDesignSettingsTab({
 	const [custom, setCustom] = useState<boolean | null>(null);
 	const [draft, setDraft] = useState<EmailSettings | null>(null);
 	const [debounced, setDebounced] = useState<EmailSettings | null>(null);
-	const [contentDraft, setContentDraft] =
-		useState<TemplateContentOverrides | null>(null);
-	const [contentDebounced, setContentDebounced] =
-		useState<TemplateContentOverrides | null>(null);
 	const previewState = useEmailPreviewState();
 	const { colorScheme, template, testTo } = previewState;
 
@@ -77,13 +69,6 @@ export default function EmailDesignSettingsTab({
 	}, [designQuery.data, draft]);
 
 	useEffect(() => {
-		if (contentQuery.data && contentDraft === null) {
-			setContentDraft(contentQuery.data);
-			setContentDebounced(contentQuery.data);
-		}
-	}, [contentQuery.data, contentDraft]);
-
-	useEffect(() => {
 		if (!draft) {
 			return;
 		}
@@ -91,18 +76,9 @@ export default function EmailDesignSettingsTab({
 		return () => clearTimeout(id);
 	}, [draft]);
 
-	useEffect(() => {
-		if (!contentDraft) {
-			return;
-		}
-		const id = setTimeout(() => setContentDebounced(contentDraft), DEBOUNCE_MS);
-		return () => clearTimeout(id);
-	}, [contentDraft]);
-
 	const previewQuery = useQuery({
 		...trpc.workspace.emailDesign.preview.queryOptions({
 			colorScheme,
-			content: contentDebounced?.[template],
 			followInstance: !custom,
 			settings: custom ? (debounced ?? undefined) : undefined,
 			template,
@@ -131,22 +107,6 @@ export default function EmailDesignSettingsTab({
 		})
 	);
 
-	const saveContent = useMutation(
-		trpc.workspace.emailDesign.updateContent.mutationOptions({
-			onError: (error) => toast.error(formatTrpcError(error)),
-			onSuccess: async (result) => {
-				await queryClient.invalidateQueries({
-					queryKey: trpc.workspace.emailDesign.getContent.queryKey({
-						workspaceId,
-					}),
-				});
-				setContentDraft(result);
-				setContentDebounced(result);
-				toast.success("Email content saved");
-			},
-		})
-	);
-
 	const sendTest = useMutation(
 		trpc.workspace.emailDesign.sendTest.mutationOptions({
 			onError: (error) => toast.error(formatTrpcError(error)),
@@ -161,7 +121,7 @@ export default function EmailDesignSettingsTab({
 			</p>
 		);
 	}
-	if (!(draft && designQuery.data && contentDraft) || custom === null) {
+	if (!(draft && designQuery.data) || custom === null) {
 		return <Skeleton className="h-96 w-full rounded-xl" />;
 	}
 
@@ -169,28 +129,15 @@ export default function EmailDesignSettingsTab({
 	const dirty =
 		custom !== saved.custom ||
 		(custom && JSON.stringify(draft) !== JSON.stringify(saved.settings));
-	const contentDirty =
-		contentQuery.data !== undefined &&
-		JSON.stringify(contentDraft) !== JSON.stringify(contentQuery.data);
 
 	const discard = () => {
 		setCustom(saved.custom);
 		setDraft(saved.settings);
 		setDebounced(saved.settings);
-		if (contentQuery.data) {
-			setContentDraft(contentQuery.data);
-			setContentDebounced(contentQuery.data);
-		}
 	};
 
-	const saveAll = () => {
-		if (dirty) {
-			save.mutate({ settings: custom ? draft : null, workspaceId });
-		}
-		if (contentDirty) {
-			saveContent.mutate({ content: contentDraft, workspaceId });
-		}
-	};
+	const saveAll = () =>
+		save.mutate({ settings: custom ? draft : null, workspaceId });
 
 	const to = testTo.trim() || session?.user?.email || "you@yourcompany.com";
 	const { sending } = designQuery.data;
@@ -225,17 +172,23 @@ export default function EmailDesignSettingsTab({
 					<EmailSettingsForm onChange={setDraft} value={draft} />
 				) : null}
 
-				<TemplateContentEditor
-					onChange={setContentDraft}
-					templateId={template}
-					value={contentDraft}
-				/>
+				<p className="text-muted-foreground text-xs">
+					To change the wording of each email, go to{" "}
+					<Link
+						className="underline underline-offset-2"
+						search={{ tab: "email-templates" }}
+						to="/dashboard/settings"
+					>
+						Email templates
+					</Link>
+					.
+				</p>
 
 				<SettingsFooter
-					dirty={dirty || contentDirty}
+					dirty={dirty}
 					onDiscard={discard}
 					onSave={saveAll}
-					saving={save.isPending || saveContent.isPending}
+					saving={save.isPending}
 				/>
 			</div>
 
@@ -245,7 +198,6 @@ export default function EmailDesignSettingsTab({
 				note={sendingNote}
 				onSendTest={() =>
 					sendTest.mutate({
-						content: contentDraft[template],
 						settings: custom ? draft : undefined,
 						template,
 						to: testTo.trim() || undefined,

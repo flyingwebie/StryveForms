@@ -2,6 +2,7 @@
 import { Button, Heading, Section, Text } from "@react-email/components";
 import type { ReactNode } from "react";
 
+import { isRichText, RichTextBlocks } from "./rich-text";
 import { useEmailTheme } from "./theme";
 
 /** Splits a plain-text body override into paragraphs on a blank line. */
@@ -108,14 +109,24 @@ export function Panel({ children }: { children: ReactNode }) {
 }
 
 /**
- * Renders a resolved `body` content override as safe inline paragraphs: a
- * blank line starts a new paragraph, a single line break becomes `<br />`.
- * The text is never interpreted as HTML — it only ever reaches this
- * component already resolved by `resolveTemplateContent` (template-content.ts),
- * so an admin's plain-text copy can't inject markup into the email.
+ * Renders a resolved `body` (built-in copy or a content override). Bodies
+ * written in the rich text editor are HTML and keep their bold, italic,
+ * links and lists (only those tags survive, see `RichTextBlocks`). Older
+ * plain-text bodies split into paragraphs on a blank line, and a single line
+ * break stays a line break; that text is never interpreted as HTML.
  */
 export function PlainTextBody({ text }: { text: string }) {
 	const theme = useEmailTheme();
+	const style = {
+		color: theme.textColor,
+		fontFamily: theme.fontStack,
+		fontSize: "15px",
+		lineHeight: "24px",
+		margin: "0 0 16px",
+	};
+	if (isRichText(text)) {
+		return <RichTextBlocks className="sf-text" html={text} style={style} />;
+	}
 	const paragraphs = text
 		.split(PARAGRAPH_BREAK)
 		.map((p) => p.trim())
@@ -126,16 +137,7 @@ export function PlainTextBody({ text }: { text: string }) {
 				<Text
 					className="sf-text"
 					key={paragraph}
-					style={{
-						color: theme.textColor,
-						fontFamily: theme.fontStack,
-						fontSize: "15px",
-						lineHeight: "24px",
-						margin: "0 0 16px",
-						// A manual `\n` inside one paragraph becomes a line break; the
-						// text itself is never interpreted as HTML.
-						whiteSpace: "pre-wrap",
-					}}
+					style={{ ...style, whiteSpace: "pre-wrap" }}
 				>
 					{paragraph}
 				</Text>

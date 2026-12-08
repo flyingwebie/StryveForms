@@ -239,7 +239,11 @@ export function asDarkPreviewBranding(branding: EmailBranding): EmailBranding {
 		backgroundColor: theme.dark.backgroundColor,
 		contentBackgroundColor: theme.dark.contentBackgroundColor,
 		headingColor: theme.dark.headingColor,
-		logoUrl: branding.logoDarkUrl ?? branding.logoUrl,
+		logoDarkUrl: null,
+		// `theme` already applied `logoMode`, so this is the logo a dark-mode
+		// reader really sees.
+		logoMode: "auto",
+		logoUrl: theme.logoDarkUrl ?? theme.logoUrl,
 		mutedColor: theme.dark.mutedColor,
 		textColor: theme.dark.textColor,
 	};

@@ -38,10 +38,29 @@ export interface ResolvedEmailTheme extends EmailSettings {
 /** Panels need a visible tint even when the page background is transparent. */
 const FALLBACK_PANEL = "#f4f4f5";
 
+/**
+ * Applies `logoMode`: "main" drops the dark-mode logo, "dark" shows the
+ * dark-mode logo everywhere. Either way only one logo is left, so the
+ * dark-mode swap never happens.
+ */
+function chooseLogos(settings: EmailSettings): EmailSettings {
+	if (settings.logoMode === "main") {
+		return { ...settings, logoDarkUrl: null };
+	}
+	if (settings.logoMode === "dark") {
+		return {
+			...settings,
+			logoDarkUrl: null,
+			logoUrl: settings.logoDarkUrl ?? settings.logoUrl,
+		};
+	}
+	return settings;
+}
+
 export function resolveTheme(
 	settings?: Partial<EmailSettings> | null
 ): ResolvedEmailTheme {
-	const resolved = resolveEmailSettings(settings);
+	const resolved = chooseLogos(resolveEmailSettings(settings));
 	const panelColor = isTransparent(resolved.backgroundColor)
 		? FALLBACK_PANEL
 		: resolved.backgroundColor;

@@ -6,6 +6,7 @@ import {
 	InfoIcon,
 	MailIcon,
 	MailOpenIcon,
+	MailPlusIcon,
 	PaletteIcon,
 	ShieldIcon,
 	SlidersHorizontalIcon,
@@ -27,6 +28,7 @@ export const SETTINGS_TABS = [
 	"roles",
 	"email",
 	"email-design",
+	"email-templates",
 	"import",
 	"backup",
 	"ai",
@@ -100,6 +102,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
 		icon: MailOpenIcon,
 		label: "Email design",
 		value: "email-design",
+	},
+	{
+		description:
+			"Change the wording of each email this workspace sends, with a live preview.",
+		group: "Workspace",
+		icon: MailPlusIcon,
+		label: "Email templates",
+		value: "email-templates",
 	},
 	{
 		description:

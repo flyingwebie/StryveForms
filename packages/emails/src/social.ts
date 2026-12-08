@@ -20,6 +20,7 @@ export const SOCIAL_NETWORK_IDS = [
 	"pinterest",
 	"mastodon",
 	"email",
+	"custom",
 ] as const;
 
 export type SocialNetworkId = (typeof SOCIAL_NETWORK_IDS)[number];
@@ -36,6 +37,13 @@ export interface SocialNetworkInfo {
 }
 
 export const SOCIAL_NETWORKS: Record<SocialNetworkId, SocialNetworkInfo> = {
+	custom: {
+		brandColor: "#52525B",
+		hosts: [],
+		id: "custom",
+		label: "Other",
+		monogram: "•",
+	},
 	discord: {
 		brandColor: "#5865F2",
 		hosts: ["discord.gg", "discord.com"],

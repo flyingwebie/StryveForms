@@ -10,6 +10,7 @@ import BrandSettingsTab from "@/components/app/settings/brand-tab";
 import DeveloperSettingsTab from "@/components/app/settings/developer-tab";
 import EmailDesignSettingsTab from "@/components/app/settings/email-design-tab";
 import EmailSettingsTab from "@/components/app/settings/email-tab";
+import EmailTemplatesSettingsTab from "@/components/app/settings/email-templates-tab";
 import MembersSettingsTab from "@/components/app/settings/members-tab";
 import MicrosoftSettingsTab from "@/components/app/settings/microsoft-tab";
 import RolesSettingsTab from "@/components/app/settings/roles-tab";
@@ -101,6 +102,9 @@ function SettingsTabContent({
 	if (tab === "email-design") {
 		return <EmailDesignSettingsTab key={key} workspace={activeWorkspace} />;
 	}
+	if (tab === "email-templates") {
+		return <EmailTemplatesSettingsTab key={key} workspace={activeWorkspace} />;
+	}
 	if (tab === "backup") {
 		return canExport ? (
 			<BackupExportSection key={key} workspace={activeWorkspace} />
@@ -133,7 +137,7 @@ function RouteComponent() {
 	const canManage = permissions.data?.capabilities.manage_workspace ?? false;
 	const hidden = new Set<(typeof TABS)[number]>([
 		...(canExport ? [] : (["backup"] as const)),
-		...(canManage ? [] : (["email-design"] as const)),
+		...(canManage ? [] : (["email-design", "email-templates"] as const)),
 	]);
 	const groups = buildGroups(hidden);
 
