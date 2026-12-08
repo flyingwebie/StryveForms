@@ -5,7 +5,12 @@
  * (packages/forms/src/blocks.ts). Keeping this as a pure, testable function
  * is what lets `create_form` and `update_form_fields` stay small.
  */
-import { getBlock } from "@StryveForms/forms/blocks";
+import { blockForField, getBlock } from "@StryveForms/forms/blocks";
+import {
+	canConvertField,
+	convertFieldInForm,
+} from "@StryveForms/forms/field-conversion";
+import type { FormSettings } from "@StryveForms/forms/settings";
 import type { FormField, SelectOption } from "@StryveForms/forms/types";
 import { z } from "zod";
 
@@ -100,53 +105,39 @@ export function buildFields(specs: readonly FieldSpec[]): FormField[] {
 	return specs.map(buildField);
 }
 
-/** Single-line text blocks whose answers are plain strings, so one can become another. */
-const TEXT_FAMILY = new Set(["text", "email", "url", "phone_number"]);
-
 export class FieldTypeChangeError extends Error {
 	constructor(field: FormField, blockId: string) {
 		super(
-			`Field "${field.name}" (${field.id}) is a "${field.type}" field and can't become "${blockId}" here. Only text, email, url and phone_number can be switched into each other; change other types in the form editor.`
+			`Field "${field.name}" (${field.id}) is a "${field.type}" field and can't become "${blockId}". A field can only change into a related kind (e.g. text, email, url and phone_number, or select, radio and multi_select); change anything else in the form editor.`
 		);
 	}
 }
 
-/** Rewrites an existing field as another block of the text family. */
-function retypeField(field: FormField, blockId: string): FormField {
-	const block = getBlock(blockId);
-	if (!block) {
-		throw new InvalidBlockError(blockId);
-	}
-	if (block.type === field.type) {
-		return field;
-	}
-	if (!(TEXT_FAMILY.has(field.type) && TEXT_FAMILY.has(block.type))) {
-		throw new FieldTypeChangeError(field, blockId);
-	}
-	const next: FormField = { ...field, type: block.type };
-	// Settings that only mean something on the old type.
-	for (const key of [
-		"multi_lines",
-		"secret_input",
-		"max_char_limit",
-		"show_char_limit",
-		"input_mask",
-		"generates_uuid",
-		"generates_auto_increment_id",
-		"use_simple_text_input",
-		"unavailable_countries",
-	]) {
-		delete next[key];
-	}
-	for (const [key, value] of Object.entries(
-		structuredClone(block.defaultValues) as Record<string, unknown>
-	)) {
-		if (key === "placeholder" && field.placeholder) {
+/**
+ * Converts every kept field whose blockId changed, the same way the editor's
+ * "Change type" does (options, logic and conditions on it carried over).
+ */
+function applyConversions(
+	existing: readonly FormField[],
+	specs: readonly FieldSpec[]
+): FormField[] {
+	let settings = { properties: [...existing] } as unknown as FormSettings;
+	for (const spec of specs) {
+		const field = (settings.properties as FormField[]).find(
+			(f) => f.id === spec.id
+		);
+		if (!field || blockForField(field)?.id === spec.blockId) {
 			continue;
 		}
-		next[key] = value;
+		if (!getBlock(spec.blockId)) {
+			throw new InvalidBlockError(spec.blockId);
+		}
+		if (!canConvertField(field, spec.blockId)) {
+			throw new FieldTypeChangeError(field, spec.blockId);
+		}
+		settings = convertFieldInForm(settings, field.id, spec.blockId);
 	}
-	return next;
+	return settings.properties as FormField[];
 }
 
 /** Puts back a choice field's options, reusing each existing option by name. */
@@ -172,7 +163,7 @@ function mergeOptions(field: FormField, names: readonly string[]) {
 
 /** Edits an existing field with what the spec names, leaving the rest. */
 function editField(current: FormField, spec: FieldSpec): FormField {
-	const field = retypeField(structuredClone(current), spec.blockId);
+	const field = structuredClone(current);
 	field.name = spec.name;
 	if (spec.required !== undefined) {
 		field.required = spec.required;
@@ -202,7 +193,8 @@ export function mergeFields(
 	existing: readonly FormField[],
 	specs: readonly FieldSpec[]
 ): FormField[] {
-	const byId = new Map(existing.map((field) => [field.id, field]));
+	const converted = applyConversions(existing, specs);
+	const byId = new Map(converted.map((field) => [field.id, field]));
 	const seen = new Set<string>();
 	return specs.map((spec) => {
 		const current = spec.id ? byId.get(spec.id) : undefined;
