@@ -62,6 +62,7 @@ export function BlockPickerDialog() {
 
 	return (
 		<CommandDialog
+			className="sm:max-w-2xl"
 			description="Search for a block to add to the form."
 			onOpenChange={(next) => {
 				setOpen(next);
@@ -78,21 +79,26 @@ export function BlockPickerDialog() {
 					placeholder="Search blocks…"
 					value={search}
 				/>
-				<CommandList className="max-h-[min(28rem,60vh)]">
+				<CommandList className="max-h-[min(32rem,70vh)]">
 					<CommandEmpty>No blocks match "{search}".</CommandEmpty>
 					{groups.map((group) => (
 						<CommandGroup heading={group.label} key={group.value}>
 							{group.blocks.map((block) => (
 								<CommandItem
+									className="items-start gap-3 py-2"
 									key={block.id}
 									onSelect={() => add(block.id)}
 									value={`${group.value}-${block.id}`}
 								>
-									<BlockIcon className="size-4" name={block.icon} />
-									<span className="font-medium">{block.title}</span>
-									<span className="ml-auto truncate text-muted-foreground text-xs">
-										{block.description}
-									</span>
+									<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
+										<BlockIcon className="size-4" name={block.icon} />
+									</div>
+									<div className="flex min-w-0 flex-col gap-0.5">
+										<span className="font-medium">{block.title}</span>
+										<span className="truncate text-muted-foreground text-xs">
+											{block.description}
+										</span>
+									</div>
 								</CommandItem>
 							))}
 						</CommandGroup>
