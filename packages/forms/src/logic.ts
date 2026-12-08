@@ -319,15 +319,27 @@ function checkboxConditionMet({ operator }: PropertyCondition, value: unknown) {
 	}
 }
 
+/**
+ * Single-choice "equals". A list answer (the field was turned into a
+ * multiple-choice field after this condition was saved, e.g. on an
+ * integration) matches when it includes the option.
+ */
+function choiceEquals(target: unknown, value: unknown): boolean {
+	if (Array.isArray(value)) {
+		return value.some((item) => equals(target, item));
+	}
+	return equals(target, value);
+}
+
 function selectConditionMet(
 	{ operator, value: target }: PropertyCondition,
 	value: unknown
 ) {
 	switch (operator) {
 		case "equals":
-			return equals(target, value);
+			return choiceEquals(target, value);
 		case "does_not_equal":
-			return !equals(target, value);
+			return !choiceEquals(target, value);
 		case "is_empty":
 			return isEmpty(value);
 		case "is_not_empty":

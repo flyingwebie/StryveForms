@@ -1,3 +1,4 @@
+import { convertFieldInForm } from "@StryveForms/forms/field-conversion";
 import {
 	renameFieldIdReferences,
 	slugifyFieldId,
@@ -36,6 +37,8 @@ interface EditorContextValue {
 	canRedo: boolean;
 	canUndo: boolean;
 	/** Closes the Add Block slide-out panel (Esc / click-outside / after inserting). */
+	/** Turns a field into a related block (dropdown ↔ radios ↔ checkboxes, …). */
+	changeFieldType: (fieldId: string, blockId: string) => void;
 	closeAddBlockPanel: () => void;
 	dirty: boolean;
 	dispatch: Dispatch<Parameters<typeof editorReducer>[1]>;
@@ -294,6 +297,14 @@ export function EditorProvider({
 		[patch, state.selectedFieldId, state.settings]
 	);
 
+	const changeFieldType = useCallback(
+		(fieldId: string, blockId: string) => {
+			const next = convertFieldInForm(state.settings, fieldId, blockId);
+			patch({ properties: next.properties });
+		},
+		[patch, state.settings]
+	);
+
 	const duplicateField = useCallback(
 		(fieldId: string) => {
 			const properties = state.settings.properties as FormField[];
@@ -394,6 +405,7 @@ export function EditorProvider({
 			addBlockAt,
 			canRedo: state.future.length > 0,
 			canUndo: state.past.length > 0,
+			changeFieldType,
 			closeAddBlockPanel: () => dispatch({ type: "closeAddBlockPanel" }),
 			dirty: state.version !== state.savedVersion,
 			dispatch,
@@ -426,6 +438,7 @@ export function EditorProvider({
 		[
 			addBlock,
 			addBlockAt,
+			changeFieldType,
 			duplicateField,
 			isExistingField,
 			meta,

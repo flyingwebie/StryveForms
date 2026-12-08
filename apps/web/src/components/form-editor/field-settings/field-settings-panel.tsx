@@ -11,6 +11,7 @@ import { useState } from "react";
 import { useEditor } from "../state/editor-context";
 import { CommonFieldSettings } from "./common-fields";
 import { DataSourceSection } from "./data-source-section";
+import { FieldTypePicker } from "./field-type-picker";
 import { FocusedImagePanel } from "./focused-image-panel";
 import { LogicSection } from "./logic/logic-section";
 import { BarcodePanel } from "./type-panels/barcode-panel";
@@ -23,6 +24,15 @@ import { PhonePanel } from "./type-panels/phone-panel";
 import { SelectPanel } from "./type-panels/select-panel";
 import { TextPanel } from "./type-panels/text-panel";
 import { ValidationSection } from "./validation-section";
+
+/**
+ * Up to five tabs don't fit a narrow settings panel, so the tab row scrolls
+ * sideways on its own. The 5px bottom padding (cancelled by the negative
+ * margin) keeps the active tab's underline, which sits 5px below the tab,
+ * from being clipped by the scroll container.
+ */
+const TAB_ROW_SCROLL =
+	"-mb-[5px] overflow-x-auto pb-[5px] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
 const TEXT_SHAPED = new Set(["text", "rich_text", "url"]);
 const SELECT_SHAPED = new Set(["select", "multi_select"]);
@@ -116,19 +126,24 @@ export function FieldSettingsPanel() {
 	const isFocused = state.settings.presentationStyle === "focused";
 
 	return (
-		<div className="flex h-full flex-col overflow-y-auto">
-			<fieldset className="flex flex-1 flex-col" disabled={readOnly}>
+		<div className="flex h-full flex-col overflow-y-auto overflow-x-hidden">
+			{/* `min-w-0`: a fieldset defaults to `min-inline-size: min-content`, so
+			 * without it the one-line field title below widens the whole panel
+			 * past its resizable width instead of truncating. */}
+			<fieldset className="flex min-w-0 flex-1 flex-col" disabled={readOnly}>
 				{isLayoutBlock ? (
 					<Tabs className="flex-1" defaultValue="content">
 						<div className="border-b px-4">
-							<TabsList className="gap-4 p-0" variant="line">
-								<TabsTrigger className="px-0.5 py-3" value="content">
-									Content
-								</TabsTrigger>
-								<TabsTrigger className="px-0.5 py-3" value="logic">
-									Logic
-								</TabsTrigger>
-							</TabsList>
+							<div className={TAB_ROW_SCROLL}>
+								<TabsList className="gap-4 p-0" variant="line">
+									<TabsTrigger className="px-0.5 py-3" value="content">
+										Content
+									</TabsTrigger>
+									<TabsTrigger className="px-0.5 py-3" value="logic">
+										Logic
+									</TabsTrigger>
+								</TabsList>
+							</div>
 						</div>
 						<p className="truncate px-4 pt-4 font-semibold text-base">
 							{field.name}
@@ -149,27 +164,29 @@ export function FieldSettingsPanel() {
 				) : (
 					<Tabs className="flex-1" onValueChange={setTab} value={activeTab}>
 						<div className="border-b px-4">
-							<TabsList className="gap-4 p-0" variant="line">
-								<TabsTrigger className="px-0.5 py-3" value="general">
-									General
-								</TabsTrigger>
-								<TabsTrigger className="px-0.5 py-3" value="options">
-									Options
-								</TabsTrigger>
-								<TabsTrigger className="px-0.5 py-3" value="logic">
-									Logic
-								</TabsTrigger>
-								{hasDataSource ? (
-									<TabsTrigger className="px-0.5 py-3" value="source">
-										Data source
+							<div className={TAB_ROW_SCROLL}>
+								<TabsList className="gap-4 p-0" variant="line">
+									<TabsTrigger className="px-0.5 py-3" value="general">
+										General
 									</TabsTrigger>
-								) : null}
-								{hasValidation ? (
-									<TabsTrigger className="px-0.5 py-3" value="validation">
-										Validation
+									<TabsTrigger className="px-0.5 py-3" value="options">
+										Options
 									</TabsTrigger>
-								) : null}
-							</TabsList>
+									<TabsTrigger className="px-0.5 py-3" value="logic">
+										Logic
+									</TabsTrigger>
+									{hasDataSource ? (
+										<TabsTrigger className="px-0.5 py-3" value="source">
+											Data source
+										</TabsTrigger>
+									) : null}
+									{hasValidation ? (
+										<TabsTrigger className="px-0.5 py-3" value="validation">
+											Validation
+										</TabsTrigger>
+									) : null}
+								</TabsList>
+							</div>
 						</div>
 						<p className="truncate px-4 pt-4 font-semibold text-base">
 							{field.name}
@@ -178,6 +195,7 @@ export function FieldSettingsPanel() {
 							className="flex flex-col gap-4 p-4 pb-24"
 							value="general"
 						>
+							<FieldTypePicker field={field} />
 							<CommonFieldSettings
 								field={field}
 								showPlaceholder={
