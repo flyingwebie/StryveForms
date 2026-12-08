@@ -34,6 +34,7 @@ import {
 	type SubmissionRow,
 	systemVariables,
 	webhookPayload,
+	withTextBlocks,
 } from "./payload";
 import { type EmailFormat, emailFormatOf, plainTextEmail } from "./plain-email";
 import {
@@ -263,6 +264,18 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 	const { computed, values } = mentionContext(run, fields);
 	const text = (template: unknown) =>
 		resolveMentions(str(template), values, { computed, mode: "text" });
+	// `nf-text` blocks flagged "Show in emails" (see `textBlockFields`) ride
+	// along the same answers table, in field order — resolved against the
+	// real answers above, since a text block can itself carry @mentions.
+	const includeHidden = bool(data.include_hidden_fields_submission_data);
+	const fieldsWithTextBlocks = withTextBlocks(
+		form,
+		fields,
+		"email",
+		values,
+		computed,
+		{ includeHidden, keepHtml: true }
+	);
 
 	const recipients = text(data.send_to)
 		.split(RECIPIENT_SPLIT)
@@ -327,7 +340,7 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 		editButtonText: form.editableSubmissionsButtonText,
 		editUrl,
 		emailContentHtml: html,
-		fields: fields.map((f) => ({
+		fields: fieldsWithTextBlocks.map((f) => ({
 			files: Array.isArray(f.display)
 				? f.display.flatMap((d) =>
 						typeof d === "string"
@@ -346,7 +359,7 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 				Array.isArray(f.display) && f.display.some((d) => typeof d !== "string")
 					? null
 					: (f.display as string | string[] | null),
-			valueIsHtml: f.type === "rich_text",
+			valueIsHtml: f.type === "rich_text" || f.type === "nf-text",
 		})),
 		includeSubmissionData: bool(data.include_submission_data, true),
 		preview: text(data.subject) || "New form submission",
@@ -371,9 +384,16 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 						editButtonText:
 							form.editableSubmissionsButtonText || resolved.buttonLabel,
 						editUrl,
-						fields: formatSubmissionFields(form, submission, config, {
-							includeHidden: bool(data.include_hidden_fields_submission_data),
-						}),
+						fields: withTextBlocks(
+							form,
+							formatSubmissionFields(form, submission, config, {
+								includeHidden,
+							}),
+							"email",
+							values,
+							computed,
+							{ includeHidden }
+						),
 						includeSubmissionData: bool(data.include_submission_data, true),
 					}),
 				}

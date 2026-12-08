@@ -4,6 +4,7 @@ import { describe, expect, it } from "bun:test";
 import {
 	autoZonesForFields,
 	blankPages,
+	fieldsForAutoZones,
 	pageNumberText,
 	pagePoints,
 	pdfZoneSchema,
@@ -116,6 +117,71 @@ describe("autoZonesForFields", () => {
 		const { pageCount, zones } = autoZonesForFields(many);
 		expect(pageCount).toBeGreaterThan(1);
 		expect(new Set(zones.map((z) => z.page)).size).toBe(pageCount);
+	});
+
+	it("gives an nf-text block one wrapped content zone, not a label+value pair", () => {
+		const withText: FormField[] = [
+			fields[0] as FormField,
+			{
+				id: "note",
+				name: "Note",
+				type: "nf-text",
+				content: "<p>Please arrive 10 minutes early.</p>",
+			},
+			fields[1] as FormField,
+		];
+		const { zones } = autoZonesForFields(withText);
+		const noteZones = zones.filter((z) => z.fieldId === "note");
+		expect(noteZones).toHaveLength(1);
+		expect(noteZones[0]?.type).toBe("static");
+		expect(noteZones[0]?.content).toBe(
+			"<p>Please arrive 10 minutes early.</p>"
+		);
+		expect(noteZones[0]?.style.overflow).toBe("wrap");
+	});
+
+	it("keeps an nf-text block's zone between its neighbours (field order)", () => {
+		const withText: FormField[] = [
+			fields[0] as FormField,
+			{ id: "note", name: "Note", type: "nf-text", content: "<p>Hi</p>" },
+			fields[1] as FormField,
+		];
+		const { zones } = autoZonesForFields(withText);
+		const order = zones.map((z) => z.fieldId);
+		expect(order.indexOf("name")).toBeLessThan(order.indexOf("note"));
+		expect(order.indexOf("note")).toBeLessThan(order.indexOf("email"));
+	});
+});
+
+describe("fieldsForAutoZones", () => {
+	it("merges answerable fields and include_in_pdf text blocks in form order", () => {
+		const properties: FormField[] = [
+			{ id: "name", name: "Name", type: "text" },
+			{
+				id: "note",
+				name: "Note",
+				type: "nf-text",
+				content: "<p>Note</p>",
+				include_in_pdf: true,
+			},
+			{
+				id: "hidden-note",
+				name: "Hidden note",
+				type: "nf-text",
+				content: "<p>Not flagged</p>",
+			},
+			{ id: "email", name: "Email", type: "email" },
+		];
+		const result = fieldsForAutoZones(properties);
+		expect(result.map((f) => f.id)).toEqual(["name", "note", "email"]);
+	});
+
+	it("returns just the answerable fields when no text block is flagged", () => {
+		const properties: FormField[] = [
+			{ id: "name", name: "Name", type: "text" },
+			{ id: "note", name: "Note", type: "nf-text", content: "<p>Note</p>" },
+		];
+		expect(fieldsForAutoZones(properties).map((f) => f.id)).toEqual(["name"]);
 	});
 });
 

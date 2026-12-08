@@ -1,7 +1,6 @@
 import { pdfTemplate } from "@StryveForms/db/schema/features";
 import { form } from "@StryveForms/db/schema/forms";
 import type { FormField } from "@StryveForms/forms/types";
-import { answerFields } from "@StryveForms/forms/values";
 import { TRPCError } from "@trpc/server";
 import { asc, eq } from "drizzle-orm";
 import { z } from "zod";
@@ -12,6 +11,7 @@ import { newId } from "../lib/ids";
 import {
 	autoZonesForFields,
 	blankPages,
+	fieldsForAutoZones,
 	PDF_ORIENTATIONS,
 	PDF_PAGE_SIZES,
 	pdfPageSchema,
@@ -109,7 +109,7 @@ export const pdfRouter = router({
 				"edit"
 			);
 			const fields = input.autoGenerateZones
-				? answerFields(
+				? fieldsForAutoZones(
 						formRow.properties as FormField[],
 						formRow.removedProperties as FormField[]
 					)

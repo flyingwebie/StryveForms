@@ -11,6 +11,7 @@
  */
 
 import type { FormField } from "@StryveForms/forms/types";
+import { answerFields, textBlockFields } from "@StryveForms/forms/values";
 import { z } from "zod";
 
 export const PDF_PAGE_SIZES = ["A4", "Letter"] as const;
@@ -209,8 +210,36 @@ export function newZoneId(): string {
 }
 
 /**
+ * The fields `autoZonesForFields` should lay out for a form: every
+ * answerable field, plus any `nf-text` block flagged `include_in_pdf`
+ * (`textBlockFields`), in the form's own field order.
+ */
+export function fieldsForAutoZones(
+	properties: FormField[],
+	removed: FormField[] = []
+): FormField[] {
+	const order = new Map(properties.map((field, index) => [field.id, index]));
+	const merged = [
+		...answerFields(properties, removed),
+		...textBlockFields(properties, "pdf"),
+	];
+	return merged.sort(
+		(a, b) =>
+			(order.get(a.id) ?? Number.POSITIVE_INFINITY) -
+			(order.get(b.id) ?? Number.POSITIVE_INFINITY)
+	);
+}
+
+/** `nf-text` blocks (see `include_in_pdf`) get one wrapped content zone, not a label+value pair. */
+const TEXT_BLOCK_VALUE_H = 0.07;
+
+/**
  * Lays out a "label above value" row for every answerable field, like
- * OpnForm's default auto-generated zones. Returns the zones plus the page
+ * OpnForm's default auto-generated zones. An `nf-text` block flagged
+ * `include_in_pdf` (see `textBlockFields`) gets a single wrapped "static"
+ * zone instead, carrying its raw HTML content as-is — `drawStaticZone`
+ * already resolves @mentions inside it and strips the markup to plain text,
+ * the same as any other "static" zone. Returns the zones plus the page
  * count they actually used (may exceed the page count the caller started
  * with, if there are many fields).
  */
@@ -232,6 +261,27 @@ export function autoZonesForFields(
 	let page = startPage;
 	let y = top;
 	for (const field of eligible) {
+		if (field.type === "nf-text") {
+			const rowH = TEXT_BLOCK_VALUE_H + rowGap;
+			if (y + rowH > bottom && y > top) {
+				page += 1;
+				y = top;
+			}
+			zones.push({
+				content: field.content ?? "",
+				fieldId: field.id,
+				h: TEXT_BLOCK_VALUE_H,
+				id: newZoneId(),
+				page,
+				style: { ...DEFAULT_VALUE_STYLE, overflow: "wrap" },
+				type: "static",
+				w: width,
+				x: marginX,
+				y,
+			});
+			y += rowH;
+			continue;
+		}
 		const isSignature = field.type === "signature";
 		const vH = isSignature ? signatureValueH : valueH;
 		const rowH = labelH + vH + rowGap;

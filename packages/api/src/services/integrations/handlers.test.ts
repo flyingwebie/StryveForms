@@ -229,4 +229,85 @@ describe("composeEmail", () => {
 		});
 		expect(composed.senderName).toBe("Acme Support");
 	});
+
+	describe("nf-text blocks (include_in_email)", () => {
+		const properties: FormField[] = [
+			{ id: "email", name: "Email", type: "email" },
+			{
+				id: "note",
+				name: "Note",
+				type: "nf-text",
+				content: "<p>Please arrive early.</p>",
+				include_in_email: true,
+			},
+			{
+				id: "unflagged",
+				name: "Unflagged note",
+				type: "nf-text",
+				content: "<p>Not shown</p>",
+			},
+			{ id: "name", name: "Name", type: "text" },
+		];
+
+		it("rides the answers table, in field order, as HTML (design format)", () => {
+			const composed = composeEmail({
+				config: CONFIG,
+				data: { send_to: "owner@example.com" },
+				form: buildForm({ properties }),
+				submission: buildSubmission({
+					email: "ada@example.com",
+					name: "Ada",
+				}),
+			});
+			const fields = (composed.react.props as { fields: unknown }).fields as {
+				name: string;
+				value: unknown;
+				valueIsHtml?: boolean;
+			}[];
+			expect(fields.map((f) => f.name)).toEqual(["Email", "Note", "Name"]);
+			const note = fields.find((f) => f.name === "Note");
+			expect(note?.value).toBe("<p>Please arrive early.</p>");
+			expect(note?.valueIsHtml).toBe(true);
+		});
+
+		it("resolves @mentions inside the block against the real answers", () => {
+			const withMention = properties.map((field) =>
+				field.id === "note"
+					? { ...field, content: `<p>Hi ${mention("name", "Name")}</p>` }
+					: field
+			);
+			const composed = composeEmail({
+				config: CONFIG,
+				data: {},
+				form: buildForm({ properties: withMention }),
+				submission: buildSubmission({ name: "Ada" }),
+			});
+			const fields = (composed.react.props as { fields: unknown }).fields as {
+				name: string;
+				value: unknown;
+			}[];
+			expect(fields.find((f) => f.name === "Note")?.value).toBe(
+				"<p>Hi Ada</p>"
+			);
+		});
+
+		it("shows as stripped plain text in the plain-text format, in field order", () => {
+			const composed = composeEmail({
+				config: CONFIG,
+				data: {
+					email_content: "<p>Thanks for submitting.</p>",
+					email_format: "text",
+					send_to: "owner@example.com",
+				},
+				form: buildForm({ properties }),
+				submission: buildSubmission({
+					email: "ada@example.com",
+					name: "Ada",
+				}),
+			});
+			expect(composed.text).toBe(
+				"Thanks for submitting.\n\n----\n\nEmail: ada@example.com\n\nNote: Please arrive early.\n\nName: Ada"
+			);
+		});
+	});
 });
