@@ -188,7 +188,11 @@ export async function listLists(
 
 interface GraphColumn {
 	boolean?: object;
-	choice?: { choices?: string[]; displayAs?: string };
+	choice?: {
+		allowTextEntry?: boolean;
+		choices?: string[];
+		displayAs?: string;
+	};
 	currency?: object;
 	dateTime?: { format?: string };
 	displayName: string;
@@ -247,6 +251,7 @@ export function toSharePointColumn(
 	if (column.choice) {
 		result.choices = column.choice.choices ?? [];
 		result.multiple = column.choice.displayAs === "checkBoxes";
+		result.fillIn = Boolean(column.choice.allowTextEntry);
 	}
 	if (column.dateTime) {
 		result.dateOnly = column.dateTime.format === "dateOnly";

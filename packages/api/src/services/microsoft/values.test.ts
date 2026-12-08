@@ -1,3 +1,4 @@
+import { mentionHtml } from "@StryveForms/forms/mentions";
 import { describe, expect, test } from "bun:test";
 
 import type { FormattedField } from "../integrations/payload";
@@ -149,6 +150,10 @@ describe("resolveSource", () => {
 		editLink: null,
 		fields,
 		formTitle: "Maintenance",
+		mentions: {
+			computed: { "sf:form_title": "Maintenance" },
+			values: { last: "Lovelace", name: "Ada" },
+		},
 		submissionId: "sub_1",
 		submittedAt: new Date("2026-03-12T09:00:00Z"),
 	};
@@ -176,6 +181,71 @@ describe("resolveSource", () => {
 			resolveSource({ kind: "text", value: "Web form" }, context).text
 		).toBe("Web form");
 	});
+
+	test("templates combine answers, variables and text", () => {
+		const value = [
+			"<p>",
+			mentionHtml({ id: "name", name: "First Name" }),
+			" ",
+			mentionHtml({ id: "last", name: "Last Name" }),
+			" &amp; co, ",
+			mentionHtml({ id: "sf:form_title", name: "Form title" }),
+			"</p>",
+		].join("");
+		expect(resolveSource({ kind: "template", value }, context).text).toBe(
+			"Ada Lovelace & co, Maintenance"
+		);
+	});
+
+	test("a template whose mentions are all empty resolves to nothing", () => {
+		const value = `<p>${mentionHtml({ id: "missing", name: "Missing" })}</p>`;
+		expect(resolveSource({ kind: "template", value }, context)).toMatchObject({
+			text: "",
+			values: [],
+		});
+	});
+});
+
+describe("choice columns", () => {
+	const status = column("choice", {
+		choices: ["New Request", "Done"],
+		displayName: "Status",
+	});
+
+	test("answers take the column's spelling", () => {
+		expect(columnWrite(status, text("new request"))).toEqual({
+			kind: "field",
+			value: "New Request",
+		});
+	});
+
+	test("an answer that isn't a choice is left empty with a reason", () => {
+		const write = columnWrite(status, text("Maybe"));
+		expect(write).toEqual({
+			kind: "skip",
+			reason: `"Maybe" is not one of Status's choices`,
+		});
+	});
+
+	test("columns that allow fill-in values keep any answer", () => {
+		expect(columnWrite({ ...status, fillIn: true }, text("Maybe"))).toEqual({
+			kind: "field",
+			value: "Maybe",
+		});
+	});
+
+	test("multi-choice keeps the known options and drops the rest", () => {
+		const write = columnWrite(
+			column("choice", { choices: ["Leak", "Heating"], multiple: true }),
+			{
+				fileUrls: [],
+				raw: [],
+				text: "Leak, Other",
+				values: ["leak", "Other"],
+			}
+		);
+		expect(write).toEqual({ kind: "field", value: ["Leak"] });
+	});
 });
 
 describe("parseSharePointData", () => {
@@ -187,10 +257,15 @@ describe("parseSharePointData", () => {
 				{ column: "", source: { id: "x", kind: "field" } },
 				{ column: "Status", source: { key: "nope", kind: "system" } },
 				{ column: "Channel", source: { kind: "text", value: "Web" } },
+				{ column: "Name", source: { kind: "template", value: "<p>x</p>" } },
 			],
 			site_id: "s",
 		});
-		expect(data.mappings.map((m) => m.column)).toEqual(["Title", "Channel"]);
+		expect(data.mappings.map((m) => m.column)).toEqual([
+			"Title",
+			"Channel",
+			"Name",
+		]);
 		expect(data.attachFiles).toBe(true);
 	});
 });
@@ -200,9 +275,9 @@ describe("suggestMappings", () => {
 		expect(
 			suggestMappings(
 				[
-					{ displayName: "Full Name", name: "FullName" },
-					{ displayName: "E-mail", name: "Email0" },
-					{ displayName: "Notes", name: "Notes" },
+					{ displayName: "Full Name", name: "FullName", type: "text" },
+					{ displayName: "E-mail", name: "Email0", type: "text" },
+					{ displayName: "Notes", name: "Notes", type: "note" },
 				],
 				[
 					{ id: "f1", name: "Full name" },
@@ -212,6 +287,20 @@ describe("suggestMappings", () => {
 		).toEqual([
 			{ column: "FullName", source: { id: "f1", kind: "field" } },
 			{ column: "Email0", source: { id: "f2", kind: "field" } },
+		]);
+	});
+
+	test("a creation date column gets the submission date", () => {
+		expect(
+			suggestMappings(
+				[
+					{ displayName: "Creation Date", name: "field_0", type: "dateTime" },
+					{ displayName: "Due date", name: "Due", type: "dateTime" },
+				],
+				[]
+			)
+		).toEqual([
+			{ column: "field_0", source: { key: "submitted_at", kind: "system" } },
 		]);
 	});
 });

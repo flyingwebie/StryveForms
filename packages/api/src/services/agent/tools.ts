@@ -1030,7 +1030,7 @@ export function integrationTypeCatalog(): IntegrationTypeDoc[] {
 				},
 				{
 					description:
-						'Column mapping: [{ column: "<internal column name>", source: { kind: "field", id: "<form field id>" } | { kind: "system", key: "submission_id" | "submitted_at" | "form_title" | "edit_link" } | { kind: "text", value: "<fixed text>" } }]. Lookup columns match the linked list\'s text (or an item id); person columns need an email.',
+						'Column mapping: [{ column: "<internal column name>", source: { kind: "field", id: "<form field id>" } | { kind: "system", key: "submission_id" | "submitted_at" | "form_title" | "edit_link" } | { kind: "text", value: "<fixed text or choice>" } | { kind: "template", value: "<p>text with mention spans</p>" } }]. Templates combine answers, e.g. two mentions for First Name and Last Name. Choice columns only take one of their choices. Lookup columns match the linked list\'s text (or an item id); person columns need an email.',
 					key: "mappings",
 					type: "array",
 				},
