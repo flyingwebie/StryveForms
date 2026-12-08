@@ -13,6 +13,7 @@ import {
 	workspace,
 } from "@StryveForms/db/schema/forms";
 import { formAvailability } from "@StryveForms/forms/availability";
+import { blockForField } from "@StryveForms/forms/blocks";
 import { defaultFormSettings } from "@StryveForms/forms/settings";
 import { type FormField, fieldOptions } from "@StryveForms/forms/types";
 import { toolDefinition } from "@tanstack/ai";
@@ -46,7 +47,7 @@ import {
 import { listSenders as listWorkspaceSenders } from "../senders";
 import { buildFormOverview, buildFormSummary } from "../stats";
 import { completedCount } from "../submissions";
-import { buildFields, formSpecSchema } from "./form-spec";
+import { buildFields, formSpecSchema, mergeFields } from "./form-spec";
 import {
 	createEmailNotificationToolInputSchema,
 	createIntegrationToolInputSchema,
@@ -216,6 +217,7 @@ export function buildAgentTools(ctx: AiToolContext) {
 		return {
 			availability: formAvailability({ ...row, completedCount: completed }),
 			fields: properties.map((field) => ({
+				blockId: blockForField(field)?.id ?? field.type,
 				id: field.id,
 				name: field.name,
 				options: fieldOptions(field).map((o) => o.name),
@@ -271,7 +273,7 @@ export function buildAgentTools(ctx: AiToolContext) {
 
 	const updateFormFields = toolDefinition({
 		description:
-			"Replace a form's field list (add, remove, reorder, or edit fields) by giving the full new field list. Call get_form first to see the current fields and keep any you're not changing. A version snapshot is kept so the change can be undone from the editor's history.",
+			"Replace a form's field list (add, remove, reorder, or edit fields) by giving the full new field list. Call get_form first and send every field you keep with its `id` and `blockId` from get_form: a field sent with its id keeps that id, its answers and every setting you don't name. A field sent without an id is a new, empty field, and a field left out is removed. A version snapshot is kept so the change can be undone from the editor's history.",
 		inputSchema: updateFormFieldsInputSchema,
 		name: "update_form_fields",
 	}).server(async ({ fields, formId }) => {
@@ -282,7 +284,7 @@ export function buildAgentTools(ctx: AiToolContext) {
 			"edit_forms"
 		);
 		await snapshotFormVersion(ctx.db, row, ctx.userId);
-		const properties = buildFields(fields);
+		const properties = mergeFields(row.properties as FormField[], fields);
 		assertFieldIdsKept(row, properties);
 		const previous = row.properties as { id: string }[];
 		const keptIds = new Set(properties.map((p) => p.id));

@@ -28,6 +28,12 @@ export const fieldSpecSchema = z.object({
 	/** Catalogue id, e.g. "text", "email", "select", "radio", "multi_select", "nf-page-break". */
 	blockId: z.string().min(1).max(50),
 	help: z.string().max(500).optional(),
+	/**
+	 * An existing field's id (from get_form). On update_form_fields the field
+	 * keeps that id, its answers and every setting the spec doesn't name.
+	 * Ignored by create_form.
+	 */
+	id: z.string().min(1).max(100).optional(),
 	name: z.string().min(1).max(200),
 	/** Choices for select / radio / multi_select fields. */
 	options: z.array(z.string().min(1).max(200)).max(MAX_OPTIONS).optional(),
@@ -92,4 +98,121 @@ export function buildField(spec: FieldSpec): FormField {
 /** Builds a full field list from an AI-authored spec, in order. */
 export function buildFields(specs: readonly FieldSpec[]): FormField[] {
 	return specs.map(buildField);
+}
+
+/** Single-line text blocks whose answers are plain strings, so one can become another. */
+const TEXT_FAMILY = new Set(["text", "email", "url", "phone_number"]);
+
+export class FieldTypeChangeError extends Error {
+	constructor(field: FormField, blockId: string) {
+		super(
+			`Field "${field.name}" (${field.id}) is a "${field.type}" field and can't become "${blockId}" here. Only text, email, url and phone_number can be switched into each other; change other types in the form editor.`
+		);
+	}
+}
+
+/** Rewrites an existing field as another block of the text family. */
+function retypeField(field: FormField, blockId: string): FormField {
+	const block = getBlock(blockId);
+	if (!block) {
+		throw new InvalidBlockError(blockId);
+	}
+	if (block.type === field.type) {
+		return field;
+	}
+	if (!(TEXT_FAMILY.has(field.type) && TEXT_FAMILY.has(block.type))) {
+		throw new FieldTypeChangeError(field, blockId);
+	}
+	const next: FormField = { ...field, type: block.type };
+	// Settings that only mean something on the old type.
+	for (const key of [
+		"multi_lines",
+		"secret_input",
+		"max_char_limit",
+		"show_char_limit",
+		"input_mask",
+		"generates_uuid",
+		"generates_auto_increment_id",
+		"use_simple_text_input",
+		"unavailable_countries",
+	]) {
+		delete next[key];
+	}
+	for (const [key, value] of Object.entries(
+		structuredClone(block.defaultValues) as Record<string, unknown>
+	)) {
+		if (key === "placeholder" && field.placeholder) {
+			continue;
+		}
+		next[key] = value;
+	}
+	return next;
+}
+
+/** Puts back a choice field's options, reusing each existing option by name. */
+function mergeOptions(field: FormField, names: readonly string[]) {
+	let key: "multi_select" | "select" | null = null;
+	if (field.type === "multi_select") {
+		key = "multi_select";
+	} else if (field.type === "select") {
+		key = "select";
+	}
+	if (!key) {
+		return;
+	}
+	// Keep each existing option: its id is what answers and logic use.
+	const old = new Map(
+		(field[key]?.options ?? []).map((o) => [o.name, o] as const)
+	);
+	field[key] = {
+		...field[key],
+		options: names.map((name) => old.get(name) ?? { id: name, name }),
+	};
+}
+
+/** Edits an existing field with what the spec names, leaving the rest. */
+function editField(current: FormField, spec: FieldSpec): FormField {
+	const field = retypeField(structuredClone(current), spec.blockId);
+	field.name = spec.name;
+	if (spec.required !== undefined) {
+		field.required = spec.required;
+	}
+	if (spec.width) {
+		field.width = spec.width;
+	}
+	if (spec.help !== undefined) {
+		field.help = spec.help;
+	}
+	if (spec.placeholder !== undefined) {
+		field.placeholder = spec.placeholder;
+	}
+	if (spec.options && spec.options.length > 0) {
+		mergeOptions(field, spec.options);
+	}
+	return field;
+}
+
+/**
+ * Applies a spec list to a form's current fields. A spec carrying the id of
+ * an existing field edits that field in place: same id (so its answers,
+ * mentions in emails and logic keep working) and every setting the spec
+ * doesn't name. A spec without a known id is a new field.
+ */
+export function mergeFields(
+	existing: readonly FormField[],
+	specs: readonly FieldSpec[]
+): FormField[] {
+	const byId = new Map(existing.map((field) => [field.id, field]));
+	const seen = new Set<string>();
+	return specs.map((spec) => {
+		const current = spec.id ? byId.get(spec.id) : undefined;
+		if (!(current && spec.id)) {
+			return buildField(spec);
+		}
+		if (seen.has(spec.id)) {
+			throw new Error(`Field id "${spec.id}" appears twice in the list.`);
+		}
+		seen.add(spec.id);
+		return editField(current, spec);
+	});
 }

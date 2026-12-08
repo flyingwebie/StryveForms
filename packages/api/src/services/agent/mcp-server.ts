@@ -254,7 +254,7 @@ export function buildMcpServerFactory(options: McpServerFactoryOptions) {
 
 		registerWrite(
 			"update_form_fields",
-			"Replace a form's field list (add, remove, reorder or edit fields) by giving the full new field list. Call get_form first to see the current fields and keep any you aren't changing.",
+			"Replace a form's field list (add, remove, reorder or edit fields) by giving the full new field list. Call get_form first and send every field you keep with its `id` and `blockId` from get_form: a field sent with its id keeps that id, its answers and every setting you don't name, so renaming is just a new `name`. A field sent without an id is a new, empty field, and a field left out is removed. A kept text, email, url or phone_number field can be switched to another of those four by changing its blockId.",
 			updateFormFieldsInput,
 			(ctx, input) => updateFormFields(ctx, input)
 		);

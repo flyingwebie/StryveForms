@@ -26,6 +26,7 @@ import {
 	type FormAvailability,
 	formAvailability,
 } from "@StryveForms/forms/availability";
+import { blockForField } from "@StryveForms/forms/blocks";
 import {
 	CAPTCHA_PROVIDERS,
 	defaultFormSettings,
@@ -49,7 +50,7 @@ import {
 	submissionOrderBy,
 } from "../../lib/submission-filters";
 import { toSubmissionDto } from "../../routers/submission";
-import { buildFields, formSpecSchema } from "../ai/form-spec";
+import { buildFields, formSpecSchema, mergeFields } from "../ai/form-spec";
 import { canUseCaptchaProvider } from "../captcha";
 import { INTEGRATION_CATALOG } from "../integrations/handlers";
 import {
@@ -197,6 +198,7 @@ export async function getForm(
 		availability: await availabilityOf(ctx.db, row),
 		closesAt: row.closesAt?.toISOString() ?? null,
 		fields: properties.map((field) => ({
+			blockId: blockForField(field)?.id ?? field.type,
 			help: field.help ?? null,
 			id: field.id,
 			name: field.name,
@@ -307,7 +309,7 @@ export async function updateFormFields(
 		"edit_forms"
 	);
 	await snapshotFormVersion(ctx.db, row, ctx.userId);
-	const properties = buildFields(input.fields);
+	const properties = mergeFields(row.properties as FormField[], input.fields);
 	assertFieldIdsKept(row, properties);
 	const previous = row.properties as { id: string }[];
 	const keptIds = new Set(properties.map((p) => p.id));
