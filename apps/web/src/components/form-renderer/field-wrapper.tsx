@@ -1,8 +1,9 @@
-import { effectiveFieldWidth } from "@StryveForms/forms/blocks";
+import { blockForField, effectiveFieldWidth } from "@StryveForms/forms/blocks";
 import { resolveMentions } from "@StryveForms/forms/mentions";
 import type { FieldLayout } from "@StryveForms/forms/settings";
 import type { FormField } from "@StryveForms/forms/types";
 import type { ReactNode } from "react";
+import { PrivacyPolicyLabel } from "./fields/privacy-policy-label";
 import type { FormSize, FormTheme } from "./theme";
 import { labelTheme } from "./theme";
 
@@ -87,7 +88,7 @@ interface LabelLayoutProps {
 	required: boolean;
 }
 
-/** Checkbox / toggle switch: control first, label inline to its right, help below. */
+/** Checkbox / toggle switch / privacy policy: control first, label inline to its right, help below. */
 function InlineLabelLayout({
 	children,
 	field,
@@ -97,6 +98,7 @@ function InlineLabelLayout({
 	labelClassName,
 	required,
 }: LabelLayoutProps) {
+	const isPrivacyPolicy = blockForField(field)?.id === "privacy_policy";
 	return (
 		<>
 			{help && helpAbove ? <HelpText html={help} id={helpId} /> : null}
@@ -104,7 +106,11 @@ function InlineLabelLayout({
 				{children}
 				{field.hide_field_name ? null : (
 					<span className={labelClassName}>
-						{field.name}
+						{isPrivacyPolicy ? (
+							<PrivacyPolicyLabel field={field} />
+						) : (
+							field.name
+						)}
 						{required ? <RequiredMark /> : null}
 					</span>
 				)}

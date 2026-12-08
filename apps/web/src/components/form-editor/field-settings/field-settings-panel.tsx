@@ -1,3 +1,4 @@
+import { blockForField } from "@StryveForms/forms/blocks";
 import type { FormField } from "@StryveForms/forms/types";
 import {
 	Tabs,
@@ -21,6 +22,7 @@ import { FilesPanel } from "./type-panels/files-panel";
 import { MatrixPanel } from "./type-panels/matrix-panel";
 import { NumericPanel } from "./type-panels/numeric-panel";
 import { PhonePanel } from "./type-panels/phone-panel";
+import { PrivacyPolicyPanel } from "./type-panels/privacy-policy-panel";
 import { SelectPanel } from "./type-panels/select-panel";
 import { TextPanel } from "./type-panels/text-panel";
 import { ValidationSection } from "./validation-section";
@@ -97,6 +99,12 @@ function TypeSpecificPanel({
 	}
 	if (field.type === "barcode") {
 		return <BarcodePanel field={field} />;
+	}
+	if (
+		field.type === "checkbox" &&
+		blockForField(field)?.id === "privacy_policy"
+	) {
+		return <PrivacyPolicyPanel field={field} />;
 	}
 	return null;
 }
