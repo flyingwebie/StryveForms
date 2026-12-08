@@ -117,6 +117,26 @@ describe("validation", () => {
 		);
 		expect(validateSubmission([phone], { p: "123" }).valid).toBe(false);
 	});
+
+	test("a required privacy policy checkbox is just a required checkbox", () => {
+		const privacyPolicy: FormField = {
+			id: "privacy_policy",
+			name: "Privacy policy",
+			type: "checkbox",
+			required: true,
+			privacy_policy_url: "https://example.com/privacy",
+			privacy_policy_text: "I have read and accept the {{link}}.",
+			privacy_policy_link_text: "Privacy Policy",
+		};
+		const unchecked = validateSubmission([privacyPolicy], {});
+		expect(unchecked.valid).toBe(false);
+		expect(unchecked.errors.privacy_policy).toBeDefined();
+		const checked = validateSubmission([privacyPolicy], {
+			privacy_policy: true,
+		});
+		expect(checked.valid).toBe(true);
+		expect(checked.data.privacy_policy).toBe(true);
+	});
 });
 
 describe("mentions", () => {

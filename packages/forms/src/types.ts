@@ -123,6 +123,12 @@ export interface FormField {
 	prefill?: unknown;
 	prefill_today?: boolean;
 	previous_btn_text?: string | null;
+	/** Privacy policy checkbox: the link text within `privacy_policy_text`'s `{{link}}` placeholder. */
+	privacy_policy_link_text?: string;
+	/** Privacy policy checkbox: the consent sentence, with a `{{link}}` placeholder for the policy link. */
+	privacy_policy_text?: string;
+	/** Privacy policy checkbox: the policy page opened by the link, in a new tab. */
+	privacy_policy_url?: string;
 	rating_max_value?: number;
 	required?: boolean;
 	rows?: string[];
