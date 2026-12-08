@@ -24,6 +24,7 @@ import ConfirmDialog from "@/components/app/confirm-dialog";
 import FormTagsDialog, {
 	type TaggableForm,
 } from "@/components/app/forms/form-tags-dialog";
+import FolderMark from "@/components/app/icons/folder-mark";
 import { useTRPC } from "@/utils/trpc";
 
 /**
@@ -158,12 +159,7 @@ export default function BulkActionBar({
 									moveToFolder.mutate({ ids: selectedIds, folderId: folder.id })
 								}
 							>
-								<span
-									aria-hidden="true"
-									className="mr-1 inline-block size-2 rounded-full"
-									style={{ backgroundColor: folder.color ?? "#64748b" }}
-								/>
-								{folder.icon ? `${folder.icon} ` : ""}
+								<FolderMark color={folder.color} icon={folder.icon} />
 								{folder.name}
 							</DropdownMenuItem>
 						))}
