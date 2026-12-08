@@ -39,6 +39,7 @@ import {
 } from "./field-groups";
 import { IncomingWebhookPanel } from "./incoming-webhook-panel";
 import { SetupHelpCard } from "./setup-help";
+import { SharePointFields } from "./sharepoint-fields";
 import { TestSendButton } from "./test-send-button";
 
 export interface IntegrationRecord {
@@ -94,6 +95,7 @@ function FieldsFor({
 	setData,
 	setSettings,
 	settings,
+	workspaceId,
 }: {
 	computedVariables: ComputedVariable[];
 	data: IntegrationData;
@@ -103,6 +105,7 @@ function FieldsFor({
 	setData: (data: IntegrationData) => void;
 	setSettings: (settings: IntegrationSettings) => void;
 	settings: IntegrationSettings;
+	workspaceId: string;
 }) {
 	const mentions = fields.map((f) => ({ id: f.id, label: f.name }));
 	const chatMentions = [
@@ -119,6 +122,17 @@ function FieldsFor({
 				mentions={mentions}
 				pdfTemplates={pdfTemplates}
 				setData={setData}
+			/>
+		);
+	}
+	if (integrationId === "sharepoint") {
+		return (
+			<SharePointFields
+				data={data}
+				fields={fields}
+				pdfTemplates={pdfTemplates}
+				setData={setData}
+				workspaceId={workspaceId}
 			/>
 		);
 	}
@@ -364,6 +378,7 @@ export default function IntegrationDialog({
 						setSource={setSource}
 						settings={settings}
 						source={source}
+						workspaceId={form.workspaceId}
 					/>
 				)}
 
@@ -457,6 +472,7 @@ function OutgoingBody({
 	setSource,
 	settings,
 	source,
+	workspaceId,
 }: {
 	computedVariables: ComputedVariable[];
 	condition: SimpleCondition | null;
@@ -472,7 +488,11 @@ function OutgoingBody({
 	setSource: (source: PreviewSource) => void;
 	settings: IntegrationSettings;
 	source: PreviewSource;
+	workspaceId: string;
 }) {
+	// SharePoint writes through Microsoft's API rather than POSTing a body, so
+	// there's no payload to preview: Send test creates a real (marked) item.
+	const hasPayload = integrationId !== "sharepoint";
 	return (
 		<>
 			{integrationId === "email" ? null : (
@@ -488,6 +508,7 @@ function OutgoingBody({
 				setData={setData}
 				setSettings={setSettings}
 				settings={settings}
+				workspaceId={workspaceId}
 			/>
 
 			<SettingsFor
@@ -506,14 +527,21 @@ function OutgoingBody({
 
 			{integrationId === "email" ? null : (
 				<div className="space-y-4 border-border border-t pt-4">
-					<DeliveryPreview
-						data={data}
-						formId={formId}
-						integrationId={integrationId}
-						onSourceChange={setSource}
-						settings={settings}
-						source={source}
-					/>
+					{hasPayload ? (
+						<DeliveryPreview
+							data={data}
+							formId={formId}
+							integrationId={integrationId}
+							onSourceChange={setSource}
+							settings={settings}
+							source={source}
+						/>
+					) : (
+						<p className="text-muted-foreground text-xs">
+							Send test adds a real item to the list, with "[Test]" in front of
+							its Title, using your latest submission or sample answers.
+						</p>
+					)}
 					<TestSendButton
 						data={data}
 						formId={formId}

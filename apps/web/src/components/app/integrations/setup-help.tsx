@@ -107,6 +107,18 @@ const SETUP_HELP: Record<string, SetupHelp> = {
 			"Use Send test to confirm the receiver accepts the payload before relying on it.",
 		],
 	},
+	sharepoint: {
+		docs: {
+			label: "Open Microsoft 365 settings",
+			url: "/dashboard/settings?tab=microsoft",
+		},
+		steps: [
+			"A workspace admin connects Microsoft 365 once, in Settings → Microsoft 365 (step-by-step guide included).",
+			"Pick the site and the list. Columns are matched to form fields with the same name; adjust the rest.",
+			"Lookup columns are matched by the linked list's text (e.g. a property name), person columns by email.",
+			"Use Send test to add a [Test] item, then check it in SharePoint.",
+		],
+	},
 	power_automate: {
 		docs: {
 			label: "Open Power Automate HTTP trigger docs",

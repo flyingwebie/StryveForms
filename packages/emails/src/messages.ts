@@ -22,6 +22,10 @@ import {
 	type IntegrationFailedProps,
 } from "./templates/integration-failed";
 import {
+	MicrosoftConnectionEmail,
+	type MicrosoftConnectionProps,
+} from "./templates/microsoft-connection";
+import {
 	SubmissionNotificationEmail,
 	type SubmissionNotificationProps,
 } from "./templates/submission-notification";
@@ -48,6 +52,8 @@ export const emails = {
 		createElement(ImportFinishedEmail, props),
 	integrationFailed: (props: IntegrationFailedProps): ReactElement =>
 		createElement(IntegrationFailedEmail, props),
+	microsoftConnection: (props: MicrosoftConnectionProps): ReactElement =>
+		createElement(MicrosoftConnectionEmail, props),
 	submissionNotification: (props: SubmissionNotificationProps): ReactElement =>
 		createElement(SubmissionNotificationEmail, props),
 	twoFactorOtp: (props: TwoFactorOtpProps): ReactElement =>

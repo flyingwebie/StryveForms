@@ -36,6 +36,7 @@ describe("integrationTypeCatalog", () => {
 			"activepieces",
 			"albato",
 			"power_automate",
+			"sharepoint",
 		]);
 	});
 

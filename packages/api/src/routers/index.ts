@@ -8,6 +8,7 @@ import { importerRouter } from "./importer";
 import { instanceRouter } from "./instance";
 import { integrationRouter } from "./integration";
 import { mediaRouter } from "./media";
+import { microsoftRouter } from "./microsoft";
 import { pdfRouter } from "./pdf";
 import { publicRouter } from "./public";
 import { shareRouter } from "./share";
@@ -29,6 +30,7 @@ export const appRouter = router({
 	instance: instanceRouter,
 	integration: integrationRouter,
 	media: mediaRouter,
+	microsoft: microsoftRouter,
 	pdf: pdfRouter,
 	public: publicRouter,
 	share: shareRouter,

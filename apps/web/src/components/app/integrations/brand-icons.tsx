@@ -81,6 +81,17 @@ function PowerAutomateGlyph(props: SVGProps<SVGSVGElement>) {
 	);
 }
 
+/** SharePoint list: an original glyph of a list with a linked dot, standing in for a shared list. */
+function SharePointGlyph(props: SVGProps<SVGSVGElement>) {
+	return (
+		<svg aria-hidden="true" fill="none" viewBox="0 0 24 24" {...props}>
+			<circle cx="9" cy="8" fill="currentColor" r="5" />
+			<circle cx="16" cy="14" fill="currentColor" opacity="0.75" r="4.5" />
+			<circle cx="10" cy="18" fill="currentColor" opacity="0.5" r="3.5" />
+		</svg>
+	);
+}
+
 /** Pabbly Connect: a bold "P" monogram, matching Pabbly's own lettermark style. */
 function PabblyGlyph(props: SVGProps<SVGSVGElement>) {
 	return (
@@ -115,6 +126,10 @@ const BRANDS: Record<string, { bg: string; render: () => React.ReactNode }> = {
 		render: () => <SimpleIcon className="size-5" path={siN8n.path} />,
 	},
 	pabbly: { bg: "#11a96d", render: () => <PabblyGlyph className="size-4" /> },
+	sharepoint: {
+		bg: "#038387",
+		render: () => <SharePointGlyph className="size-5" />,
+	},
 	power_automate: {
 		bg: "#0066ff",
 		render: () => <PowerAutomateGlyph className="size-5" />,

@@ -1015,6 +1015,43 @@ export function integrationTypeCatalog(): IntegrationTypeDoc[] {
 		webhookLike("activepieces", "Activepieces"),
 		webhookLike("albato", "Albato"),
 		webhookLike("power_automate", "Power Automate"),
+		{
+			dataFields: [
+				{
+					description:
+						"Graph site id (host,siteGuid,webGuid) and its web URL and name. The workspace must be connected in Settings → Microsoft 365; set the site and list up in the web app's integration dialog, which looks them up for you.",
+					key: "site_id, site_url, site_name",
+					type: "string",
+				},
+				{
+					description: "The SharePoint list's id (GUID) and display name.",
+					key: "list_id, list_name",
+					type: "string",
+				},
+				{
+					description:
+						'Column mapping: [{ column: "<internal column name>", source: { kind: "field", id: "<form field id>" } | { kind: "system", key: "submission_id" | "submitted_at" | "form_title" | "edit_link" } | { kind: "text", value: "<fixed text>" } }]. Lookup columns match the linked list\'s text (or an item id); person columns need an email.',
+					key: "mappings",
+					type: "array",
+				},
+				{
+					description:
+						"Attach the submission's uploaded files to the new item (default true).",
+					key: "attach_files",
+					type: "boolean",
+				},
+				{
+					description:
+						"PDF template id to render and attach as well (optional).",
+					key: "attach_pdf_template_id",
+					type: "string",
+				},
+			],
+			id: "sharepoint",
+			name: "SharePoint list",
+			section: "Automation",
+			settingsFields: [],
+		},
 	];
 }
 

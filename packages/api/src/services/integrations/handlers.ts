@@ -19,9 +19,10 @@ import type { ComputedVariable } from "@StryveForms/forms/types";
 import { displayValueToText } from "@StryveForms/forms/values";
 import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
-import type { AppConfig } from "../../context";
+import type { AppConfig, Services } from "../../context";
 import { shareUrl } from "../../lib/files";
 import type { FormRow } from "../../lib/serialize";
+import { deliverToSharePoint } from "../microsoft/deliver";
 import { renderTemplatePdfForSubmission } from "../pdf/generate";
 import { sanitizeRichText } from "../sanitize";
 import { resolveSender } from "../senders";
@@ -58,6 +59,8 @@ export interface IntegrationRun {
 	mailer: Mailer;
 	/** From address for this workspace (custom SMTP sender), if any. */
 	senderAddress?: string | undefined;
+	/** Mailer, storage and config together: needed by integrations that sign in somewhere (SharePoint). */
+	services?: Services;
 	/** The integration's "Security"/"Payload"/"Advanced" settings jsonb. */
 	settings?: Record<string, unknown>;
 	/** Needed only to render a PDF template's uploaded base file/zone images. */
@@ -759,6 +762,7 @@ export function buildRequest(
 ): OutgoingRequest | null {
 	switch (integrationId) {
 		case "email":
+		case "sharepoint":
 			return null;
 		case "slack":
 			return buildSlack(run);
@@ -779,6 +783,7 @@ export const HANDLERS: Record<string, IntegrationHandler> = {
 	make: automationHandler,
 	n8n: automationHandler,
 	pabbly: automationHandler,
+	sharepoint: (run) => deliverToSharePoint(run, pdfAttachment),
 	power_automate: automationHandler,
 	slack: slackHandler,
 	telegram: telegramHandler,
@@ -800,5 +805,6 @@ export const INTEGRATION_CATALOG = [
 	{ id: "activepieces", name: "Activepieces", section: "Automation" },
 	{ id: "albato", name: "Albato", section: "Automation" },
 	{ id: "power_automate", name: "Power Automate", section: "Automation" },
+	{ id: "sharepoint", name: "SharePoint list", section: "Automation" },
 	{ id: "incoming_webhook", name: "Incoming webhook", section: "Incoming" },
 ] as const;

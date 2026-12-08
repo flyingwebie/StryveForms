@@ -25,7 +25,7 @@ export interface PdfTemplateOption {
 const NONE_VALUE = "none";
 
 /** "Attach PDF": pick a PDF template (or none) to generate and attach for this submission. */
-function AttachPdfField({
+export function AttachPdfField({
 	data,
 	pdfTemplates,
 	setData,

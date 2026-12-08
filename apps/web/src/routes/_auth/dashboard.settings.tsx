@@ -11,6 +11,7 @@ import DeveloperSettingsTab from "@/components/app/settings/developer-tab";
 import EmailDesignSettingsTab from "@/components/app/settings/email-design-tab";
 import EmailSettingsTab from "@/components/app/settings/email-tab";
 import MembersSettingsTab from "@/components/app/settings/members-tab";
+import MicrosoftSettingsTab from "@/components/app/settings/microsoft-tab";
 import RolesSettingsTab from "@/components/app/settings/roles-tab";
 import {
 	SETTINGS_GROUP_ORDER,
@@ -29,6 +30,9 @@ const searchSchema = z.object({
 	/** Opens the import wizard for this source right away. */
 	source: z.enum(["opnform", "jotform", "stryveforms"]).optional(),
 	tab: z.enum(TABS).default("workspace"),
+	/** Set by the Microsoft sign-in redirect: "connected", or the error in microsoft_error. */
+	microsoft: z.string().optional(),
+	microsoft_error: z.string().optional(),
 });
 
 export const Route = createFileRoute("/_auth/dashboard/settings")({
@@ -104,6 +108,9 @@ function SettingsTabContent({
 	}
 	if (tab === "ai") {
 		return <AiSettingsTab key={key} workspace={activeWorkspace} />;
+	}
+	if (tab === "microsoft") {
+		return <MicrosoftSettingsTab key={key} workspace={activeWorkspace} />;
 	}
 	return null;
 }

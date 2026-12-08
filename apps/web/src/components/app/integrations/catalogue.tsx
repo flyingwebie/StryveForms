@@ -15,6 +15,8 @@ export const DESCRIPTIONS: Record<string, string> = {
 	pabbly: "Trigger a Pabbly Connect workflow.",
 	power_automate:
 		"Trigger a Power Automate flow, e.g. add each submission to a SharePoint list.",
+	sharepoint:
+		"Add each submission as an item in a SharePoint list, with its files attached.",
 	slack: "Post new submissions to a Slack channel.",
 	telegram: "Send new submissions to a Telegram chat.",
 	webhook: "POST a JSON payload to any URL you control.",

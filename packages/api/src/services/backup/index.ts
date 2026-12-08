@@ -13,7 +13,11 @@ import {
 	passkey,
 	twoFactor,
 } from "@StryveForms/db/schema/auth";
-import { aiCredential, pdfTemplate } from "@StryveForms/db/schema/features";
+import {
+	aiCredential,
+	microsoftConnection,
+	pdfTemplate,
+} from "@StryveForms/db/schema/features";
 import {
 	folder,
 	form,
@@ -1581,6 +1585,7 @@ export async function writeInstanceArchive(
 		.from(template)
 		.where(isNull(template.workspaceId));
 	const credentials = await db.select().from(aiCredential);
+	const microsoftConnections = await db.select().from(microsoftConnection);
 	const allForms = await db.select().from(form).where(isNull(form.deletedAt));
 	const allFolders = await db.select().from(folder);
 	const allVersions = await db.select().from(formVersion);
@@ -1654,6 +1659,10 @@ export async function writeInstanceArchive(
 	await builder.addJsonl("data/pdfTemplate.jsonl", allPdfTemplates);
 	await builder.addJsonl("data/template.jsonl", globalTemplates);
 	await builder.addJsonl("data/aiCredential.jsonl", credentials);
+	await builder.addJsonl(
+		"data/microsoftConnection.jsonl",
+		microsoftConnections
+	);
 	await builder.addJsonl("data/storedFile.jsonl", allFiles);
 
 	let doneFiles = 0;
@@ -1734,6 +1743,7 @@ const RESTORE_TABLES = [
 	{ key: "pdfTemplate", table: pdfTemplate },
 	{ key: "template", table: template },
 	{ key: "aiCredential", table: aiCredential },
+	{ key: "microsoftConnection", table: microsoftConnection },
 	{ key: "storedFile", table: storedFile },
 ] as const;
 
