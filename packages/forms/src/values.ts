@@ -23,6 +23,29 @@ const UUID_SUFFIX =
 	/_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}(?=\.|$)/i;
 const URL_LIKE = /^https?:\/\//i;
 
+const UNCHECKED_TEXT = new Set(["", "false", "0", "no", "off"]);
+
+/**
+ * Whether a stored checkbox answer counts as ticked. Besides `true`, this
+ * accepts the answers a field had before it was turned into a checkbox
+ * (a one-option choice stores the option, e.g. "Yes" or ["Yes"]).
+ */
+export function isCheckedAnswer(value: unknown): boolean {
+	if (typeof value === "boolean") {
+		return value;
+	}
+	if (typeof value === "number") {
+		return value !== 0;
+	}
+	if (typeof value === "string") {
+		return !UNCHECKED_TEXT.has(value.trim().toLowerCase());
+	}
+	if (Array.isArray(value)) {
+		return value.some(isCheckedAnswer);
+	}
+	return false;
+}
+
 /** `report_<uuid>.pdf` → `report.pdf` (stored names carry a uuid suffix). */
 export function displayFileName(stored: string): string {
 	if (URL_LIKE.test(stored)) {
@@ -99,7 +122,7 @@ export function formatFieldValue(
 	}
 	switch (field.type) {
 		case "checkbox":
-			return value === true || value === "true" || value === 1 ? "Yes" : "No";
+			return isCheckedAnswer(value) ? "Yes" : "No";
 		case "date":
 			return Array.isArray(value)
 				? value.map((v) => formatDate(field, String(v))).join(" – ")

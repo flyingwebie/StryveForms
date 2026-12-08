@@ -10,6 +10,7 @@ import {
 	displayValueToText,
 	fileList,
 	formatFieldValue,
+	isCheckedAnswer,
 } from "@StryveForms/forms/values";
 import fontkit from "@pdf-lib/fontkit";
 import {
@@ -264,7 +265,7 @@ function checkboxIsChecked(
 	value: unknown
 ) {
 	if (field?.type === "checkbox") {
-		return value === true || value === "true" || value === 1;
+		return isCheckedAnswer(value);
 	}
 	if (Array.isArray(value)) {
 		return zone.checkboxValue

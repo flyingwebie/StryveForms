@@ -6,6 +6,7 @@
  */
 
 import { resolveConditionValue } from "./mentions";
+import { isCheckedAnswer } from "./values";
 
 export type LogicAction =
 	| "hide-block"
@@ -310,10 +311,10 @@ function checkboxConditionMet({ operator }: PropertyCondition, value: unknown) {
 	switch (operator) {
 		case "is_checked":
 		case "equals":
-			return value === true;
+			return isCheckedAnswer(value);
 		case "is_not_checked":
 		case "does_not_equal":
-			return value !== true;
+			return !isCheckedAnswer(value);
 		default:
 			return false;
 	}

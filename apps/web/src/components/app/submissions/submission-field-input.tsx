@@ -1,5 +1,6 @@
 import type { FormField } from "@StryveForms/forms/types";
 import { fieldOptions } from "@StryveForms/forms/types";
+import { isCheckedAnswer } from "@StryveForms/forms/values";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import { Input } from "@StryveForms/ui/components/input";
 import { PhoneInput } from "@StryveForms/ui/components/phone-input";
@@ -97,7 +98,7 @@ export default function SubmissionFieldInput({
 		case "checkbox":
 			return (
 				<Checkbox
-					checked={value === true}
+					checked={isCheckedAnswer(value)}
 					onCheckedChange={(c) => onChange(c === true)}
 				/>
 			);

@@ -3,6 +3,7 @@ import {
 	displayFileName,
 	fileList,
 	formatFieldValue,
+	isCheckedAnswer,
 	isFileField,
 } from "@StryveForms/forms/values";
 import { Badge } from "@StryveForms/ui/components/badge";
@@ -385,8 +386,8 @@ export default function AnswerValue({
 	}
 	if (field.type === "checkbox") {
 		return (
-			<Badge variant={value === true ? "default" : "outline"}>
-				{value === true ? "Yes" : "No"}
+			<Badge variant={isCheckedAnswer(value) ? "default" : "outline"}>
+				{isCheckedAnswer(value) ? "Yes" : "No"}
 			</Badge>
 		);
 	}

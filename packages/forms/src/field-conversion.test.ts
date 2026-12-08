@@ -8,6 +8,7 @@ import {
 import { conditionsMet } from "./logic";
 import { defaultFormSettings } from "./settings";
 import type { FormField } from "./types";
+import { formatFieldValue, isCheckedAnswer } from "./values";
 
 const OPTIONS = [
 	{ id: "Cork", name: "Cork" },
@@ -188,5 +189,87 @@ describe("convertFieldInForm", () => {
 				city: ["Dublin", "Cork"],
 			})
 		).toBe(true);
+	});
+});
+
+describe("single-option choice → checkbox", () => {
+	const consent: FormField = {
+		id: "privacy",
+		name: "I accept the Privacy Policy",
+		option_layout: "list",
+		required: true,
+		select: { options: [{ id: "Yes", name: "Yes" }] },
+		type: "select",
+		without_dropdown: true,
+	};
+
+	test("is offered only when the choice has exactly one typed-in option", () => {
+		expect(ids(consent)).toEqual([
+			"select",
+			"multi_select",
+			"checkbox",
+			"toggle_switch",
+		]);
+		expect(ids(radio)).not.toContain("checkbox");
+		expect(
+			ids({
+				...consent,
+				options_source: {
+					kind: "url",
+				} as unknown as FormField["options_source"],
+			})
+		).not.toContain("checkbox");
+	});
+
+	test("drops the options and keeps label, id and required", () => {
+		const next = convertField({ ...consent, prefill: "Yes" }, "checkbox");
+		expect(next).toEqual({
+			id: "privacy",
+			name: "I accept the Privacy Policy",
+			prefill: true,
+			required: true,
+			type: "checkbox",
+		});
+		expect(convertField(consent, "toggle_switch").use_toggle_switch).toBe(true);
+	});
+
+	test("earlier answers read as ticked", () => {
+		const checkbox = convertField(consent, "checkbox");
+		expect(formatFieldValue(checkbox, "Yes")).toBe("Yes");
+		expect(formatFieldValue(checkbox, ["Yes"])).toBe("Yes");
+		expect(formatFieldValue(checkbox, false)).toBe("No");
+		expect(isCheckedAnswer("false")).toBe(false);
+		expect(isCheckedAnswer([])).toBe(false);
+	});
+
+	test("conditions on it become checked / not checked", () => {
+		const banner: FormField = {
+			id: "banner",
+			logic: {
+				actions: ["show-block"],
+				conditions: {
+					identifier: "privacy",
+					value: {
+						operator: "does_not_equal",
+						property_meta: { id: "privacy", type: "select" },
+						value: "Yes",
+					},
+				},
+			},
+			name: "Banner",
+			type: "nf-text",
+		};
+		const next = convertFieldInForm(
+			{ ...defaultFormSettings(), properties: [consent, banner] },
+			"privacy",
+			"checkbox"
+		);
+		const conditions = (next.properties[1] as FormField).logic?.conditions;
+		expect(
+			conditions && "value" in conditions ? conditions.value?.operator : null
+		).toBe("is_not_checked");
+		expect(conditionsMet(conditions ?? null, { privacy: true })).toBe(false);
+		expect(conditionsMet(conditions ?? null, { privacy: "Yes" })).toBe(false);
+		expect(conditionsMet(conditions ?? null, { privacy: false })).toBe(true);
 	});
 });

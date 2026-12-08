@@ -5,7 +5,9 @@
  *
  * Only blocks in the same family can be swapped: their answers have the
  * same shape (or one the renderer and logic engine already tolerate), so
- * earlier submissions keep displaying and conditions keep working.
+ * earlier submissions keep displaying and conditions keep working. The one
+ * cross-family move is a choice with a single option ("Yes") becoming a
+ * checkbox: `isCheckedAnswer` reads its earlier answers as ticked.
  */
 
 import { type BlockDefinition, blockForField, getBlock } from "./blocks";
@@ -13,6 +15,7 @@ import type { ConditionNode, FieldLogic, PropertyCondition } from "./logic";
 import type { FormSettings } from "./settings";
 import type { FormField } from "./types";
 import { fieldOptions } from "./types";
+import { isCheckedAnswer } from "./values";
 
 /** Catalogue ids that can be converted into one another. */
 const FAMILIES: readonly (readonly string[])[] = [
@@ -37,6 +40,41 @@ const BLOCK_ONLY_KEYS: Readonly<Record<string, readonly string[]>> = {
 
 const CHOICE_TYPES = new Set(["select", "multi_select"]);
 
+/** Blocks a single-option choice can become (a lone "Yes" is a checkbox). */
+const YES_NO_BLOCKS = ["checkbox", "toggle_switch"];
+
+/** Choice-only settings a field loses when it becomes a checkbox. */
+const CHOICE_ONLY_KEYS = [
+	"select",
+	"multi_select",
+	"without_dropdown",
+	"allow_creation",
+	"shuffle_options",
+	"options_source",
+	"option_layout",
+	"option_columns",
+	"option_display_mode",
+	"option_image_size",
+	"use_focused_selector",
+	"dropdown_full_width",
+	"min_selection",
+	"max_selection",
+	"placeholder",
+];
+
+/**
+ * A choice field with exactly one typed-in option, e.g. a consent question
+ * whose only answer is "Yes". Fetched options (a data source) can grow, so
+ * those don't count.
+ */
+function isSingleOptionChoice(field: FormField): boolean {
+	return (
+		CHOICE_TYPES.has(field.type) &&
+		!field.options_source &&
+		fieldOptions(field).length === 1
+	);
+}
+
 function familyOf(blockId: string): readonly string[] | undefined {
 	return FAMILIES.find((family) => family.includes(blockId));
 }
@@ -47,7 +85,11 @@ export function conversionTargets(field: FormField): BlockDefinition[] {
 	if (!current) {
 		return [];
 	}
-	return (familyOf(current.id) ?? [])
+	const ids = [
+		...(familyOf(current.id) ?? []),
+		...(isSingleOptionChoice(field) ? YES_NO_BLOCKS : []),
+	];
+	return ids
 		.filter((id) => id !== current.id)
 		.map((id) => getBlock(id))
 		.filter((block): block is BlockDefinition => Boolean(block));
@@ -114,6 +156,20 @@ function convertChoiceField(
 	}
 }
 
+/** A single-option choice as a checkbox (or toggle): ticked means "chose it". */
+function choiceToCheckbox(field: FormField, to: BlockDefinition): FormField {
+	const next: FormField = { ...field, type: "checkbox" };
+	for (const key of CHOICE_ONLY_KEYS) {
+		next[key] = undefined;
+	}
+	next.use_toggle_switch = to.id === "toggle_switch" ? true : undefined;
+	next.prefill =
+		field.prefill === undefined ? undefined : isCheckedAnswer(field.prefill);
+	return Object.fromEntries(
+		Object.entries(next).filter(([, value]) => value !== undefined)
+	) as FormField;
+}
+
 /**
  * Returns `field` as the `targetBlockId` block. Keeps its id, label,
  * options, logic and every shared setting; drops settings that only made
@@ -129,6 +185,9 @@ export function convertField(
 		throw new Error(
 			`Can't turn a "${from?.id ?? field.type}" field into "${targetBlockId}".`
 		);
+	}
+	if (CHOICE_TYPES.has(field.type) && to.type === "checkbox") {
+		return choiceToCheckbox(field, to);
 	}
 	const next: FormField = { ...field, type: to.type };
 	for (const key of BLOCK_ONLY_KEYS[from.id] ?? []) {
@@ -160,6 +219,15 @@ const SELECT_TO_MULTI: Readonly<Record<string, string>> = {
 	equals: "contains",
 };
 
+const CHOICE_TO_CHECKBOX: Readonly<Record<string, string>> = {
+	contains: "is_checked",
+	does_not_contain: "is_not_checked",
+	does_not_equal: "is_not_checked",
+	equals: "is_checked",
+	is_empty: "is_not_checked",
+	is_not_empty: "is_checked",
+};
+
 const MULTI_TO_SELECT: Readonly<Record<string, string>> = {
 	contains: "equals",
 	does_not_contain: "does_not_equal",
@@ -171,6 +239,15 @@ function convertCondition(
 	toType: string
 ): PropertyCondition {
 	let { operator, value } = condition;
+	if (CHOICE_TYPES.has(fromType) && toType === "checkbox") {
+		// The single option is "ticked"; there's no value to compare any more.
+		return {
+			...condition,
+			operator: CHOICE_TO_CHECKBOX[operator] ?? "is_checked",
+			property_meta: { ...condition.property_meta, type: toType },
+			value: undefined,
+		};
+	}
 	if (fromType === "select" && toType === "multi_select") {
 		operator = SELECT_TO_MULTI[operator] ?? operator;
 	} else if (fromType === "multi_select" && toType === "select") {
