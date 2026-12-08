@@ -27,6 +27,12 @@ describe("parseWebhookLikeSettings", () => {
 		}
 	});
 
+	test("defaults Power Automate to the by-name payload style", () => {
+		expect(parseWebhookLikeSettings("power_automate", {}).payloadStyle).toBe(
+			"named"
+		);
+	});
+
 	test("an empty settings object keeps every existing-integration default", () => {
 		const settings = parseWebhookLikeSettings("webhook", {});
 		expect(settings.authType).toBe("none");

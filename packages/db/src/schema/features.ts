@@ -108,3 +108,54 @@ export const aiChat = pgTable(
 	},
 	(t) => [index("ai_chat_user_idx").on(t.workspaceId, t.userId)]
 );
+
+/* -------------------------------------------------------------------------- */
+/*                               Microsoft 365                                */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * A workspace's link to Microsoft 365 (SharePoint lists), through an Entra
+ * app the client registers in their own tenant. Secrets and tokens are
+ * AES-GCM encrypted and never sent to the browser.
+ */
+export const microsoftConnection = pgTable(
+	"microsoft_connection",
+	{
+		id: text("id").primaryKey(),
+		workspaceId: text("workspace_id")
+			.notNull()
+			.references(() => workspace.id, { onDelete: "cascade" }),
+		/** Directory (tenant) ID of the client's Entra app. */
+		tenantId: text("tenant_id").notNull(),
+		/** Application (client) ID of the client's Entra app. */
+		clientId: text("client_id").notNull(),
+		encryptedClientSecret: text("encrypted_client_secret").notNull(),
+		/** When the client secret expires, if the admin entered it: we remind before. */
+		clientSecretExpiresAt: timestamp("client_secret_expires_at", {
+			withTimezone: true,
+		}),
+		/** Set once someone signs in with Microsoft; cleared on disconnect. */
+		encryptedRefreshToken: text("encrypted_refresh_token"),
+		/** Encrypted `{ nonce, verifier, userId, expiresAt }` of a sign-in in progress. */
+		encryptedPendingAuth: text("encrypted_pending_auth"),
+		status: text("status")
+			.$type<"not_connected" | "connected" | "needs_reconnect">()
+			.default("not_connected")
+			.notNull(),
+		accountEmail: text("account_email"),
+		accountName: text("account_name"),
+		connectedById: text("connected_by_id").references(() => user.id, {
+			onDelete: "set null",
+		}),
+		connectedAt: timestamp("connected_at", { withTimezone: true }),
+		/** Last time a token was refreshed: also keeps the refresh token alive. */
+		lastRefreshedAt: timestamp("last_refreshed_at", { withTimezone: true }),
+		/** Why the connection stopped working, in Microsoft's words. */
+		lastError: text("last_error"),
+		/** When admins were last emailed about a lost connection / expiring secret. */
+		lostNotifiedAt: timestamp("lost_notified_at", { withTimezone: true }),
+		expiryRemindedAt: timestamp("expiry_reminded_at", { withTimezone: true }),
+		...timestamps,
+	},
+	(t) => [uniqueIndex("microsoft_connection_workspace_idx").on(t.workspaceId)]
+);

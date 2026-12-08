@@ -14,6 +14,7 @@ import type { Services } from "../../context";
 import type { FormRow } from "../../lib/serialize";
 import { emailBranding } from "../instance";
 import { workspaceMailer } from "../mail";
+import { MicrosoftConnectionLostError } from "../microsoft/connection";
 import {
 	HANDLERS,
 	INTEGRATION_CATALOG,
@@ -185,6 +186,7 @@ async function runOneIntegration(
 		db,
 		form,
 		integrationId: integration.integrationId,
+		services,
 		settings: integration.settings,
 		storage: services.storage,
 		submission,
@@ -216,6 +218,11 @@ async function runOneIntegration(
 			integrationId: integration.id,
 			type: "error",
 		});
+		// A lost Microsoft connection already emailed the workspace's admins
+		// once; don't add one email per submission on top.
+		if (error instanceof MicrosoftConnectionLostError) {
+			return;
+		}
 		await notifyFailure(
 			db,
 			services,

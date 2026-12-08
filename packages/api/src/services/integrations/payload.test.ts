@@ -85,6 +85,33 @@ describe("webhookPayload", () => {
 		expect(payload.data).toEqual({ email: "ada@example.com", name: "Ada" });
 	});
 
+	test("named style keys data by field label, numbering repeated labels", () => {
+		const form = buildForm({
+			properties: [
+				...FIELDS,
+				{ id: "email2", name: "Email", type: "email" },
+				{ id: "untitled", name: " ", type: "text" },
+			] as FormField[],
+		});
+		const payload = webhookPayload(
+			form,
+			buildSubmission({
+				email: "ada@example.com",
+				email2: "ada@work.example.com",
+				name: "Ada",
+				untitled: "x",
+			}),
+			CONFIG,
+			{ legacy: false, named: true }
+		);
+		expect(payload.data).toEqual({
+			Email: "ada@example.com",
+			"Email (2)": "ada@work.example.com",
+			Name: "Ada",
+			untitled: "x",
+		});
+	});
+
 	test("marks a test send", () => {
 		const payload = webhookPayload(buildForm(), submission, CONFIG, {
 			test: true,

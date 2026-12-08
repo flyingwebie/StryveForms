@@ -5,6 +5,7 @@ import { and, eq, isNotNull, lt, sql } from "drizzle-orm";
 
 import type { Services } from "../context";
 import { uploadKeyCreatedAt } from "./backup/index";
+import { checkMicrosoftConnections } from "./microsoft/connection";
 
 const HOUR_MS = 3_600_000;
 const TEMP_FILE_MAX_AGE_MS = 24 * HOUR_MS;
@@ -160,6 +161,7 @@ export function startMaintenance(db: Database, services: Services): () => void {
 			await purgeExpiredBackupFiles(db, services);
 			await purgeAbandonedBackupUploads(services);
 			await purgeAbandonedSetupRestoreUploads(services);
+			await checkMicrosoftConnections(db, services);
 		} catch (error) {
 			console.error("[maintenance]", error);
 		}

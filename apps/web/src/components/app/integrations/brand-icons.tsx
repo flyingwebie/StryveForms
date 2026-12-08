@@ -2,6 +2,7 @@
  * Brand marks for each integration (simple-icons, CC0, where available), shown
  * white on a badge in the brand's colour. Slack, Activepieces, Albato and
  * Pabbly Connect aren't in simple-icons, so those four are hand-drawn below:
+ * (Power Automate is drawn here too: Microsoft's marks aren't in simple-icons.)
  * Slack's real four-colour "swoosh" pinwheel (its license isn't CC0, so it
  * can't ship via simple-icons, but reproducing its well-known public mark
  * here for "which tool this integration posts to" is the same fair use every
@@ -70,6 +71,27 @@ function AlbatoGlyph(props: SVGProps<SVGSVGElement>) {
 	);
 }
 
+/** Power Automate: two stacked chevrons, standing in for a flow running forward. */
+function PowerAutomateGlyph(props: SVGProps<SVGSVGElement>) {
+	return (
+		<svg aria-hidden="true" fill="none" viewBox="0 0 24 24" {...props}>
+			<path d="M3 5h8l6 7-6 7H3l6-7z" fill="currentColor" opacity="0.7" />
+			<path d="M10 5h5l6 7-6 7h-5l6-7z" fill="currentColor" />
+		</svg>
+	);
+}
+
+/** SharePoint list: an original glyph of a list with a linked dot, standing in for a shared list. */
+function SharePointGlyph(props: SVGProps<SVGSVGElement>) {
+	return (
+		<svg aria-hidden="true" fill="none" viewBox="0 0 24 24" {...props}>
+			<circle cx="9" cy="8" fill="currentColor" r="5" />
+			<circle cx="16" cy="14" fill="currentColor" opacity="0.75" r="4.5" />
+			<circle cx="10" cy="18" fill="currentColor" opacity="0.5" r="3.5" />
+		</svg>
+	);
+}
+
 /** Pabbly Connect: a bold "P" monogram, matching Pabbly's own lettermark style. */
 function PabblyGlyph(props: SVGProps<SVGSVGElement>) {
 	return (
@@ -104,6 +126,14 @@ const BRANDS: Record<string, { bg: string; render: () => React.ReactNode }> = {
 		render: () => <SimpleIcon className="size-5" path={siN8n.path} />,
 	},
 	pabbly: { bg: "#11a96d", render: () => <PabblyGlyph className="size-4" /> },
+	sharepoint: {
+		bg: "#038387",
+		render: () => <SharePointGlyph className="size-5" />,
+	},
+	power_automate: {
+		bg: "#0066ff",
+		render: () => <PowerAutomateGlyph className="size-5" />,
+	},
 	// Slack's mark is already multi-colour, so it sits on a white badge instead
 	// of a brand-colour one (otherwise its own purple would clash with the swooshes).
 	slack: { bg: "#ffffff", render: () => <SlackMark className="size-5" /> },

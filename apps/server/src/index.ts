@@ -53,6 +53,11 @@ import { failInterruptedJobs } from "@StryveForms/api/services/import/jobs";
 import { startImportSyncScheduler } from "@StryveForms/api/services/import/sources";
 import { getInstanceSettings } from "@StryveForms/api/services/instance";
 import { startMaintenance } from "@StryveForms/api/services/maintenance";
+import {
+	finishMicrosoftSignIn,
+	loadMicrosoftConnection,
+	startMicrosoftSignIn,
+} from "@StryveForms/api/services/microsoft/connection";
 import { renderTemplatePdfForSubmission } from "@StryveForms/api/services/pdf/generate";
 import { pdfSourceKey } from "@StryveForms/api/services/pdf/keys";
 import {
@@ -99,6 +104,8 @@ import { incomingHooksApi } from "./incoming-hooks-api";
 import { rateLimit } from "./rate-limit";
 import { auth, db, services, trustedOrigins } from "./services";
 import { websiteApi } from "./website-api";
+
+const TRAILING_SLASH_PATTERN = /\/$/;
 
 const app = new Hono();
 const WEBSITE_API_PREFIX = "/api/v1";
@@ -402,6 +409,57 @@ app.post("/api/assets", async (c) => {
 	} catch (error) {
 		return uploadErrorResponse(error);
 	}
+});
+
+/**
+ * "Connect" / "Reconnect" in Settings → Microsoft 365: sends the browser to
+ * the workspace's own Entra app to sign in. Workspace admins only.
+ */
+app.get("/api/microsoft/connect", async (c) => {
+	const settingsUrl = `${services.config.appUrl.replace(TRAILING_SLASH_PATTERN, "")}/dashboard/settings?tab=microsoft`;
+	const session = await auth.api.getSession({ headers: c.req.raw.headers });
+	if (!session) {
+		return c.redirect(`${services.config.appUrl}/login`);
+	}
+	const workspaceId = c.req.query("workspaceId") ?? "";
+	try {
+		await requireWorkspace(
+			db,
+			workspaceId,
+			session.user.id,
+			"manage",
+			"manage_workspace"
+		);
+	} catch {
+		return c.redirect(
+			`${settingsUrl}&microsoft_error=${encodeURIComponent("Only workspace admins can connect Microsoft 365.")}`
+		);
+	}
+	const connection = await loadMicrosoftConnection(db, workspaceId);
+	if (!connection) {
+		return c.redirect(
+			`${settingsUrl}&microsoft_error=${encodeURIComponent("Save the Entra app details first.")}`
+		);
+	}
+	return c.redirect(
+		await startMicrosoftSignIn(db, services, connection, session.user.id)
+	);
+});
+
+/** Where Microsoft sends the browser back after sign-in (the app's redirect URI). */
+app.get("/api/microsoft/callback", async (c) => {
+	const settingsUrl = `${services.config.appUrl.replace(TRAILING_SLASH_PATTERN, "")}/dashboard/settings?tab=microsoft`;
+	const result = await finishMicrosoftSignIn(db, services, {
+		code: c.req.query("code"),
+		error: c.req.query("error"),
+		errorDescription: c.req.query("error_description"),
+		state: c.req.query("state"),
+	});
+	return c.redirect(
+		result.error
+			? `${settingsUrl}&microsoft_error=${encodeURIComponent(result.error)}`
+			: `${settingsUrl}&microsoft=connected`
+	);
 });
 
 app.get("/api/assets/:name", async (c) => {

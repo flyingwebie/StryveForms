@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import {
 	ArchiveIcon,
 	CodeIcon,
+	Grid2X2Icon,
 	InfoIcon,
 	MailIcon,
 	MailOpenIcon,
@@ -29,6 +30,7 @@ export const SETTINGS_TABS = [
 	"import",
 	"backup",
 	"ai",
+	"microsoft",
 	"account",
 	"developers",
 	"about",
@@ -122,6 +124,14 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
 		icon: SparklesIcon,
 		label: "AI assistant",
 		value: "ai",
+	},
+	{
+		description:
+			"Connect Microsoft 365 through your own Entra app, to send submissions to SharePoint lists.",
+		group: "Workspace",
+		icon: Grid2X2Icon,
+		label: "Microsoft 365",
+		value: "microsoft",
 	},
 	{
 		description: "Your name, password, and active sessions.",

@@ -35,6 +35,8 @@ describe("integrationTypeCatalog", () => {
 			"pabbly",
 			"activepieces",
 			"albato",
+			"power_automate",
+			"sharepoint",
 		]);
 	});
 
@@ -61,9 +63,10 @@ describe("integrationTypeCatalog", () => {
 				"pabbly",
 				"activepieces",
 				"albato",
+				"power_automate",
 			].includes(t.id)
 		);
-		expect(webhookLike).toHaveLength(7);
+		expect(webhookLike).toHaveLength(8);
 		for (const entry of webhookLike) {
 			const keys = entry.settingsFields.map((f) => f.key);
 			expect(keys).toContain("auth_type");

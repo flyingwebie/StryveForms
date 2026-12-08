@@ -67,6 +67,22 @@ export function mentionValues(
 	);
 }
 
+/**
+ * `data` keyed by each field's label, for tools that build their mapping UI
+ * from the payload's keys (Power Automate, SharePoint). A label used twice
+ * gets " (2)", " (3)"… so no answer is lost; a field without a label falls
+ * back to its id.
+ */
+function keysByName(fields: FormattedField[]): string[] {
+	const seen = new Map<string, number>();
+	return fields.map((f) => {
+		const base = f.name.trim() || f.id;
+		const count = (seen.get(base) ?? 0) + 1;
+		seen.set(base, count);
+		return count === 1 ? base : `${base} (${count})`;
+	});
+}
+
 export function editSubmissionUrl(
 	form: FormRow,
 	submission: SubmissionRow,
@@ -84,12 +100,15 @@ export function webhookPayload(
 		flat = false,
 		includeMetadata = true,
 		legacy = true,
+		named = false,
 		test = false,
 	}: {
 		/** "flat": `data` is `{ id: value }` — simplest shape for no-code tools. */
 		flat?: boolean;
 		includeMetadata?: boolean;
 		legacy?: boolean;
+		/** "named": `data` is `{ "Field label": value }` — reads well in Power Automate. */
+		named?: boolean;
 		/** Marks a "Send test" payload so the receiver can tell it apart. */
 		test?: boolean;
 	} = {}
@@ -101,20 +120,29 @@ export function webhookPayload(
 		Array.isArray(f.display) && f.display.some((d) => typeof d !== "string")
 			? (f.display as { url: string }[]).map((d) => d.url)
 			: f.raw;
+	const namedKeys = named ? keysByName(fields) : [];
+	let data: Record<string, unknown>;
+	if (named) {
+		data = Object.fromEntries(
+			fields.map((f, i) => [namedKeys[i], fieldValue(f)])
+		);
+	} else if (flat) {
+		data = Object.fromEntries(fields.map((f) => [f.id, fieldValue(f)]));
+	} else {
+		data = Object.fromEntries(
+			fields.map((f) => [
+				f.id,
+				{ name: f.name, type: f.type, value: fieldValue(f) },
+			])
+		);
+	}
 	const payload: Record<string, unknown> = {
 		form_id: form.id,
 		form_slug: form.slug,
 		form_title: form.title,
 		submission_id: submission.publicId,
 		created_at: submission.createdAt.toISOString(),
-		data: flat
-			? Object.fromEntries(fields.map((f) => [f.id, fieldValue(f)]))
-			: Object.fromEntries(
-					fields.map((f) => [
-						f.id,
-						{ name: f.name, type: f.type, value: fieldValue(f) },
-					])
-				),
+		data,
 	};
 	if (legacy) {
 		payload.submission = Object.fromEntries(

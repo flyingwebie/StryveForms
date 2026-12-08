@@ -71,6 +71,7 @@ export async function sendIntegrationTest(
 			integrationId,
 			mailer,
 			senderAddress,
+			services,
 			settings,
 			storage: services.storage,
 			submission,

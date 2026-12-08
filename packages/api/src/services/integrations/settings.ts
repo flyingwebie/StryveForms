@@ -45,15 +45,30 @@ function pickNumber(
 }
 
 /* --------------------------- Webhook-like senders ------------------------- */
-/** Shared by webhook, n8n, zapier, make, pabbly, activepieces, albato — they
+/** Shared by webhook, n8n, zapier, make, pabbly, activepieces, albato, power_automate — they
  * all receive a plain JSON POST, so the same security/payload/advanced
  * knobs apply to every one of them. */
 
 export const AUTH_TYPES = ["none", "bearer", "basic", "api_key"] as const;
 export type AuthType = (typeof AUTH_TYPES)[number];
 
-export const PAYLOAD_STYLES = ["classic", "nested", "flat"] as const;
+export const PAYLOAD_STYLES = ["classic", "nested", "flat", "named"] as const;
 export type PayloadStyle = (typeof PAYLOAD_STYLES)[number];
+
+/**
+ * The payload shape a new integration starts with: classic for the plain
+ * Webhook (existing automations), by-name for Power Automate (its mapping UI
+ * shows the payload's keys, so labels beat field ids), nested for the rest.
+ */
+export function defaultPayloadStyle(integrationId: string): PayloadStyle {
+	if (integrationId === "webhook") {
+		return "classic";
+	}
+	if (integrationId === "power_automate") {
+		return "named";
+	}
+	return "nested";
+}
 
 export interface WebhookLikeSettings {
 	authHeaderName: string;
@@ -71,6 +86,7 @@ export interface WebhookLikeSettings {
 	 * default for the plain Webhook integration, for existing automations.
 	 * "nested": `data: { id: { name, type, value } }` — default for n8n/Zapier/etc.
 	 * "flat": `data: { id: value }` — simplest shape to map in a no-code tool.
+	 * "named": `data: { "Field label": value }` — default for Power Automate.
 	 */
 	payloadStyle: PayloadStyle;
 	retryOnFailure: boolean;
@@ -82,8 +98,7 @@ export function parseWebhookLikeSettings(
 	raw: unknown
 ): WebhookLikeSettings {
 	const input = asRecord(raw);
-	const defaultStyle: PayloadStyle =
-		integrationId === "webhook" ? "classic" : "nested";
+	const defaultStyle = defaultPayloadStyle(integrationId);
 	return {
 		authHeaderName: pickString(input.auth_header_name),
 		authHeaderValue: pickString(input.auth_header_value),
