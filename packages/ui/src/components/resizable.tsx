@@ -1,4 +1,5 @@
 import { cn } from "@StryveForms/ui/lib/utils";
+import type { LayoutStorage } from "react-resizable-panels";
 import * as ResizablePrimitive from "react-resizable-panels";
 
 function ResizablePanelGroup({
@@ -44,10 +45,36 @@ function ResizableHandle({
 	);
 }
 
-export type { PanelImperativeHandle } from "react-resizable-panels";
+export type {
+	LayoutStorage,
+	PanelImperativeHandle,
+} from "react-resizable-panels";
 // Re-exported so consumers can persist layouts (`useDefaultLayout`) and drive
 // collapse/expand imperatively (`PanelImperativeHandle`) without taking a
 // direct dependency on `react-resizable-panels` themselves.
 export { useDefaultLayout } from "react-resizable-panels";
+
+/**
+ * `localStorage` wrapped in try/catch for `useDefaultLayout`'s `storage`
+ * prop. Private browsing, a blocked/full storage quota, or a disabled-
+ * storage browser setting can make `getItem`/`setItem` throw; that must
+ * only skip remembering the panel layout, never crash the resize.
+ */
+export const safeLocalStorage: LayoutStorage = {
+	getItem(key) {
+		try {
+			return window.localStorage.getItem(key);
+		} catch {
+			return null;
+		}
+	},
+	setItem(key, value) {
+		try {
+			window.localStorage.setItem(key, value);
+		} catch {
+			// Ignore — the layout just won't be remembered this session.
+		}
+	},
+};
 
 export { ResizableHandle, ResizablePanel, ResizablePanelGroup };
