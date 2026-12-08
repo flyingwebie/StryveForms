@@ -96,6 +96,10 @@ export interface FormField {
 	id: string;
 	image?: BlockImage;
 	image_block?: string;
+	/** `nf-text`: also show this block's content in the email notification's answers table. Default off. */
+	include_in_email?: boolean;
+	/** `nf-text`: also show this block's content in generated PDFs (auto-generated zones). Default off. */
+	include_in_pdf?: boolean;
 	input_mask?: string;
 	logic?: FieldLogic | null;
 	max_char_limit?: number;
