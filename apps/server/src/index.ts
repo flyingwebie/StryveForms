@@ -413,6 +413,10 @@ app.get("/api/assets/:name", async (c) => {
 	return new Response(blob, {
 		headers: {
 			"Cache-Control": "public, max-age=31536000, immutable",
+			// Opened directly, an uploaded SVG (e.g. a workspace icon) must not
+			// run script; this has no effect when it's shown through <img>.
+			"Content-Security-Policy":
+				"default-src 'none'; img-src 'self' data:; media-src 'self'; style-src 'unsafe-inline'; sandbox",
 			"Content-Type": IMAGE_TYPES.test(type)
 				? type
 				: "application/octet-stream",

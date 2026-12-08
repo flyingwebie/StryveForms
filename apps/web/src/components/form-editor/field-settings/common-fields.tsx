@@ -23,6 +23,7 @@ import { RichTextEditor } from "@StryveForms/ui/components/rich-text-editor";
 import { TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { useEditor } from "../state/editor-context";
+import { visibilityOf } from "./logic/logic-section";
 
 const WIDTHS: { label: string; value: FieldWidth }[] = [
 	{ label: "Full", value: "full" },
@@ -40,14 +41,25 @@ const ALIGNS: { label: string; value: FieldAlign }[] = [
 	{ label: "Justify", value: "justify" },
 ];
 
+/** A single-choice `select` shown as a native dropdown (not radios, not the searchable combobox). */
+function isPlainDropdown(field: FormField): boolean {
+	return (
+		field.type === "select" && !field.without_dropdown && !field.allow_creation
+	);
+}
+
 function VisibilityFields({ field }: { field: FormField }) {
 	const { updateField } = useEditor();
+	// "Show only when…" (Logic tab) keeps the field hidden until its rule
+	// matches, so Required still matters for it.
+	const shownByLogic = visibilityOf(field) === "show-when";
+	const lockedByHidden = Boolean(field.hidden) && !shownByLogic;
 	return (
 		<FieldSet className="flex flex-col gap-3">
 			<Field orientation="horizontal">
 				<Checkbox
 					checked={Boolean(field.required)}
-					disabled={Boolean(field.hidden)}
+					disabled={lockedByHidden}
 					id={`${field.id}-required`}
 					onCheckedChange={(checked) =>
 						updateField(field.id, { required: checked === true })
@@ -69,14 +81,16 @@ function VisibilityFields({ field }: { field: FormField }) {
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-hidden`}>Hidden</FieldLabel>
 					<FieldDescription>
-						Removed from the form. Logic can still show it.
+						{shownByLogic
+							? "Hidden until its rule in the Logic tab shows it."
+							: "Removed from the form. Use the Logic tab to show it only for certain answers."}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
 			<Field orientation="horizontal">
 				<Checkbox
 					checked={Boolean(field.disabled)}
-					disabled={Boolean(field.hidden)}
+					disabled={lockedByHidden}
 					id={`${field.id}-disabled`}
 					onCheckedChange={(checked) =>
 						updateField(field.id, { disabled: checked === true })
@@ -248,7 +262,7 @@ export function CommonFieldSettings({
 			<FieldSet className={showWidth ? "grid grid-cols-2 gap-2" : undefined}>
 				{showWidth ? (
 					<Field>
-						<FieldLabel htmlFor={`${field.id}-width`}>Width</FieldLabel>
+						<FieldLabel htmlFor={`${field.id}-width`}>Column width</FieldLabel>
 						<NativeSelect
 							id={`${field.id}-width`}
 							onChange={(e) =>
@@ -288,6 +302,32 @@ export function CommonFieldSettings({
 					</FieldDescription>
 				</Field>
 			</FieldSet>
+			{isPlainDropdown(field) ? (
+				<Field>
+					<FieldLabel htmlFor={`${field.id}-input-width`}>
+						Dropdown width
+					</FieldLabel>
+					<NativeSelect
+						id={`${field.id}-input-width`}
+						onChange={(e) =>
+							updateField(field.id, {
+								dropdown_full_width: e.target.value === "full",
+							})
+						}
+						value={field.dropdown_full_width ? "full" : "auto"}
+					>
+						<NativeSelectOption value="auto">
+							Auto (fits the longest option)
+						</NativeSelectOption>
+						<NativeSelectOption value="full">
+							Full (fills the column)
+						</NativeSelectOption>
+					</NativeSelect>
+					<FieldDescription>
+						How wide the dropdown itself is inside the field's column.
+					</FieldDescription>
+				</Field>
+			) : null}
 			<Field>
 				<FieldContent>
 					<FieldDescription>

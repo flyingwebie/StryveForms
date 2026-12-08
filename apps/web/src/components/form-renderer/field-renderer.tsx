@@ -1,3 +1,4 @@
+import type { FieldLayout } from "@StryveForms/forms/settings";
 import type { FormField } from "@StryveForms/forms/types";
 import type { ReactElement } from "react";
 import { FieldWrapper } from "./field-wrapper";
@@ -56,6 +57,8 @@ export interface FieldRendererProps {
 	disabled: boolean;
 	error?: string;
 	field: FormField;
+	/** Classic forms: stacked labels, side labels, or two columns. */
+	fieldLayout?: FieldLayout | undefined;
 	formSlug: string;
 	hidden: boolean;
 	mentionValues: Record<string, unknown>;
@@ -79,6 +82,7 @@ export function FieldRenderer({
 	disabled,
 	error,
 	field,
+	fieldLayout,
 	formSlug,
 	hidden,
 	mentionValues,
@@ -124,6 +128,7 @@ export function FieldRenderer({
 		<FieldWrapper
 			error={error}
 			field={field}
+			fieldLayout={fieldLayout}
 			inlineLabel={hasInlineLabel(field)}
 			mentionValues={mentionValues}
 			presentation={presentation}

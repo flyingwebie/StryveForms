@@ -21,6 +21,7 @@ import {
 	MoreHorizontalIcon,
 	PencilIcon,
 	Share2Icon,
+	TagIcon,
 	Trash2Icon,
 	UploadIcon,
 } from "lucide-react";
@@ -28,6 +29,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import ConfirmDialog from "@/components/app/confirm-dialog";
+import FormTagsDialog from "@/components/app/forms/form-tags-dialog";
 import ShareDialog from "@/components/app/share/share-dialog";
 import SaveAsTemplateDialog from "@/components/app/templates/save-as-template-dialog";
 import { useTRPC } from "@/utils/trpc";
@@ -36,6 +38,7 @@ export interface FormMenuTarget {
 	id: string;
 	slug: string;
 	submissionsCount: number;
+	tags?: string[] | null;
 	title: string;
 	visibility: string;
 }
@@ -58,6 +61,7 @@ export default function FormMenu({
 	const [confirmOpen, setConfirmOpen] = useState(false);
 	const [shareOpen, setShareOpen] = useState(false);
 	const [templateOpen, setTemplateOpen] = useState(false);
+	const [tagsOpen, setTagsOpen] = useState(false);
 
 	const foldersQuery = useQuery(
 		trpc.folder.list.queryOptions({ workspaceId, kind: "form" })
@@ -190,6 +194,9 @@ export default function FormMenu({
 						<CopyIcon /> Duplicate
 						<DropdownMenuShortcut>⌘D</DropdownMenuShortcut>
 					</DropdownMenuItem>
+					<DropdownMenuItem onClick={() => setTagsOpen(true)}>
+						<TagIcon /> Tags…
+					</DropdownMenuItem>
 					<DropdownMenuItem onClick={() => setTemplateOpen(true)}>
 						<Share2Icon /> Save as template
 					</DropdownMenuItem>
@@ -270,6 +277,12 @@ export default function FormMenu({
 				formId={form.id}
 				onOpenChange={setShareOpen}
 				open={shareOpen}
+			/>
+			<FormTagsDialog
+				forms={[form]}
+				onOpenChange={setTagsOpen}
+				open={tagsOpen}
+				workspaceId={workspaceId}
 			/>
 			<SaveAsTemplateDialog
 				formId={form.id}

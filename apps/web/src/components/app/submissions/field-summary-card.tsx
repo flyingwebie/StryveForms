@@ -9,15 +9,20 @@ import { InboxIcon, type LucideIcon, StarIcon } from "lucide-react";
 
 interface DistributionItem {
 	count: number;
+	/** The folded "Other (n values)" row. */
+	isOther?: boolean;
 	percentage: number;
 	value: string;
 }
+
+export type SummarySection = "charts" | "numbers" | "open" | "personal";
 
 export interface FieldSummary {
 	answeredCount: number;
 	data: Record<string, unknown>;
 	id: string;
 	name: string;
+	section?: SummarySection;
 	summaryType: string;
 	type: string;
 }
@@ -40,19 +45,38 @@ function EmptyMini({
 	);
 }
 
-function DistributionBar({ item }: { item: DistributionItem }) {
+/**
+ * One answer's share: label and count above a thin bar. Bars are scaled to
+ * the most common answer (not to 100%) so differences stay visible; the
+ * percentage of respondents is printed, and the whole row is the hover target.
+ */
+function DistributionBar({
+	item,
+	max,
+}: {
+	item: DistributionItem;
+	max: number;
+}) {
+	const width = max ? (item.count / max) * 100 : 0;
 	return (
-		<div className="space-y-1">
-			<div className="flex items-center justify-between gap-2 text-sm">
-				<span className="truncate">{item.value}</span>
-				<span className="shrink-0 text-muted-foreground">
+		<div
+			className="group/bar space-y-1 rounded-md"
+			title={`${item.value}: ${item.count.toLocaleString()} (${item.percentage}% of answers)`}
+		>
+			<div className="flex items-baseline justify-between gap-3 text-sm">
+				<span
+					className={`min-w-0 truncate ${item.isOther ? "text-muted-foreground italic" : ""}`}
+				>
+					{item.value}
+				</span>
+				<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
 					{item.count.toLocaleString()} · {item.percentage}%
 				</span>
 			</div>
 			<div className="h-2 w-full rounded-full bg-muted">
 				<div
-					className="h-full rounded-full bg-primary"
-					style={{ width: `${item.percentage}%` }}
+					className={`h-full rounded-full transition-opacity group-hover/bar:opacity-80 ${item.isOther ? "bg-muted-foreground/40" : "bg-primary"}`}
+					style={{ width: `${Math.max(width, 1)}%` }}
 				/>
 			</div>
 		</div>
@@ -63,10 +87,11 @@ function DistributionBars({ items }: { items: DistributionItem[] }) {
 	if (items.length === 0) {
 		return <EmptyMini />;
 	}
+	const max = Math.max(...items.map((item) => item.count));
 	return (
 		<div className="space-y-2.5">
-			{items.slice(0, 8).map((item) => (
-				<DistributionBar item={item} key={item.value} />
+			{items.map((item) => (
+				<DistributionBar item={item} key={item.value} max={max} />
 			))}
 		</div>
 	);
@@ -130,6 +155,7 @@ function RatingSummary({ data }: { data: Record<string, unknown> }) {
 		return <EmptyMini icon={StarIcon} />;
 	}
 	const sorted = [...items].sort((a, b) => Number(b.value) - Number(a.value));
+	const max = Math.max(...sorted.map((item) => item.count));
 	return (
 		<div className="space-y-2.5">
 			{sorted.map((item) => (
@@ -139,6 +165,7 @@ function RatingSummary({ data }: { data: Record<string, unknown> }) {
 						value: `${item.value} ${item.value === "1" ? "star" : "stars"}`,
 					}}
 					key={item.value}
+					max={max}
 				/>
 			))}
 		</div>
@@ -256,13 +283,17 @@ export default function FieldSummaryCard({
 		summary.summaryType === "rating"
 			? (summary.data.average as number | null)
 			: null;
+	const fromText = summary.data.fromText === true;
 	return (
 		<Card>
 			<CardHeader className="flex-row items-start justify-between gap-3">
-				<div>
-					<CardTitle>{summary.name}</CardTitle>
+				<div className="min-w-0 space-y-0.5">
+					<CardTitle className="leading-snug">{summary.name}</CardTitle>
 					<p className="text-muted-foreground text-xs">
 						{answeredLabel(summary.answeredCount)}
+						{fromText
+							? ` · grouped from free-text answers (${summary.data.distinctCount as number} distinct)`
+							: ""}
 					</p>
 				</div>
 				{average === null ? null : <RatingAverageBadge average={average} />}

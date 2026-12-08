@@ -22,6 +22,7 @@ import {
 } from "@StryveForms/ui/components/radio-group";
 import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
+import { choiceLayout } from "../choice-layout";
 import { ChoiceOption, optionLetter } from "../choice-option";
 import { choiceOptionTheme, compositeInputClass } from "../theme";
 import type { FieldComponentProps } from "../types";
@@ -211,8 +212,9 @@ export function SelectField({
 	}
 
 	if (field.use_focused_selector) {
+		const cards = choiceLayout(field, "grid-2");
 		return (
-			<div className="grid grid-cols-1 gap-2 sm:grid-cols-2" id={id}>
+			<div className={cards.container} id={id}>
 				{options.map((option, index) => {
 					const selected = current === option.name;
 					// "image_only" shows just the picture; the label still reaches
@@ -248,10 +250,11 @@ export function SelectField({
 		);
 	}
 
+	const layout = choiceLayout(field);
 	return (
 		<RadioGroup
 			aria-required={required}
-			className="flex flex-col gap-2"
+			className={layout.container}
 			id={id}
 			onValueChange={(v) => onChange(v)}
 			value={current}
@@ -262,7 +265,7 @@ export function SelectField({
 				const selected = current === option.name;
 				return (
 					<label
-						className={choiceOptionTheme({ selected })}
+						className={`${choiceOptionTheme({ selected })} ${layout.item}`}
 						htmlFor={`${id}-${option.id}`}
 						key={option.id}
 					>
@@ -281,7 +284,7 @@ export function SelectField({
 									width={32}
 								/>
 							) : null}
-							<span className={imageOnly ? "sr-only" : "min-w-0 truncate"}>
+							<span className={imageOnly ? "sr-only" : layout.label}>
 								{option.name}
 							</span>
 						</span>

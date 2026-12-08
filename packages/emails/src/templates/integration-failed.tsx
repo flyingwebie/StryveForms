@@ -1,9 +1,18 @@
 /** @jsxImportSource react */
 import { type EmailBranding, EmailLayout } from "../components/layout";
-import { ActionButton, Panel, Paragraph } from "../components/primitives";
+import {
+	ActionButton,
+	Panel,
+	Paragraph,
+	PlainTextBody,
+} from "../components/primitives";
+import type { IntegrationFailedContent } from "../template-content";
+import { resolveTemplateContent } from "../template-content";
 
 export interface IntegrationFailedProps {
 	branding?: EmailBranding;
+	/** Overrides this template's body/button copy; unset fields keep today's text. */
+	content?: IntegrationFailedContent;
 	error: string;
 	formTitle: string;
 	formUrl: string;
@@ -12,23 +21,22 @@ export interface IntegrationFailedProps {
 
 export function IntegrationFailedEmail({
 	branding,
+	content,
 	error,
 	formTitle,
 	formUrl,
 	integrationName,
 }: IntegrationFailedProps) {
+	const resolved = resolveTemplateContent("integration-failed", content, {
+		formTitle,
+		integrationName,
+	});
 	return (
-		<EmailLayout
-			branding={branding}
-			preview={`${integrationName} failed for “${formTitle}”`}
-		>
+		<EmailLayout branding={branding} preview={resolved.subject}>
 			<Paragraph>Hello,</Paragraph>
-			<Paragraph>
-				We tried to run the <b>{integrationName}</b> integration for your form “
-				{formTitle}”, but it failed. Here is the error we got:
-			</Paragraph>
+			<PlainTextBody text={resolved.body} />
 			<Panel>{error}</Panel>
-			<ActionButton href={formUrl}>Open integration settings</ActionButton>
+			<ActionButton href={formUrl}>{resolved.buttonLabel}</ActionButton>
 		</EmailLayout>
 	);
 }

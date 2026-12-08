@@ -11,7 +11,11 @@
  *   after the check. IP literals are checked up front.
  * - Redirects are followed by hand (at most 3) and each hop is checked again.
  * - 10 s time limit, 1 MB size limit, no compression, no cookies, nothing of
- *   the owner's session is sent. Error messages never repeat the response.
+ *   the owner's session is sent. Error messages never repeat the response; a
+ *   successful response is returned to the owner so they can see what the URL
+ *   sends and pick the list and keys.
+ * - Sign-in headers (API key, token) go only to the URL's own origin, never to
+ *   a redirect on another site.
  * - Each user can fetch 20 times a minute.
  */
 
@@ -171,7 +175,11 @@ async function handleResponse(
 	return { body, contentType, kind: "done" };
 }
 
-function requestOnce(url: URL, deadline: number): Promise<Hop> {
+function requestOnce(
+	url: URL,
+	deadline: number,
+	extraHeaders: Record<string, string>
+): Promise<Hop> {
 	const remaining = deadline - Date.now();
 	if (remaining <= 0) {
 		return Promise.reject(
@@ -188,6 +196,7 @@ function requestOnce(url: URL, deadline: number): Promise<Hop> {
 					accept: "application/json, text/plain;q=0.9, text/csv;q=0.8",
 					"accept-encoding": "identity",
 					"user-agent": "StryveForms-OptionFetcher/1.0",
+					...extraHeaders,
 				},
 				lookup: guardedLookup,
 				method: "GET",
@@ -218,21 +227,44 @@ function requestOnce(url: URL, deadline: number): Promise<Hop> {
 	});
 }
 
-/** Downloads `source.url` (following checked redirects) and parses the options. */
-export async function fetchOptionSource(
-	source: OptionSource
-): Promise<ParsedOptions> {
+export interface OptionSourceResponse {
+	body: string;
+	contentType: string;
+}
+
+/**
+ * Downloads `url` (following checked redirects). `authHeaders` are sent only
+ * while the request stays on the first URL's origin.
+ */
+export async function downloadOptionSource(
+	rawUrl: string,
+	authHeaders: Record<string, string> = {}
+): Promise<OptionSourceResponse> {
 	const deadline = Date.now() + TIMEOUT_MS;
-	let url = checkOptionSourceUrl(source.url);
+	let url = checkOptionSourceUrl(rawUrl);
+	const { origin } = url;
 	for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
+		const headers = url.origin === origin ? authHeaders : {};
 		// biome-ignore lint/performance/noAwaitInLoops: each redirect hop depends on the previous answer.
-		const result = await requestOnce(url, deadline);
+		const result = await requestOnce(url, deadline, headers);
 		if (result.kind === "done") {
-			return parseOptionSource(result.body, result.contentType, source);
+			return { body: result.body, contentType: result.contentType };
 		}
 		url = checkOptionSourceUrl(result.location.toString());
 	}
 	throw new OptionSourceError("The URL redirected too many times.");
+}
+
+/** Downloads `source.url` and parses the options. */
+export async function fetchOptionSource(
+	source: OptionSource,
+	authHeaders: Record<string, string> = {}
+): Promise<ParsedOptions> {
+	const { body, contentType } = await downloadOptionSource(
+		source.url,
+		authHeaders
+	);
+	return parseOptionSource(body, contentType, source);
 }
 
 const attempts = new Map<string, { count: number; resetAt: number }>();

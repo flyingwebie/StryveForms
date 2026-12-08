@@ -11,6 +11,7 @@ import {
 	storedFile,
 } from "@StryveForms/db/schema/forms";
 import { emails } from "@StryveForms/emails/messages";
+import { resolveTemplateContent } from "@StryveForms/emails/template-content";
 import { convertedFileName } from "@StryveForms/forms/file-names";
 import { and, eq, inArray, sql } from "drizzle-orm";
 import type { Services } from "../../context";
@@ -358,24 +359,34 @@ async function sendSummaryEmail(
 	const { config } = services;
 	const { progress, warnings } = input.reporter;
 	const sourceName = SOURCE_NAMES[input.source];
+	const branding = await emailBranding(db, config);
+	const content = branding.templateContentOverrides?.["import-finished"];
+	const counts = {
+		files: progress.files.done,
+		forms: progress.forms.done,
+		integrations: progress.integrations.done,
+		submissions: progress.submissions.done,
+	};
+	const statusWord = input.status === "completed" ? "is done" : "failed";
+	const resolved = resolveTemplateContent("import-finished", content, {
+		files: String(counts.files),
+		forms: String(counts.forms),
+		integrations: String(counts.integrations),
+		sourceName,
+		statusWord,
+		submissions: String(counts.submissions),
+	});
 	await services.mailer.send({
 		react: emails.importFinished({
-			branding: await emailBranding(db, config),
-			counts: {
-				files: progress.files.done,
-				forms: progress.forms.done,
-				integrations: progress.integrations.done,
-				submissions: progress.submissions.done,
-			},
+			branding,
+			content,
+			counts,
 			dashboardUrl: `${config.appUrl}/dashboard`,
 			errors: warnings,
 			sourceName,
 			status: input.status,
 		}),
-		subject:
-			input.status === "completed"
-				? `Your ${sourceName} import is done`
-				: `Your ${sourceName} import failed`,
+		subject: resolved.subject,
 		to: owner.email,
 	});
 }

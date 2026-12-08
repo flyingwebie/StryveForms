@@ -7,6 +7,13 @@ import { type FormDictionary, formatString } from "./i18n";
 import { outlineButtonTheme, submitButtonTheme } from "./theme";
 import type { FormEngine } from "./use-form-engine";
 
+/** Vertical gap between fields for each Classic "Field spacing" choice. */
+const FIELD_SPACING_CLASS: Record<string, string> = {
+	compact: "gap-y-3",
+	normal: "gap-y-5",
+	relaxed: "gap-y-8",
+};
+
 /** "3 fields need your attention — Full name, rating and consent are required…" — shown after a failed submit attempt, listing only the current page's invalid fields. */
 function ErrorSummary({
 	currentPage,
@@ -89,7 +96,9 @@ export function ClassicPresentation({
 					</span>
 				</div>
 			) : null}
-			<div className="grid grid-cols-12 gap-x-4 gap-y-5">
+			<div
+				className={`grid grid-cols-12 gap-x-4 ${FIELD_SPACING_CLASS[form.fieldSpacing] ?? FIELD_SPACING_CLASS.normal}`}
+			>
 				{currentPage.map((field) => {
 					const state = stateFor(field);
 					return (
@@ -98,6 +107,7 @@ export function ClassicPresentation({
 							disabled={disabled || state.disabled}
 							error={errors[field.id]}
 							field={field}
+							fieldLayout={form.fieldLayout}
 							formSlug={formSlug}
 							hidden={state.hidden}
 							key={field.id}

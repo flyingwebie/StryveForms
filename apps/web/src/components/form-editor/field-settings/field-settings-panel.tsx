@@ -6,8 +6,11 @@ import {
 	TabsTrigger,
 } from "@StryveForms/ui/components/tabs";
 
+import { useState } from "react";
+
 import { useEditor } from "../state/editor-context";
 import { CommonFieldSettings } from "./common-fields";
+import { DataSourceSection } from "./data-source-section";
 import { FocusedImagePanel } from "./focused-image-panel";
 import { LogicSection } from "./logic/logic-section";
 import { BarcodePanel } from "./type-panels/barcode-panel";
@@ -54,7 +57,13 @@ const WITH_VALIDATION = new Set([
 	"signature",
 ]);
 
-function TypeSpecificPanel({ field }: { field: FormField }) {
+function TypeSpecificPanel({
+	field,
+	onOpenDataSource,
+}: {
+	field: FormField;
+	onOpenDataSource: () => void;
+}) {
 	if (TEXT_SHAPED.has(field.type) || field.type === "email") {
 		return <TextPanel field={field} />;
 	}
@@ -65,7 +74,7 @@ function TypeSpecificPanel({ field }: { field: FormField }) {
 		return <DatePanel field={field} />;
 	}
 	if (SELECT_SHAPED.has(field.type)) {
-		return <SelectPanel field={field} />;
+		return <SelectPanel field={field} onOpenDataSource={onOpenDataSource} />;
 	}
 	if (field.type === "rating" || NUMERIC_SHAPED.has(field.type)) {
 		return <NumericPanel field={field} />;
@@ -85,6 +94,7 @@ function TypeSpecificPanel({ field }: { field: FormField }) {
 export function FieldSettingsPanel() {
 	const { readOnly, selectedField, state } = useEditor();
 	const field = selectedField;
+	const [tab, setTab] = useState("general");
 
 	if (!field) {
 		return (
@@ -95,6 +105,14 @@ export function FieldSettingsPanel() {
 	}
 
 	const isLayoutBlock = LAYOUT_SHAPED.has(field.type);
+	const hasDataSource = SELECT_SHAPED.has(field.type);
+	const hasValidation = WITH_VALIDATION.has(field.type);
+	// A tab this field doesn't have (after picking another field) falls back to General.
+	const activeTab =
+		(tab === "source" && !hasDataSource) ||
+		(tab === "validation" && !hasValidation)
+			? "general"
+			: tab;
 	const isFocused = state.settings.presentationStyle === "focused";
 
 	return (
@@ -129,7 +147,7 @@ export function FieldSettingsPanel() {
 						</TabsContent>
 					</Tabs>
 				) : (
-					<Tabs className="flex-1" defaultValue="general">
+					<Tabs className="flex-1" onValueChange={setTab} value={activeTab}>
 						<div className="border-b px-4">
 							<TabsList className="gap-4 p-0" variant="line">
 								<TabsTrigger className="px-0.5 py-3" value="general">
@@ -141,7 +159,12 @@ export function FieldSettingsPanel() {
 								<TabsTrigger className="px-0.5 py-3" value="logic">
 									Logic
 								</TabsTrigger>
-								{WITH_VALIDATION.has(field.type) ? (
+								{hasDataSource ? (
+									<TabsTrigger className="px-0.5 py-3" value="source">
+										Data source
+									</TabsTrigger>
+								) : null}
+								{hasValidation ? (
 									<TabsTrigger className="px-0.5 py-3" value="validation">
 										Validation
 									</TabsTrigger>
@@ -171,7 +194,10 @@ export function FieldSettingsPanel() {
 							className="flex flex-col gap-4 p-4 pb-24"
 							value="options"
 						>
-							<TypeSpecificPanel field={field} />
+							<TypeSpecificPanel
+								field={field}
+								onOpenDataSource={() => setTab("source")}
+							/>
 						</TabsContent>
 						<TabsContent
 							className="flex flex-col gap-4 p-4 pb-24"
@@ -179,12 +205,23 @@ export function FieldSettingsPanel() {
 						>
 							<LogicSection field={field} />
 						</TabsContent>
-						{WITH_VALIDATION.has(field.type) ? (
+						{hasDataSource ? (
+							<TabsContent
+								className="flex flex-col gap-4 p-4 pb-24"
+								value="source"
+							>
+								<DataSourceSection field={field} key={field.id} />
+							</TabsContent>
+						) : null}
+						{hasValidation ? (
 							<TabsContent
 								className="flex flex-col gap-4 p-4 pb-24"
 								value="validation"
 							>
-								<ValidationSection field={field} />
+								<ValidationSection
+									field={field}
+									onOpenLogic={() => setTab("logic")}
+								/>
 							</TabsContent>
 						) : null}
 					</Tabs>

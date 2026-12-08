@@ -2,6 +2,7 @@ import type { PublicFormDto } from "@StryveForms/api/lib/serialize";
 import { blockForField } from "@StryveForms/forms/blocks";
 import {
 	resolveClassicLayout,
+	resolveFieldArrangement,
 	resolveTopImage,
 } from "@StryveForms/forms/brand";
 import {
@@ -54,6 +55,7 @@ function classicPresentationFor(
 			| "card-on-background"
 			| "header-image"
 			| "card-with-header"
+			| "simple"
 			| undefined,
 		coverPicture,
 		headerImage: (nested.headerImage as string | null | undefined) ?? null,
@@ -139,6 +141,7 @@ function buildPreviewForm(
 		classicLayout: classicPresentation.classicLayout,
 		logoAlignment: classicPresentation.logoAlignment,
 		showBrandLogo: classicPresentation.showBrandLogo,
+		...resolveFieldArrangement(nested),
 		focusedImageLayoutDefault:
 			(nested.focusedImageLayoutDefault as string | undefined) ?? "none",
 	};

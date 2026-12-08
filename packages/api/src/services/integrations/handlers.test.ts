@@ -172,6 +172,24 @@ describe("composeEmail", () => {
 		expect(composed.fromAddress).toBe("workspace@example.com");
 	});
 
+	it("prefers the picked sender's address over the SMTP sender address", () => {
+		const composed = composeEmail({
+			config: CONFIG,
+			data: { senderId: "cork" },
+			form: buildForm(),
+			senderAddress: "smtp@example.com",
+			submission: buildSubmission({}),
+			workspaceSettings: {
+				senders: [
+					{ address: "main@example.com", id: "main", name: "Main" },
+					{ address: "cork@example.com", id: "cork", name: "Cork" },
+				],
+			},
+		});
+		expect(composed.fromAddress).toBe("cork@example.com");
+		expect(composed.senderName).toBe("Cork");
+	});
+
 	it("falls back to the legacy sender_email field when there's no workspace sender", () => {
 		const composed = composeEmail({
 			config: CONFIG,

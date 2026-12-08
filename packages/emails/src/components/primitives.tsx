@@ -4,6 +4,11 @@ import type { ReactNode } from "react";
 
 import { useEmailTheme } from "./theme";
 
+/** Splits a plain-text body override into paragraphs on a blank line. */
+const PARAGRAPH_BREAK = /\n{2,}/;
+/** A paragraph that is only whitespace, dropped before rendering. */
+const BLANK_PARAGRAPH = /^\s*$/;
+
 export function EmailHeading({ children }: { children: ReactNode }) {
 	const theme = useEmailTheme();
 	return (
@@ -99,6 +104,43 @@ export function Panel({ children }: { children: ReactNode }) {
 				{children}
 			</Text>
 		</Section>
+	);
+}
+
+/**
+ * Renders a resolved `body` content override as safe inline paragraphs: a
+ * blank line starts a new paragraph, a single line break becomes `<br />`.
+ * The text is never interpreted as HTML — it only ever reaches this
+ * component already resolved by `resolveTemplateContent` (template-content.ts),
+ * so an admin's plain-text copy can't inject markup into the email.
+ */
+export function PlainTextBody({ text }: { text: string }) {
+	const theme = useEmailTheme();
+	const paragraphs = text
+		.split(PARAGRAPH_BREAK)
+		.map((p) => p.trim())
+		.filter((p) => !BLANK_PARAGRAPH.test(p));
+	return (
+		<>
+			{paragraphs.map((paragraph) => (
+				<Text
+					className="sf-text"
+					key={paragraph}
+					style={{
+						color: theme.textColor,
+						fontFamily: theme.fontStack,
+						fontSize: "15px",
+						lineHeight: "24px",
+						margin: "0 0 16px",
+						// A manual `\n` inside one paragraph becomes a line break; the
+						// text itself is never interpreted as HTML.
+						whiteSpace: "pre-wrap",
+					}}
+				>
+					{paragraph}
+				</Text>
+			))}
+		</>
 	);
 }
 

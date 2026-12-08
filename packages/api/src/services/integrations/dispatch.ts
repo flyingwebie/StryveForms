@@ -6,6 +6,7 @@ import {
 	workspace,
 } from "@StryveForms/db/schema/forms";
 import { emails } from "@StryveForms/emails/messages";
+import { resolveTemplateContent } from "@StryveForms/emails/template-content";
 import { type ConditionNode, conditionsMet } from "@StryveForms/forms/logic";
 import { and, eq, isNull } from "drizzle-orm";
 
@@ -79,17 +80,25 @@ async function notifyFailure(
 		return;
 	}
 	const { config } = services;
+	const branding = await emailBranding(db, config, {
+		workspaceId: form.workspaceId,
+	});
+	const resolvedIntegrationName = integrationName(integrationId);
+	const resolved = resolveTemplateContent(
+		"integration-failed",
+		branding.templateContentOverrides?.["integration-failed"],
+		{ formTitle: form.title, integrationName: resolvedIntegrationName }
+	);
 	await services.mailer.send({
 		react: emails.integrationFailed({
-			branding: await emailBranding(db, config, {
-				workspaceId: form.workspaceId,
-			}),
+			branding,
+			content: branding.templateContentOverrides?.["integration-failed"],
 			error,
 			formTitle: form.title,
 			formUrl: `${config.appUrl}/dashboard/forms/${form.id}/integrations`,
-			integrationName: integrationName(integrationId),
+			integrationName: resolvedIntegrationName,
 		}),
-		subject: `Integration issue with your form “${form.title}”`,
+		subject: resolved.subject,
 		to: creator.email,
 	});
 }

@@ -4,8 +4,10 @@ import {
 	BRAND_KEYS,
 	type FormBrandLink,
 	isBrandInherited,
+	isClassicLayoutFramed,
 	NESTED_BRAND_KEYS,
 	resolveClassicLayout,
+	resolveFieldArrangement,
 	resolveTopImage,
 	workspaceBrandSchema,
 } from "./brand";
@@ -164,8 +166,17 @@ describe("resolveClassicLayout (Classic layout migration-on-read)", () => {
 		).toBe("card-with-header");
 	});
 
-	test("a frameless form migrates to header-image even with no banner uploaded yet", () => {
-		expect(resolveClassicLayout({ layout: "frameless" })).toBe("header-image");
+	test("a frameless form with no banner migrates to the simple no-card layout", () => {
+		expect(resolveClassicLayout({ layout: "frameless" })).toBe("simple");
+	});
+
+	test("a frameless form with a banner migrates to header-image", () => {
+		expect(
+			resolveClassicLayout({
+				headerImage: "https://x/b.png",
+				layout: "frameless",
+			})
+		).toBe("header-image");
 	});
 
 	test("a frameless form with a header image still migrates to header-image", () => {
@@ -180,4 +191,24 @@ describe("resolveClassicLayout (Classic layout migration-on-read)", () => {
 	test("defaults to card when layout itself was never set (new form)", () => {
 		expect(resolveClassicLayout({})).toBe("card");
 	});
+});
+
+test("only the card presets sit in a framed card", () => {
+	expect(isClassicLayoutFramed("card")).toBe(true);
+	expect(isClassicLayoutFramed("card-with-header")).toBe(true);
+	expect(isClassicLayoutFramed("header-image")).toBe(false);
+	expect(isClassicLayoutFramed("simple")).toBe(false);
+});
+
+test("field arrangement defaults to stacked / normal and ignores unknown values", () => {
+	expect(resolveFieldArrangement({})).toEqual({
+		fieldLayout: "stacked",
+		fieldSpacing: "normal",
+	});
+	expect(
+		resolveFieldArrangement({ fieldLayout: "grid", fieldSpacing: "relaxed" })
+	).toEqual({ fieldLayout: "stacked", fieldSpacing: "relaxed" });
+	expect(
+		resolveFieldArrangement({ fieldLayout: "side-labels" }).fieldLayout
+	).toBe("side-labels");
 });

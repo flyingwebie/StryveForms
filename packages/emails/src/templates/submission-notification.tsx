@@ -2,8 +2,10 @@
 import { Img, Link, Section, Text } from "@react-email/components";
 
 import { type EmailBranding, EmailLayout } from "../components/layout";
-import { ActionButton, RawHtml } from "../components/primitives";
+import { ActionButton, PlainTextBody, RawHtml } from "../components/primitives";
 import { useEmailTheme } from "../components/theme";
+import type { SubmissionNotificationContent } from "../template-content";
+import { resolveTemplateContent } from "../template-content";
 
 export interface EmailFieldFile {
 	isImage: boolean;
@@ -22,10 +24,17 @@ export interface EmailField {
 
 export interface SubmissionNotificationProps {
 	branding?: EmailBranding;
+	/**
+	 * Overrides this template's fallback body/button copy; unset fields keep
+	 * today's text. Only applies when the notification itself leaves
+	 * `emailContentHtml` / `editButtonText` empty — a form owner's own
+	 * wording always wins.
+	 */
+	content?: SubmissionNotificationContent;
 	/** Edit-submission button, shown when the form allows editing. */
 	editButtonText?: string | null;
 	editUrl?: string | null;
-	/** Body HTML written by the form owner, with mentions already resolved and sanitised. */
+	/** Body HTML written by the form owner, with mentions already resolved and sanitised. Falls back to `content.body` when empty. */
 	emailContentHtml: string;
 	fields: EmailField[];
 	includeSubmissionData: boolean;
@@ -107,6 +116,7 @@ function FieldValue({ field }: { field: EmailField }) {
  */
 export function SubmissionNotificationEmail({
 	branding,
+	content,
 	editButtonText,
 	editUrl,
 	emailContentHtml,
@@ -114,6 +124,11 @@ export function SubmissionNotificationEmail({
 	includeSubmissionData,
 	preview,
 }: SubmissionNotificationProps) {
+	const resolved = resolveTemplateContent(
+		"submission-notification",
+		content,
+		{}
+	);
 	const visibleFields = fields.filter(
 		(f) =>
 			f.value !== null &&
@@ -122,10 +137,14 @@ export function SubmissionNotificationEmail({
 	);
 	return (
 		<EmailLayout branding={branding} preview={preview}>
-			<RawHtml html={emailContentHtml} />
+			{emailContentHtml ? (
+				<RawHtml html={emailContentHtml} />
+			) : (
+				<PlainTextBody text={resolved.body} />
+			)}
 			{editUrl ? (
 				<ActionButton href={editUrl}>
-					{editButtonText || "Edit submission"}
+					{editButtonText || resolved.buttonLabel}
 				</ActionButton>
 			) : null}
 			{includeSubmissionData && visibleFields.length > 0 ? (

@@ -1,5 +1,6 @@
 import type { FormField } from "@StryveForms/forms/types";
 import { Button } from "@StryveForms/ui/components/button";
+import { Kbd } from "@StryveForms/ui/components/kbd";
 import {
 	SortableContext,
 	verticalListSortingStrategy,
@@ -10,15 +11,28 @@ import { listItemId } from "../dnd/drag-data";
 import { useEditor } from "../state/editor-context";
 import { FieldRow } from "./field-row";
 
+const MOD_KEY =
+	typeof navigator !== "undefined" && /Mac|iP(hone|ad)/.test(navigator.platform)
+		? "⌘"
+		: "Ctrl+";
+
 /** Clean outline of the form's fields; adding blocks happens in the slide-out panel. */
 export function BuildTab() {
 	const { openAddBlockPanel, readOnly, state } = useEditor();
 	const properties = state.settings.properties as FormField[];
 
 	return (
-		// pb-24 (~6rem): keeps the Add block button clear of the floating
-		// TanStack devtools button that overlaps the bottom of this panel.
+		// pb-24 (~6rem): keeps the last field clear of the floating TanStack
+		// devtools button that overlaps the bottom of this panel.
 		<div className="flex flex-col gap-3 p-3 pb-24">
+			{readOnly ? null : (
+				<Button onClick={() => openAddBlockPanel(null)} type="button">
+					<PlusIcon /> Add block
+					<Kbd className="ml-auto bg-primary-foreground/15 text-primary-foreground">
+						{MOD_KEY}K
+					</Kbd>
+				</Button>
+			)}
 			<div className="flex items-center justify-between gap-2">
 				<p className="font-medium text-subtle-foreground text-xs uppercase tracking-wide">
 					Fields
@@ -42,11 +56,6 @@ export function BuildTab() {
 						))}
 					</div>
 				</SortableContext>
-			)}
-			{readOnly ? null : (
-				<Button onClick={() => openAddBlockPanel(null)} type="button">
-					<PlusIcon /> Add block
-				</Button>
 			)}
 		</div>
 	);

@@ -19,6 +19,7 @@ import { Fragment, type ReactNode } from "react";
 import { autoDarkColor } from "../color";
 import type { EmailSettings } from "../settings";
 import { socialIconPath } from "../social";
+import type { TemplateContentOverrides } from "../template-content";
 import {
 	EmailThemeProvider,
 	type ResolvedEmailTheme,
@@ -32,6 +33,14 @@ import {
 export interface EmailBranding extends Partial<EmailSettings> {
 	appName?: string;
 	appUrl?: string;
+	/**
+	 * This email's resolved template copy overrides (Settings → Email design
+	 * / Admin → Emails → "Content"), already merged workspace-over-instance
+	 * by `emailBranding` (services/instance.ts). Each template reads its own
+	 * entry — see `resolveTemplateContent` / `resolveAuthLinkContent` in
+	 * ../template-content.
+	 */
+	templateContentOverrides?: TemplateContentOverrides;
 }
 
 const DEFAULT_APP_URL = "https://www.gnu.org/licenses/agpl-3.0.html";

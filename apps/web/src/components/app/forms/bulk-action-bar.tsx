@@ -12,6 +12,7 @@ import {
 	EyeOffIcon,
 	FolderInputIcon,
 	FolderMinusIcon,
+	TagIcon,
 	Trash2Icon,
 	UploadIcon,
 	XIcon,
@@ -20,6 +21,9 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import ConfirmDialog from "@/components/app/confirm-dialog";
+import FormTagsDialog, {
+	type TaggableForm,
+} from "@/components/app/forms/form-tags-dialog";
 import { useTRPC } from "@/utils/trpc";
 
 /**
@@ -28,11 +32,14 @@ import { useTRPC } from "@/utils/trpc";
  */
 export default function BulkActionBar({
 	onClear,
+	selectedForms,
 	selectedIds,
 	workspaceId,
 	workspaces,
 }: {
 	onClear: () => void;
+	/** The selected forms' current tags, for the "Tags" action. */
+	selectedForms: TaggableForm[];
 	selectedIds: string[];
 	workspaceId: string;
 	workspaces: { id: string; name: string }[];
@@ -40,6 +47,7 @@ export default function BulkActionBar({
 	const trpc = useTRPC();
 	const queryClient = useQueryClient();
 	const [deleteOpen, setDeleteOpen] = useState(false);
+	const [tagsOpen, setTagsOpen] = useState(false);
 
 	const foldersQuery = useQuery(
 		trpc.folder.list.queryOptions({ workspaceId, kind: "form" })
@@ -203,6 +211,16 @@ export default function BulkActionBar({
 				<Button
 					className="text-background hover:bg-background/10 hover:text-background"
 					disabled={pending}
+					onClick={() => setTagsOpen(true)}
+					size="sm"
+					variant="ghost"
+				>
+					<TagIcon /> Tags
+				</Button>
+
+				<Button
+					className="text-background hover:bg-background/10 hover:text-background"
+					disabled={pending}
 					onClick={() => bulkDuplicate.mutate({ ids: selectedIds })}
 					size="sm"
 					variant="ghost"
@@ -261,6 +279,12 @@ export default function BulkActionBar({
 					<XIcon />
 				</Button>
 			</div>
+			<FormTagsDialog
+				forms={selectedForms}
+				onOpenChange={setTagsOpen}
+				open={tagsOpen}
+				workspaceId={workspaceId}
+			/>
 			<ConfirmDialog
 				confirmIcon={<Trash2Icon />}
 				confirmLabel="Delete forms"

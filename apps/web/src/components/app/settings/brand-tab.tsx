@@ -3,6 +3,10 @@ import {
 	applyWorkspaceBrand,
 	CLASSIC_LAYOUT_DESCRIPTIONS,
 	CLASSIC_LAYOUT_LABELS,
+	FIELD_LAYOUT_DESCRIPTIONS,
+	FIELD_LAYOUT_LABELS,
+	FIELD_SPACING_LABELS,
+	resolveClassicLayout,
 	type WorkspaceBrand,
 } from "@StryveForms/forms/brand";
 import {
@@ -13,8 +17,9 @@ import {
 	DEFAULT_COLOR,
 	DEFAULT_MAX_SUBMISSIONS_TEXT,
 	DEFAULT_SUBMITTED_TEXT,
+	FIELD_LAYOUTS,
+	FIELD_SPACINGS,
 	FRAME_SHADOWS,
-	LAYOUTS,
 	SIZES,
 	THEMES,
 	WIDTHS,
@@ -53,7 +58,7 @@ import LogoUpload from "@/components/app/branding/logo-upload";
 import ImagePicker from "@/components/app/media/image-picker";
 import {
 	ClassicLayoutPreview,
-	LayoutPreview,
+	FieldLayoutPreview,
 } from "@/components/form-editor/design/illustrations";
 import {
 	OptionCard,
@@ -180,6 +185,8 @@ function sampleForm(brand: WorkspaceBrand): PublicFormDto {
 		settings: {},
 		shareUrl: "",
 		logoAlignment: null,
+		fieldLayout: "stacked",
+		fieldSpacing: "normal",
 		showBrandLogo: true,
 		showProgressBar: false,
 		size: "md",
@@ -195,11 +202,22 @@ function sampleForm(brand: WorkspaceBrand): PublicFormDto {
 		visibility: "public",
 		width: "centered",
 	};
-	return applyWorkspaceBrand(
+	const branded = applyWorkspaceBrand(
 		base,
 		{ brandOverrides: [], useWorkspaceBrand: true },
 		brand
 	);
+	// Same migration-on-read as the public form: a brand saved with only the
+	// old framed/frameless switch still previews the matching preset.
+	return {
+		...branded,
+		classicLayout: resolveClassicLayout({
+			backgroundImage: brand.backgroundImage,
+			classicLayout: brand.classicLayout,
+			headerImage: brand.headerImage,
+			layout: brand.layout,
+		}),
+	};
 }
 
 /** Default colours for both themes, set together when a colour row is turned on. */
@@ -347,7 +365,7 @@ type SetBrand = <K extends keyof WorkspaceBrand>(
 type UnsetBrand = (key: keyof WorkspaceBrand) => void;
 
 /**
- * The Classic layout picker row (item 1), offering the same four picker
+ * The Classic layout picker row (item 1), offering the same five picker
  * cards as the Design tab's "Classic layout" field, plus the plain-language
  * description for whichever preset is selected. Split out so `NewBrandRows`
  * stays under the cognitive-complexity budget.
@@ -363,7 +381,7 @@ function ClassicLayoutRow({
 }) {
 	return (
 		<BrandRow
-			description="The overall Classic look every following form uses: a framed card, a card over a background image, a frameless banner (Google Forms style), or a framed card with a banner."
+			description="The overall Classic look every following form uses: a framed card, a card over a background image, a frameless banner (Google Forms style), a framed card with a banner, or a simple form with no card at all."
 			enabled={draft.classicLayout !== undefined}
 			label="Classic layout"
 			onToggle={(enabled) =>
@@ -377,7 +395,11 @@ function ClassicLayoutRow({
 							illustration={<ClassicLayoutPreview variant={option} />}
 							key={option}
 							label={CLASSIC_LAYOUT_LABELS[option]}
-							onSelect={() => set("classicLayout", option)}
+							onSelect={() => {
+								set("classicLayout", option);
+								// The old framed/frameless switch is folded into these presets.
+								unset("layout");
+							}}
 							selected={draft.classicLayout === option}
 						/>
 					))}
@@ -387,6 +409,74 @@ function ClassicLayoutRow({
 						? CLASSIC_LAYOUT_DESCRIPTIONS[draft.classicLayout]
 						: CLASSIC_LAYOUT_DESCRIPTIONS.card}
 				</p>
+			</div>
+		</BrandRow>
+	);
+}
+
+/** Field layout (label placement / columns) + field spacing, set together. */
+function FieldLayoutRow({
+	draft,
+	set,
+	unset,
+}: {
+	draft: WorkspaceBrand;
+	set: SetBrand;
+	unset: UnsetBrand;
+}) {
+	const fieldLayout = draft.fieldLayout ?? "stacked";
+	return (
+		<BrandRow
+			description="How fields are arranged in Classic forms: labels above, labels on the left, or two fields per row — and how much space sits between them."
+			enabled={draft.fieldLayout !== undefined}
+			label="Field layout"
+			onToggle={(enabled) => {
+				if (enabled) {
+					set("fieldLayout", "stacked");
+					set("fieldSpacing", "normal");
+				} else {
+					unset("fieldLayout");
+					unset("fieldSpacing");
+				}
+			}}
+		>
+			<div className="space-y-3">
+				<OptionCardGrid>
+					{FIELD_LAYOUTS.map((option) => (
+						<OptionCard
+							illustration={<FieldLayoutPreview variant={option} />}
+							key={option}
+							label={FIELD_LAYOUT_LABELS[option]}
+							onSelect={() => set("fieldLayout", option)}
+							selected={fieldLayout === option}
+						/>
+					))}
+				</OptionCardGrid>
+				<p className="text-muted-foreground text-xs">
+					{FIELD_LAYOUT_DESCRIPTIONS[fieldLayout]}
+				</p>
+				<label
+					className="flex items-center gap-3 text-sm"
+					htmlFor="brand-field-spacing"
+				>
+					<span className="shrink-0">Spacing</span>
+					<NativeSelect
+						id="brand-field-spacing"
+						onChange={(e) =>
+							set(
+								"fieldSpacing",
+								e.target.value as (typeof FIELD_SPACINGS)[number]
+							)
+						}
+						value={draft.fieldSpacing ?? "normal"}
+					>
+						{FIELD_SPACINGS.map((spacing) => (
+							<NativeSelectOption key={spacing} value={spacing}>
+								{FIELD_SPACING_LABELS[spacing]}
+							</NativeSelectOption>
+						))}
+					</NativeSelect>
+				</label>
 			</div>
 		</BrandRow>
 	);
@@ -426,6 +516,7 @@ function NewBrandRows({
 			</BrandRow>
 
 			<ClassicLayoutRow draft={draft} set={set} unset={unset} />
+			<FieldLayoutRow draft={draft} set={set} unset={unset} />
 
 			<BrandRow
 				description="Shows the brand logo above the title for the Classic layout."
@@ -448,29 +539,6 @@ function NewBrandRows({
 						value={draft.logoAlignment ?? "center"}
 					/>
 				) : null}
-			</BrandRow>
-
-			<BrandRow
-				description={
-					'Fine-tuning for the Classic layout above: "Framed" wraps the form in a bordered card; "Frameless" removes the card entirely.'
-				}
-				enabled={draft.layout !== undefined}
-				label="Layout (advanced)"
-				onToggle={(enabled) =>
-					enabled ? set("layout", "framed") : unset("layout")
-				}
-			>
-				<OptionCardGrid>
-					{LAYOUTS.map((option) => (
-						<OptionCard
-							illustration={<LayoutPreview variant={option} />}
-							key={option}
-							label={option}
-							onSelect={() => set("layout", option)}
-							selected={draft.layout === option}
-						/>
-					))}
-				</OptionCardGrid>
 			</BrandRow>
 
 			<BrandRow
@@ -498,7 +566,7 @@ function NewBrandRows({
 
 			<BrandRow
 				description={
-					'Card background, border colour/width, and shadow (only visible when layout is "framed").'
+					"Card background, border colour/width, and shadow (only visible with a Classic layout that has a card)."
 				}
 				enabled={draft.frameBackgroundColor !== undefined}
 				label="Frame appearance"

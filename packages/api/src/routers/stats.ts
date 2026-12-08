@@ -1,13 +1,25 @@
 import {
 	formStatistic,
 	formSubmission,
+	form as formTable,
 	formView,
 } from "@StryveForms/db/schema/forms";
-import { type AnyColumn, and, count, desc, eq, gte, sql } from "drizzle-orm";
+import {
+	type AnyColumn,
+	and,
+	count,
+	desc,
+	eq,
+	gte,
+	inArray,
+	isNull,
+	lt,
+	sql,
+} from "drizzle-orm";
 import { z } from "zod";
 
 import { protectedProcedure, router } from "../index";
-import { requireForm } from "../lib/access";
+import { requireForm, requireWorkspace } from "../lib/access";
 import { buildFormOverview, buildFormSummary } from "../services/stats";
 
 const DAY_MS = 86_400_000;
@@ -28,7 +40,150 @@ function distribution(bucket: Bucket, total: number) {
 		.sort((a, b) => b.count - a.count);
 }
 
+const RECENT_SUBMISSIONS = 8;
+
+/** Day keys (YYYY-MM-DD) for the last `days` days, oldest first, starting at local midnight. */
+function dayRange(days: number) {
+	const since = new Date(Date.now() - (days - 1) * DAY_MS);
+	since.setHours(0, 0, 0, 0);
+	const keys = Array.from({ length: days }, (_, i) =>
+		new Date(since.getTime() + i * DAY_MS).toISOString().slice(0, 10)
+	);
+	return { keys, since };
+}
+
+const dayOf = (column: AnyColumn) =>
+	sql<string>`to_char(${column}, 'YYYY-MM-DD')`;
+
 export const statsRouter = router({
+	/**
+	 * The workspace Dashboard: submissions and views per day across every
+	 * form, totals for this period and the one before it (for the trend),
+	 * and the latest submissions (form + time only — no answers).
+	 */
+	workspace: protectedProcedure
+		.input(
+			z.object({
+				workspaceId: z.string(),
+				days: z.number().int().min(1).max(365).default(30),
+			})
+		)
+		.query(async ({ ctx, input }) => {
+			await requireWorkspace(ctx.db, input.workspaceId, ctx.session.user.id);
+			const forms = await ctx.db
+				.select({ id: formTable.id, title: formTable.title })
+				.from(formTable)
+				.where(
+					and(
+						eq(formTable.workspaceId, input.workspaceId),
+						isNull(formTable.deletedAt)
+					)
+				);
+			const { keys, since } = dayRange(input.days);
+			const previousSince = new Date(since.getTime() - input.days * DAY_MS);
+			const points = keys.map((date) => ({ date, submissions: 0, views: 0 }));
+			if (forms.length === 0) {
+				return {
+					points,
+					previous: { submissions: 0, views: 0 },
+					recent: [],
+					totals: { submissions: 0, views: 0 },
+				};
+			}
+			const ids = forms.map((f) => f.id);
+			const completedIn = and(
+				inArray(formSubmission.formId, ids),
+				eq(formSubmission.status, "completed")
+			);
+			const [subs, views, archived, [prevSubs], [prevViews], recent] =
+				await Promise.all([
+					ctx.db
+						.select({ date: dayOf(formSubmission.createdAt), n: count() })
+						.from(formSubmission)
+						.where(and(completedIn, gte(formSubmission.createdAt, since)))
+						.groupBy(dayOf(formSubmission.createdAt)),
+					ctx.db
+						.select({ date: dayOf(formView.createdAt), n: count() })
+						.from(formView)
+						.where(
+							and(inArray(formView.formId, ids), gte(formView.createdAt, since))
+						)
+						.groupBy(dayOf(formView.createdAt)),
+					ctx.db
+						.select({
+							date: formStatistic.date,
+							n: sql<number>`sum((${formStatistic.data}->>'views')::int)::int`,
+						})
+						.from(formStatistic)
+						.where(
+							and(
+								inArray(formStatistic.formId, ids),
+								gte(formStatistic.date, keys[0] ?? "")
+							)
+						)
+						.groupBy(formStatistic.date),
+					ctx.db
+						.select({ n: count() })
+						.from(formSubmission)
+						.where(
+							and(
+								completedIn,
+								gte(formSubmission.createdAt, previousSince),
+								lt(formSubmission.createdAt, since)
+							)
+						),
+					ctx.db
+						.select({ n: count() })
+						.from(formView)
+						.where(
+							and(
+								inArray(formView.formId, ids),
+								gte(formView.createdAt, previousSince),
+								lt(formView.createdAt, since)
+							)
+						),
+					ctx.db
+						.select({
+							createdAt: formSubmission.createdAt,
+							formId: formSubmission.formId,
+							id: formSubmission.id,
+						})
+						.from(formSubmission)
+						.where(completedIn)
+						.orderBy(desc(formSubmission.createdAt))
+						.limit(RECENT_SUBMISSIONS),
+				]);
+			const byDate = new Map(points.map((p) => [p.date, p]));
+			for (const row of subs) {
+				const point = byDate.get(row.date);
+				if (point) {
+					point.submissions += Number(row.n);
+				}
+			}
+			for (const row of [...views, ...archived]) {
+				const point = byDate.get(row.date);
+				if (point) {
+					point.views += Number(row.n);
+				}
+			}
+			const titles = new Map(forms.map((f) => [f.id, f.title]));
+			return {
+				points,
+				previous: {
+					submissions: prevSubs?.n ?? 0,
+					views: prevViews?.n ?? 0,
+				},
+				recent: recent.map((r) => ({
+					...r,
+					formTitle: titles.get(r.formId) ?? "Untitled form",
+				})),
+				totals: {
+					submissions: points.reduce((sum, p) => sum + p.submissions, 0),
+					views: points.reduce((sum, p) => sum + p.views, 0),
+				},
+			};
+		}),
+
 	overview: protectedProcedure
 		.input(z.object({ formId: z.string() }))
 		.query(async ({ ctx, input }) => {

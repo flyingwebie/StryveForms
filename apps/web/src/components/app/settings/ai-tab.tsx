@@ -11,10 +11,17 @@ import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CheckIcon, TrashIcon, ZapIcon } from "lucide-react";
+import { CheckIcon, PlugIcon, TrashIcon, ZapIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import {
+	AnthropicIcon,
+	GeminiIcon,
+	OllamaIcon,
+	OpenAiIcon,
+	OpenRouterIcon,
+} from "@/components/app/ai/provider-logos";
 import type { WorkspaceSummary } from "@/lib/workspace";
 import { useTRPC, useTRPCClient } from "@/utils/trpc";
 
@@ -31,43 +38,45 @@ type Provider =
 
 const PROVIDERS: {
 	description: string;
-	initial: string;
+	icon: (props: { className?: string }) => React.ReactNode;
 	label: string;
 	value: Provider;
 }[] = [
 	{
 		description: "GPT-4o, o3, o3-mini",
-		initial: "O",
+		icon: OpenAiIcon,
 		label: "OpenAI",
 		value: "openai",
 	},
 	{
 		description: "Claude Opus, Sonnet, Haiku",
-		initial: "A",
+		icon: AnthropicIcon,
 		label: "Anthropic",
 		value: "anthropic",
 	},
 	{
 		description: "Gemini 2.5 Pro, Flash",
-		initial: "G",
+		icon: GeminiIcon,
 		label: "Gemini",
 		value: "gemini",
 	},
 	{
 		description: "100+ hosted models",
-		initial: "R",
+		icon: OpenRouterIcon,
 		label: "OpenRouter",
 		value: "openrouter",
 	},
 	{
 		description: "Custom base URL",
-		initial: "C",
+		// No official mark for a generic OpenAI-compatible endpoint — a neutral
+		// plug glyph stands in for "connects to any compatible API".
+		icon: PlugIcon,
 		label: "OpenAI-compatible",
 		value: "openai_compatible",
 	},
 	{
 		description: "Local models",
-		initial: "L",
+		icon: OllamaIcon,
 		label: "Ollama",
 		value: "ollama",
 	},
@@ -99,8 +108,8 @@ function ProviderTile({
 			{selected ? (
 				<CheckIcon className="absolute top-3 right-3 size-4 text-primary" />
 			) : null}
-			<span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft font-semibold text-primary-soft-foreground text-sm">
-				{provider.initial}
+			<span className="flex size-8 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
+				<provider.icon className="size-4" />
 			</span>
 			<span className="space-y-0.5">
 				<span className="block font-medium text-sm">{provider.label}</span>

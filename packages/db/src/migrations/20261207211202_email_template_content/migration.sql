@@ -1,0 +1,1 @@
+ALTER TABLE "instance_settings" ADD COLUMN "email_template_content" jsonb DEFAULT '{}' NOT NULL;

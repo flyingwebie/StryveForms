@@ -1,6 +1,7 @@
 import { createMailer, type Mailer } from "@StryveForms/emails/mailer";
 
 import type { Services } from "../context";
+import { resolveSender } from "./senders";
 
 /**
  * How the SMTP connection is encrypted:
@@ -50,7 +51,10 @@ export function workspaceMailer(
 	settings: Record<string, unknown>
 ): { mailer: Mailer; senderAddress?: string } {
 	const smtp = settings.smtp as WorkspaceSmtp | undefined;
-	if (!(smtp?.host && smtp.username && smtp.password)) {
+	// A host is all an SMTP server needs; username/password are optional
+	// (some relays authenticate by IP), so don't fall back to the instance
+	// mailer just because they're blank.
+	if (!smtp?.host?.trim()) {
 		return { mailer: services.mailer };
 	}
 	const encryption = resolveSmtpEncryption(smtp);
@@ -59,15 +63,48 @@ export function workspaceMailer(
 	if (!mailer) {
 		mailer = createMailer({
 			MAIL_FROM: smtp.senderAddress,
-			SMTP_HOST: smtp.host,
+			SMTP_HOST: smtp.host.trim(),
 			SMTP_IGNORE_TLS: encryption === "none",
 			SMTP_PASSWORD: smtp.password,
 			SMTP_PORT: smtp.port ?? SMTP_STANDARD_PORTS[encryption],
 			SMTP_REQUIRE_TLS: encryption === "starttls",
 			SMTP_SECURE: encryption === "ssl",
-			SMTP_USER: smtp.username,
+			SMTP_USER: smtp.username || undefined,
 		});
 		cache.set(key, mailer);
 	}
 	return { mailer, senderAddress: smtp.senderAddress };
+}
+
+export interface WorkspaceSendIdentity {
+	/** `Name <address>`, or undefined to use the mailer's own default sender. */
+	from?: string;
+	mailer: Mailer;
+	replyTo?: string;
+	/** True when the workspace's own SMTP server sends the email (not the instance's). */
+	usesWorkspaceSmtp: boolean;
+}
+
+/**
+ * Who a workspace email is sent as and through which server: the
+ * workspace's own SMTP server when configured (else the instance's), and its
+ * default sender (Settings → Email sending), falling back to the SMTP
+ * "Sender address". Used for emails that aren't tied to one notification,
+ * like the Email design test email.
+ */
+export function workspaceSendIdentity(
+	services: Services,
+	settings: Record<string, unknown>,
+	fallbackName: string
+): WorkspaceSendIdentity {
+	const { mailer, senderAddress } = workspaceMailer(services, settings);
+	const sender = resolveSender(settings);
+	const address = sender?.address || senderAddress || undefined;
+	const name = sender?.name || fallbackName;
+	return {
+		from: address ? `${name} <${address}>` : undefined,
+		mailer,
+		replyTo: sender?.replyTo,
+		usesWorkspaceSmtp: mailer !== services.mailer,
+	};
 }

@@ -12,6 +12,7 @@ import {
 } from "@StryveForms/forms/availability";
 import {
 	MAX_OPTION_SOURCE_URL_LENGTH,
+	OPTION_SOURCE_AUTH_TYPES,
 	OptionSourceError,
 } from "@StryveForms/forms/option-source";
 import {
@@ -30,9 +31,11 @@ import { folderSubtreeIds } from "../lib/folders";
 import { formSlug, newId, slugify } from "../lib/ids";
 import { type FormRow, toFormColumns, toFormDto } from "../lib/serialize";
 import {
-	fetchOptionSource,
+	checkOptionSourceUrl,
+	downloadOptionSource,
 	takeOptionFetchSlot,
 } from "../services/option-source";
+import { resolveOptionSourceAuth } from "../services/option-source-auth";
 import { getTemplate } from "../services/templates";
 import {
 	createSubmitKey,
@@ -76,6 +79,28 @@ async function requireFormsEditable(
 }
 
 const MAX_VERSIONS = 20;
+const MAX_TAGS = 50;
+const tagSchema = z.string().trim().min(1).max(100);
+
+/** `current` minus `remove`, plus `add`, de-duplicated case-insensitively and capped at MAX_TAGS. */
+export function mergeTags(
+	current: readonly string[],
+	add: readonly string[],
+	remove: readonly string[]
+): string[] {
+	const removed = new Set(remove.map((t) => t.toLowerCase()));
+	const result: string[] = [];
+	const seen = new Set<string>();
+	const kept = current.filter((tag) => !removed.has(tag.toLowerCase()));
+	for (const tag of [...kept, ...add]) {
+		const key = tag.toLowerCase();
+		if (!seen.has(key)) {
+			seen.add(key);
+			result.push(tag);
+		}
+	}
+	return result.slice(0, MAX_TAGS);
+}
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /** Keeps a snapshot of the form before it changes, so edits can be undone. */
@@ -377,11 +402,17 @@ export const formRouter = router({
 	fetchFieldOptions: protectedProcedure
 		.input(
 			z.object({
+				auth: z
+					.object({
+						header_name: z.string().max(64).optional(),
+						secret: z.string().max(4000).optional(),
+						secret_encrypted: z.string().max(8000).optional(),
+						type: z.enum(["none", ...OPTION_SOURCE_AUTH_TYPES]),
+						username: z.string().max(200).optional(),
+					})
+					.optional(),
 				formId: z.string(),
 				source: z.object({
-					image_key: z.string().max(100).optional(),
-					label_key: z.string().max(100).optional(),
-					path: z.string().max(200).optional(),
 					url: z.string().min(1).max(MAX_OPTION_SOURCE_URL_LENGTH),
 				}),
 			})
@@ -401,7 +432,16 @@ export const formRouter = router({
 				});
 			}
 			try {
-				return await fetchOptionSource(input.source);
+				const url = checkOptionSourceUrl(input.source.url);
+				const { headers, saved } = resolveOptionSourceAuth(
+					ctx.services.config.signingSecret,
+					input.auth,
+					{ formId: input.formId, url }
+				);
+				const response = await downloadOptionSource(url.toString(), headers);
+				// The raw response goes back to the owner, who picks the list and
+				// keys in the editor (parsed there with the same shared code).
+				return { ...response, auth: saved };
 			} catch (error) {
 				// biome-ignore lint/style/useErrorCause: TRPCError takes the cause in its options object
 				throw new TRPCError({
@@ -806,6 +846,34 @@ export const formRouter = router({
 					.where(inArray(form.id, input.ids));
 			});
 			return { ok: true, count: input.ids.length };
+		}),
+
+	/** Adds and/or removes tags on one or more forms (the forms list's "Tags…" action). */
+	updateTags: protectedProcedure
+		.input(
+			z.object({
+				add: z.array(tagSchema).max(MAX_TAGS).default([]),
+				ids: idsSchema,
+				remove: z.array(z.string()).max(MAX_TAGS).default([]),
+			})
+		)
+		.mutation(async ({ ctx, input }) => {
+			const rows = await requireFormsEditable(
+				ctx.db,
+				input.ids,
+				ctx.session.user.id
+			);
+			await ctx.db.transaction(async (tx) => {
+				await Promise.all(
+					rows.map((row) =>
+						tx
+							.update(form)
+							.set({ tags: mergeTags(row.tags, input.add, input.remove) })
+							.where(eq(form.id, row.id))
+					)
+				);
+			});
+			return { ok: true, count: rows.length };
 		}),
 
 	/** Duplicates a batch of forms in one go. */
