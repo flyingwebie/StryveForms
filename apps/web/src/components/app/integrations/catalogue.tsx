@@ -13,6 +13,8 @@ export const DESCRIPTIONS: Record<string, string> = {
 	make: "Trigger a Make (Integromat) scenario.",
 	n8n: "Trigger an n8n workflow with the submission data.",
 	pabbly: "Trigger a Pabbly Connect workflow.",
+	power_automate:
+		"Trigger a Power Automate flow, e.g. add each submission to a SharePoint list.",
 	slack: "Post new submissions to a Slack channel.",
 	telegram: "Send new submissions to a Telegram chat.",
 	webhook: "POST a JSON payload to any URL you control.",

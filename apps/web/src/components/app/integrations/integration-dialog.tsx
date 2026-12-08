@@ -68,6 +68,7 @@ const WEBHOOK_AUTOMATION_IDS = new Set([
 	"pabbly",
 	"activepieces",
 	"albato",
+	"power_automate",
 ]);
 
 const CHAT_TARGETS: Record<

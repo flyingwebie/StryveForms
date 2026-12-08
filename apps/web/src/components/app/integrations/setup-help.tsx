@@ -107,6 +107,18 @@ const SETUP_HELP: Record<string, SetupHelp> = {
 			"Use Send test to confirm the receiver accepts the payload before relying on it.",
 		],
 	},
+	power_automate: {
+		docs: {
+			label: "Open Power Automate HTTP trigger docs",
+			url: "https://learn.microsoft.com/en-us/azure/connectors/connectors-native-reqres",
+		},
+		steps: [
+			'In Power Automate, create a flow with the "When an HTTP request is received" trigger and set "Who can trigger the flow" to "Anyone".',
+			"Save the flow — the HTTP URL only appears after saving. Copy it and paste it below.",
+			'Copy the payload from Preview below, then in the trigger choose "Use sample payload to generate schema" and paste it, so each form field shows up as dynamic content.',
+			'Add the SharePoint "Create item" action, pick your site and list, and map each column to a field from the trigger. Use Send test to check a row appears.',
+		],
+	},
 	zapier: {
 		docs: {
 			label: "Open Zapier Webhooks docs",

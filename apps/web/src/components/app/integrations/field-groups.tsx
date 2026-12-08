@@ -427,7 +427,23 @@ const PAYLOAD_SHAPE_OPTIONS = [
 		value: "nested",
 	},
 	{ label: "Flat", preview: '{ "email":\n  "jamie@…" }', value: "flat" },
+	{
+		label: "By name",
+		preview: '{ "Email":\n  "jamie@…" }',
+		value: "named",
+	},
 ] as const;
+
+/** Matches the server's `defaultPayloadStyle`: what a new integration starts with. */
+function defaultPayloadStyle(integrationId: string): string {
+	if (integrationId === "webhook") {
+		return "classic";
+	}
+	if (integrationId === "power_automate") {
+		return "named";
+	}
+	return "nested";
+}
 
 /** The "Payload shape" radio tiles: a label, a short JSON preview, and a
  * selection ring — matches the field-data-shape picker shown for every
@@ -441,7 +457,7 @@ function PayloadShapeField({
 }) {
 	return (
 		<div className="space-y-2">
-			<div className="grid gap-2 sm:grid-cols-3">
+			<div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
 				{PAYLOAD_SHAPE_OPTIONS.map((option) => (
 					<button
 						className={cn(
@@ -473,7 +489,8 @@ function PayloadShapeField({
 			</div>
 			<p className="text-muted-foreground text-xs">
 				Flat is the easiest shape for no-code tools like Zapier or Make to map
-				fields from.
+				fields from. By name uses each field's label as its key, which reads
+				best in Power Automate and SharePoint.
 			</p>
 		</div>
 	);
@@ -626,8 +643,7 @@ export function WebhookLikeSettingsFields({
 						setSettings({ ...settings, payload_style: value })
 					}
 					value={
-						str(settings, "payload_style") ||
-						(integrationId === "webhook" ? "classic" : "nested")
+						str(settings, "payload_style") || defaultPayloadStyle(integrationId)
 					}
 				/>
 				<CheckField

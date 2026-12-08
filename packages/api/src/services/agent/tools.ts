@@ -738,9 +738,9 @@ const WEBHOOK_LIKE_SETTINGS: IntegrationFieldDoc[] = [
 	},
 	{
 		description:
-			'Request body shape: "classic" (OpnForm-compatible, default for plain webhook), "nested" ({ data: { id: { name, type, value } } }, default for the others), or "flat" ({ data: { id: value } }, easiest for no-code tools).',
+			'Request body shape: "classic" (OpnForm-compatible, default for plain webhook), "nested" ({ data: { id: { name, type, value } } }, default for most others), "flat" ({ data: { id: value } }, easiest for no-code tools), or "named" ({ data: { "Field label": value } }, default for power_automate — reads well when mapping to SharePoint columns).',
 		key: "payload_style",
-		type: '"classic" | "nested" | "flat"',
+		type: '"classic" | "nested" | "flat" | "named"',
 	},
 	{
 		description:
@@ -1014,6 +1014,7 @@ export function integrationTypeCatalog(): IntegrationTypeDoc[] {
 		webhookLike("pabbly", "Pabbly Connect"),
 		webhookLike("activepieces", "Activepieces"),
 		webhookLike("albato", "Albato"),
+		webhookLike("power_automate", "Power Automate"),
 	];
 }
 

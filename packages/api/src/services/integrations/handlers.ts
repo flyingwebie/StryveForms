@@ -439,9 +439,9 @@ function parseHeaderLines(raw: unknown): Record<string, string> {
 }
 
 /**
- * webhook, n8n, Zapier, Make, Pabbly, Activepieces, Albato all receive a
- * plain JSON POST — this one handler builds the body and headers for all
- * seven, from the shared "Security"/"Payload"/"Advanced" settings.
+ * webhook, n8n, Zapier, Make, Pabbly, Activepieces, Albato and Power
+ * Automate all receive a plain JSON POST — this one handler builds the body
+ * and headers for all of them, from the shared "Security"/"Payload"/"Advanced" settings.
  */
 function buildWebhookLike(
 	run: Pick<
@@ -465,6 +465,7 @@ function buildWebhookLike(
 		flat: settings.payloadStyle === "flat",
 		includeMetadata: settings.includeMetadata,
 		legacy: settings.payloadStyle === "classic",
+		named: settings.payloadStyle === "named",
 		test: run.test,
 	});
 	const headers: Record<string, string> = { ...authHeaders(settings) };
@@ -778,6 +779,7 @@ export const HANDLERS: Record<string, IntegrationHandler> = {
 	make: automationHandler,
 	n8n: automationHandler,
 	pabbly: automationHandler,
+	power_automate: automationHandler,
 	slack: slackHandler,
 	telegram: telegramHandler,
 	webhook: webhookHandler,
@@ -797,5 +799,6 @@ export const INTEGRATION_CATALOG = [
 	{ id: "pabbly", name: "Pabbly Connect", section: "Automation" },
 	{ id: "activepieces", name: "Activepieces", section: "Automation" },
 	{ id: "albato", name: "Albato", section: "Automation" },
+	{ id: "power_automate", name: "Power Automate", section: "Automation" },
 	{ id: "incoming_webhook", name: "Incoming webhook", section: "Incoming" },
 ] as const;
