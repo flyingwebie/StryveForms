@@ -1,4 +1,4 @@
-import { defineRelationsPart } from "drizzle-orm";
+import { defineRelationsPart, sql } from "drizzle-orm";
 import {
 	boolean,
 	index,
@@ -165,9 +165,20 @@ export const workspaceInvite = pgTable(
 			onDelete: "set null",
 		}),
 		expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+		/** How many times the invite email has been sent (first send + resends). */
+		sendCount: integer("send_count").default(1).notNull(),
+		lastSentAt: timestamp("last_sent_at", { withTimezone: true })
+			.defaultNow()
+			.notNull(),
 		...timestamps,
 	},
-	(t) => [index("workspace_invite_workspace_idx").on(t.workspaceId)]
+	(t) => [
+		index("workspace_invite_workspace_idx").on(t.workspaceId),
+		// One pending invite per person per workspace: resending reuses it.
+		uniqueIndex("workspace_invite_pending_email_unique")
+			.on(t.workspaceId, t.email)
+			.where(sql`${t.status} = 'pending'`),
+	]
 );
 
 /* -------------------------------------------------------------------------- */

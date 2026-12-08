@@ -5,11 +5,9 @@ import {
 	workspaceInvite,
 	workspaceMember,
 } from "@StryveForms/db/schema/forms";
-import { emails } from "@StryveForms/emails/messages";
-import { resolveTemplateContent } from "@StryveForms/emails/template-content";
 import { workspaceBrandSchema } from "@StryveForms/forms/brand";
 import { TRPCError } from "@trpc/server";
-import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
 import { protectedProcedure, router } from "../index";
@@ -19,8 +17,8 @@ import {
 	type RolePermissionOverrides,
 	requireWorkspace,
 } from "../lib/access";
-import { newId, newPublicId } from "../lib/ids";
-import { emailBranding } from "../services/instance";
+import { newId } from "../lib/ids";
+import { sendWorkspaceInvite } from "../services/invites";
 import {
 	getDefaultSenderId,
 	listSenders,
@@ -29,8 +27,6 @@ import {
 import { workspaceEmailRouter } from "./workspace-email";
 
 const roleSchema = z.enum(["admin", "user", "readonly"]);
-const INVITE_TTL_DAYS = 7;
-const DAY_MS = 86_400_000;
 
 /** None = plain, SSL/TLS = implicit from the start (usually 465), STARTTLS = upgrades after connecting (usually 587). */
 const smtpEncryptionSchema = z.enum(["none", "ssl", "starttls"]);
@@ -290,6 +286,8 @@ export const workspaceRouter = router({
 						email: workspaceInvite.email,
 						role: workspaceInvite.role,
 						expiresAt: workspaceInvite.expiresAt,
+						sendCount: workspaceInvite.sendCount,
+						lastSentAt: workspaceInvite.lastSentAt,
 					})
 					.from(workspaceInvite)
 					.where(
@@ -297,7 +295,8 @@ export const workspaceRouter = router({
 							eq(workspaceInvite.workspaceId, input.workspaceId),
 							eq(workspaceInvite.status, "pending")
 						)
-					),
+					)
+					.orderBy(desc(workspaceInvite.lastSentAt)),
 			]);
 			return { invites, members };
 		}),
@@ -336,50 +335,23 @@ export const workspaceRouter = router({
 				return { status: "added" as const };
 			}
 
-			const [ws] = await ctx.db
-				.select()
-				.from(workspace)
-				.where(eq(workspace.id, input.workspaceId));
-			const token = newPublicId();
-			await ctx.db.insert(workspaceInvite).values({
-				id: newId(),
-				workspaceId: input.workspaceId,
-				email,
-				role: input.role,
-				token,
-				invitedById: ctx.session.user.id,
-				expiresAt: new Date(Date.now() + INVITE_TTL_DAYS * DAY_MS),
-			});
-			const { config } = ctx.services;
-			const branding = await emailBranding(ctx.db, config, {
-				workspaceId: input.workspaceId,
-			});
-			const workspaceName = ws?.name ?? "Workspace";
-			const inviteContent =
-				branding.templateContentOverrides?.["workspace-invite"];
-			const resolved = resolveTemplateContent(
-				"workspace-invite",
-				inviteContent,
-				{
-					appName: branding.appName ?? config.appName,
-					inviterClause: ctx.session.user.name
-						? `${ctx.session.user.name} has`
-						: "You have been",
-					workspaceName,
-				}
-			);
-			await ctx.services.mailer.send({
-				to: email,
-				subject: resolved.subject,
-				react: emails.workspaceInvite({
-					branding,
-					content: inviteContent,
-					inviteUrl: `${config.appUrl}/invites/${token}`,
-					inviterName: ctx.session.user.name,
-					workspaceName,
-				}),
-			});
-			return { status: "invited" as const };
+			try {
+				const sent = await sendWorkspaceInvite(ctx.db, ctx.services, {
+					email,
+					invitedById: ctx.session.user.id,
+					inviterName: ctx.session.user.name || null,
+					role: input.role,
+					workspaceId: input.workspaceId,
+				});
+				return { status: "invited" as const, ...sent };
+			} catch (error) {
+				// biome-ignore lint/style/useErrorCause: TRPCError takes the cause in its options object
+				throw new TRPCError({
+					cause: error,
+					code: "BAD_REQUEST",
+					message: `The invite was saved but the email couldn't be sent: ${error instanceof Error ? error.message : String(error)}. Check Settings → Email sending, then press Resend.`,
+				});
+			}
 		}),
 
 	cancelInvite: protectedProcedure

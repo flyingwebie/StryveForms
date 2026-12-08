@@ -18,6 +18,7 @@ import {
 } from "@StryveForms/ui/components/table";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
+import { formatDistanceToNow } from "date-fns";
 import { MailIcon, SendIcon, ShieldIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -78,11 +79,23 @@ export default function MembersSettingsTab({
 	const invite = useMutation(
 		trpc.workspace.invite.mutationOptions({
 			onError: (error) => toast.error(formatTrpcError(error)),
-			onSuccess: async (data) => {
+			onSuccess: async (data, variables) => {
 				await invalidate();
 				setEmail("");
+				if (data.status === "added") {
+					toast.success("Member added");
+					return;
+				}
+				if (data.loggedOnly) {
+					toast.warning(
+						`Invite saved, but no email went out: SMTP isn't set up. Configure it in Email sending, then press Resend.`
+					);
+					return;
+				}
 				toast.success(
-					data.status === "invited" ? "Invite sent" : "Member added"
+					data.sendCount > 1
+						? `Invite resent to ${variables.email}`
+						: `Invite sent to ${variables.email}`
 				);
 			},
 		})
@@ -266,10 +279,22 @@ export default function MembersSettingsTab({
 									<Badge variant="neutral">
 										{ROLE_LABELS[invitation.role]}
 									</Badge>
+									<span
+										className="hidden shrink-0 text-muted-foreground text-xs sm:inline"
+										title={new Date(invitation.lastSentAt).toLocaleString()}
+									>
+										{invitation.sendCount > 1
+											? `Sent ${invitation.sendCount} times · last ${formatDistanceToNow(new Date(invitation.lastSentAt), { addSuffix: true })}`
+											: `Sent ${formatDistanceToNow(new Date(invitation.lastSentAt), { addSuffix: true })}`}
+									</span>
 								</span>
 								{isAdmin && (
 									<span className="flex shrink-0 items-center gap-1">
 										<Button
+											disabled={
+												invite.isPending &&
+												invite.variables?.email === invitation.email
+											}
 											onClick={() =>
 												invite.mutate({
 													email: invitation.email,

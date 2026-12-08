@@ -30,7 +30,6 @@ import {
 	workspaceMember,
 } from "@StryveForms/db/schema/forms";
 import { emails } from "@StryveForms/emails/messages";
-import { resolveTemplateContent } from "@StryveForms/emails/template-content";
 import { TRPCError } from "@trpc/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
@@ -45,6 +44,7 @@ import {
 import { newId, newPublicId } from "../../lib/ids";
 import { decryptApiKey, encryptApiKey } from "../ai/crypto";
 import { emailBranding } from "../instance";
+import { INVITE_TTL_MS, sendWorkspaceInvite } from "../invites";
 import { pdfSourceKey } from "../pdf/keys";
 import {
 	decryptSecretsMap,
@@ -103,7 +103,6 @@ export {
 export type { ArchiveSink, ArchiveSource } from "./streams";
 
 const EXPORT_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
-const INVITE_EXPIRY_MS = 7 * 24 * 60 * 60 * 1000;
 const randomSuffix = customAlphabet("abcdefghijklmnopqrstuvwxyz0123456789", 6);
 
 async function withUniqueSuffix(
@@ -1436,26 +1435,27 @@ async function runWorkspaceImport(
 				})
 				.onConflictDoNothing();
 			importedMembers.push({ email: member.email, status: "added" });
+		} else if (input.sendInvites) {
+			await sendWorkspaceInvite(db, services, {
+				email: member.email,
+				invitedById: input.userId,
+				inviterName: null,
+				role: member.role,
+				workspaceId: newWorkspaceId,
+			});
+			importedMembers.push({ email: member.email, status: "invited" });
 		} else {
-			const inviteToken = crypto.randomUUID();
 			await db.insert(workspaceInvite).values({
 				email: member.email,
-				expiresAt: new Date(Date.now() + INVITE_EXPIRY_MS),
+				expiresAt: new Date(Date.now() + INVITE_TTL_MS),
 				id: newId(),
 				invitedById: input.userId,
 				role: member.role,
 				status: "pending",
-				token: inviteToken,
+				token: crypto.randomUUID(),
 				workspaceId: newWorkspaceId,
 			});
 			importedMembers.push({ email: member.email, status: "invited" });
-			if (input.sendInvites) {
-				await sendImportInviteEmail(db, services, {
-					email: member.email,
-					inviteToken,
-					workspaceName: newWorkspaceName,
-				});
-			}
 		}
 	}
 
@@ -1469,32 +1469,6 @@ async function runWorkspaceImport(
 			workspaceId: newWorkspaceId,
 			workspaceName: newWorkspaceName,
 		},
-	});
-}
-
-/** Emails a pending invite created during a workspace import, reusing the normal workspace-invite template. */
-async function sendImportInviteEmail(
-	db: Database,
-	services: Services,
-	input: { email: string; inviteToken: string; workspaceName: string }
-) {
-	const branding = await emailBranding(db, services.config);
-	const content = branding.templateContentOverrides?.["workspace-invite"];
-	const resolved = resolveTemplateContent("workspace-invite", content, {
-		appName: branding.appName ?? services.config.appName,
-		inviterClause: "You have been",
-		workspaceName: input.workspaceName,
-	});
-	await services.mailer.send({
-		react: emails.workspaceInvite({
-			branding,
-			content,
-			inviteUrl: `${services.config.appUrl}/invites/${input.inviteToken}`,
-			inviterName: null,
-			workspaceName: input.workspaceName,
-		}),
-		subject: resolved.subject,
-		to: input.email,
 	});
 }
 
