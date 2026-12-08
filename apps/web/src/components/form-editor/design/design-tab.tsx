@@ -2,8 +2,12 @@ import {
 	type BrandKey,
 	CLASSIC_LAYOUT_DESCRIPTIONS,
 	CLASSIC_LAYOUT_LABELS,
+	FIELD_LAYOUT_DESCRIPTIONS,
+	FIELD_LAYOUT_LABELS,
+	FIELD_SPACING_LABELS,
 	type FormBrandLink,
 	isBrandInherited,
+	isClassicLayoutFramed,
 	NESTED_BRAND_KEYS,
 	resolveClassicLayout,
 	resolveTopImage,
@@ -11,6 +15,8 @@ import {
 } from "@StryveForms/forms/brand";
 import type {
 	ClassicLayout,
+	FieldLayout,
+	FieldSpacing,
 	FormSettings,
 	ImageCredit,
 } from "@StryveForms/forms/settings";
@@ -19,6 +25,8 @@ import {
 	BORDER_RADII,
 	CLASSIC_LAYOUTS,
 	DARK_MODES,
+	FIELD_LAYOUTS,
+	FIELD_SPACINGS,
 	FRAME_SHADOWS,
 	LANGUAGES,
 	SIZES,
@@ -54,7 +62,11 @@ import { useTRPC } from "@/utils/trpc";
 import { FOCUSED_IMAGE_LAYOUTS } from "../../form-renderer/image-layout";
 import { UploadButton } from "../shared/upload-button";
 import { useEditor } from "../state/editor-context";
-import { ClassicLayoutPreview, ThemePreview } from "./illustrations";
+import {
+	ClassicLayoutPreview,
+	FieldLayoutPreview,
+	ThemePreview,
+} from "./illustrations";
 import { OptionCard, OptionCardGrid } from "./option-card";
 import { PresentationStyleSwitch } from "./presentation-style-switch";
 import { SegmentedControl } from "./segmented-control";
@@ -522,7 +534,7 @@ function ClassicLayoutImageFields({
 	const backgroundImageFit =
 		(useNestedBrandValue("backgroundImageFit") as string | undefined) ??
 		"cover";
-	const isFramed = classicLayout !== "header-image";
+	const isFramed = isClassicLayoutFramed(classicLayout);
 	return (
 		<>
 			{isFramed && includeFrame ? (
@@ -549,7 +561,7 @@ function ClassicLayoutImageFields({
 	);
 }
 
-/** The four Classic layout presets, shown as visual picker cards, like Google Forms' own style picker. */
+/** The five Classic layout presets, shown as visual picker cards, like Google Forms' own style picker. */
 function ClassicLayoutField({ layout }: { layout: ClassicLayout }) {
 	const patch = useNestedBrandPatch();
 	const showBrandLogo = Boolean(useNestedBrandValue("showBrandLogo") ?? true);
@@ -597,6 +609,58 @@ function ClassicLayoutField({ layout }: { layout: ClassicLayout }) {
 					<MissingLogoHint />
 				</>
 			) : null}
+		</Field>
+	);
+}
+
+/** How a Classic form lays out its fields (label placement, columns) and how much space sits between them. */
+function FieldLayoutField() {
+	const patch = useNestedBrandPatch();
+	const fieldLayout =
+		(useNestedBrandValue("fieldLayout") as FieldLayout | undefined) ??
+		"stacked";
+	const fieldSpacing =
+		(useNestedBrandValue("fieldSpacing") as FieldSpacing | undefined) ??
+		"normal";
+	return (
+		<Field>
+			<BrandFieldLabel
+				brandKey="fieldLayout"
+				htmlFor="field-layout"
+				label="Field layout"
+			/>
+			<OptionCardGrid columns={3}>
+				{FIELD_LAYOUTS.map((option) => (
+					<OptionCard
+						illustration={<FieldLayoutPreview variant={option} />}
+						key={option}
+						label={FIELD_LAYOUT_LABELS[option]}
+						onSelect={() => patch("fieldLayout", option)}
+						selected={fieldLayout === option}
+					/>
+				))}
+			</OptionCardGrid>
+			<FieldDescription>
+				{FIELD_LAYOUT_DESCRIPTIONS[fieldLayout]}
+			</FieldDescription>
+			<Field className="mt-1">
+				<BrandFieldLabel
+					brandKey="fieldSpacing"
+					htmlFor="field-spacing"
+					label="Field spacing"
+				/>
+				<NativeSelect
+					id="field-spacing"
+					onChange={(e) => patch("fieldSpacing", e.target.value)}
+					value={fieldSpacing}
+				>
+					{FIELD_SPACINGS.map((spacing) => (
+						<NativeSelectOption key={spacing} value={spacing}>
+							{FIELD_SPACING_LABELS[spacing]}
+						</NativeSelectOption>
+					))}
+				</NativeSelect>
+			</Field>
 		</Field>
 	);
 }
@@ -831,19 +895,25 @@ function LayoutFields({
 		(useNestedBrandValue("frameShadow") as string | undefined) ?? "sm";
 
 	if (!customizing) {
-		return showLayoutPicker ? (
+		return (
 			<>
-				<ClassicLayoutField layout={classicLayout} />
-				<ClassicLayoutImageFields
-					classicLayout={classicLayout}
-					includeFrame={false}
-				/>
+				{showLayoutPicker ? (
+					<>
+						<ClassicLayoutField layout={classicLayout} />
+						<ClassicLayoutImageFields
+							classicLayout={classicLayout}
+							includeFrame={false}
+						/>
+					</>
+				) : null}
+				{isFocused ? null : <FieldLayoutField />}
 			</>
-		) : null;
+		);
 	}
 	return (
 		<>
 			{showLayoutPicker ? <ClassicLayoutField layout={classicLayout} /> : null}
+			{isFocused ? null : <FieldLayoutField />}
 			<NestedColorField
 				brandKey="pageBackgroundColor"
 				description="The colour behind the form, outside the card."
@@ -885,6 +955,7 @@ const BRAND_BADGE_LABELS: Partial<Record<BrandKey, string>> = {
 	borderRadius: "Border radius",
 	classicLayout: "Layout",
 	color: "Accent color",
+	fieldLayout: "Field layout",
 	fontFamily: "Font",
 	logoPicture: "Logo",
 	size: "Size",

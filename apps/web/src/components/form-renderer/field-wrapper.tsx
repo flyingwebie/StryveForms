@@ -1,4 +1,6 @@
+import { effectiveFieldWidth } from "@StryveForms/forms/blocks";
 import { resolveMentions } from "@StryveForms/forms/mentions";
+import type { FieldLayout } from "@StryveForms/forms/settings";
 import type { FormField } from "@StryveForms/forms/types";
 import type { ReactNode } from "react";
 import type { FormSize, FormTheme } from "./theme";
@@ -31,6 +33,8 @@ export interface FieldWrapperProps {
 	children: ReactNode;
 	error?: string;
 	field: FormField;
+	/** Classic forms: stacked labels, side labels, or two columns. */
+	fieldLayout?: FieldLayout | undefined;
 	/** Checkbox / toggle switch: the control renders first, with its label inline to the right. */
 	inlineLabel?: boolean;
 	mentionValues: Record<string, unknown>;
@@ -41,8 +45,12 @@ export interface FieldWrapperProps {
 	uppercaseLabels: boolean;
 }
 
-export function fieldWidthClass(field: FormField): string {
-	return WIDTH_CLASS[field.width ?? "full"] ?? WIDTH_CLASS.full;
+export function fieldWidthClass(
+	field: FormField,
+	fieldLayout?: FieldLayout | null
+): string {
+	const width = effectiveFieldWidth(field, fieldLayout) ?? "full";
+	return WIDTH_CLASS[width] ?? WIDTH_CLASS.full;
 }
 
 /** Same grid-span classes as {@link fieldWidthClass}, keyed by width directly — used by the editor's live resize preview. */
@@ -131,11 +139,51 @@ function StackedLabelLayout({
 	);
 }
 
+/** Classic "side labels": label in a narrow left column, everything else to its right (stacked on narrow forms). */
+function SideLabelLayout({
+	children,
+	field,
+	help,
+	helpAbove,
+	helpId,
+	labelClassName,
+	required,
+}: LabelLayoutProps) {
+	return (
+		<>
+			<div className="@md:pt-2">
+				{field.hide_field_name ? null : (
+					<label className={labelClassName} htmlFor={field.id}>
+						{field.name}
+						{required ? <RequiredMark /> : null}
+					</label>
+				)}
+			</div>
+			<div className="flex min-w-0 flex-col gap-1.5">
+				{help && helpAbove ? <HelpText html={help} id={helpId} /> : null}
+				{children}
+				{help && !helpAbove ? <HelpText html={help} id={helpId} /> : null}
+			</div>
+		</>
+	);
+}
+
+function pickLabelLayout(
+	inlineLabel: boolean | undefined,
+	sideLabels: boolean
+): (props: LabelLayoutProps) => ReactNode {
+	if (inlineLabel) {
+		return InlineLabelLayout;
+	}
+	return sideLabels ? SideLabelLayout : StackedLabelLayout;
+}
+
 /** Wraps an input with its label, help text, required marker and error — classic & focused share this. */
 export function FieldWrapper({
 	children,
 	error,
 	field,
+	fieldLayout,
 	inlineLabel,
 	mentionValues,
 	presentation,
@@ -154,11 +202,16 @@ export function FieldWrapper({
 		presentation === "focused"
 			? "sf-label font-bold text-2xl text-neutral-900 tracking-tight @lg/page:text-3xl dark:text-white"
 			: labelTheme({ size, theme, uppercase: uppercaseLabels });
-	const Layout = inlineLabel ? InlineLabelLayout : StackedLabelLayout;
+	const sideLabels =
+		presentation === "classic" && fieldLayout === "side-labels" && !inlineLabel;
+	const Layout = pickLabelLayout(inlineLabel, sideLabels);
+	const boxClass = sideLabels
+		? "grid grid-cols-1 gap-1.5 @md:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] @md:gap-x-4"
+		: "flex flex-col gap-1.5";
 
 	return (
 		<div
-			className={`sf-field ${fieldWidthClass(field)} ${ALIGN_CLASS[field.align ?? "left"] ?? ""} flex flex-col gap-1.5 ${presentation === "focused" ? "gap-2" : ""}`}
+			className={`sf-field ${fieldWidthClass(field, fieldLayout)} ${ALIGN_CLASS[field.align ?? "left"] ?? ""} ${boxClass} ${presentation === "focused" ? "gap-2" : ""}`}
 			data-field-id={field.id}
 			data-field-name={field.name}
 			data-field-type={field.type}
@@ -176,7 +229,7 @@ export function FieldWrapper({
 			</Layout>
 			{error ? (
 				<p
-					className="sf-error break-words text-red-500 text-xs"
+					className={`sf-error break-words text-red-500 text-xs ${sideLabels ? "@md:col-start-2" : ""}`}
 					id={errorId}
 					role="alert"
 				>

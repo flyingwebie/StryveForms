@@ -26,11 +26,13 @@ export function PreviewPane() {
 
 	return (
 		<div className="flex h-full justify-center overflow-y-auto bg-app px-6 py-10">
+			{/* At least the canvas height (so page backgrounds fill it), but free
+			 * to grow with a long form so the canvas scrolls instead of clipping. */}
 			<div
-				className={`flex w-full flex-col ${WIDTH_CLASS[state.previewWidth]}`}
+				className={`flex h-fit min-h-full w-full flex-col self-start ${WIDTH_CLASS[state.previewWidth]}`}
 			>
 				<FormRenderer
-					className="flex-1 overflow-hidden bg-background"
+					className="shrink-0 grow overflow-hidden bg-background"
 					form={form}
 					mode="preview"
 				/>

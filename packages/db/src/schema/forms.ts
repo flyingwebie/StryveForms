@@ -61,6 +61,18 @@ export const instanceSettings = pgTable("instance_settings", {
 		.default({})
 		.notNull(),
 	/**
+	 * Instance-wide copy overrides for the templates in `EMAIL_TEMPLATE_CATALOG`
+	 * (subject/heading/body/button text). Shape: `TemplateContentOverrides`
+	 * from @StryveForms/emails/template-content — read via that module's
+	 * `templateContentOverridesSchema`, never raw off this column. A
+	 * workspace's own override (workspace.settings → "emailContent") wins
+	 * over this one; this wins over the template's built-in default copy.
+	 */
+	emailTemplateContent: jsonb("email_template_content")
+		.$type<Record<string, unknown>>()
+		.default({})
+		.notNull(),
+	/**
 	 * Instance-wide AI agents & MCP toggles. Shape: `AgentSettings` from
 	 * @StryveForms/api/services/agent/settings — `{ mcpEnabled, allowApiTokens,
 	 * allowWriteTools }`. Read with defaults filled in via that module's

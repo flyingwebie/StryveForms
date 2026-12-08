@@ -78,12 +78,14 @@ export default function WorkspaceSettingsTab({
 				>
 					<div className="flex items-center gap-2">
 						<IconPicker
+							allowUpload
 							color={iconColor}
 							disabled={!isAdmin}
 							label="workspace icon"
 							onChange={(next) => setIcon(next ?? DEFAULT_ICON)}
 							triggerClassName="size-10"
 							value={icon}
+							workspaceId={workspace.id}
 						/>
 					</div>
 				</SettingsRow>

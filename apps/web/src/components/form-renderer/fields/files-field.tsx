@@ -1,17 +1,40 @@
+import {
+	allowedExtensions,
+	fileCountLimits,
+	fileMessage,
+} from "@StryveForms/forms/file-messages";
 import { displayFileName } from "@StryveForms/forms/values";
 import { Button } from "@StryveForms/ui/components/button";
 import { Spinner } from "@StryveForms/ui/components/spinner";
-import { Paperclip, Trash2, Upload } from "lucide-react";
+import { Paperclip, Trash2, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { useFormPassword } from "../form-password";
 import type { FieldComponentProps } from "../types";
-import { uploadFile } from "../upload";
+import { UploadRejectedError, uploadFile } from "../upload";
 import { toStringArray } from "../value-utils";
 
 interface PendingUpload {
 	error?: string;
 	fraction: number;
 	name: string;
+}
+
+const MB = 1024 * 1024;
+const HEIC = new Set(["heic", "heif"]);
+const JPEG = new Set(["jpg", "jpeg"]);
+
+/** "Up to 5 files", "At least 2 files", "2–5 files", or null. */
+function fileCountHint(min?: number, max?: number): string | null {
+	if (min !== undefined && max !== undefined) {
+		return min === max ? `${min} files` : `${min}–${max} files`;
+	}
+	if (max !== undefined) {
+		return `Up to ${max} files`;
+	}
+	if (min !== undefined) {
+		return `At least ${min} files`;
+	}
+	return null;
 }
 
 /** Drag & drop file upload: uploads immediately to `/api/uploads`, storing the returned name. */
@@ -30,15 +53,49 @@ export function FilesField({
 	const [dragOver, setDragOver] = useState(false);
 	const inputRef = useRef<HTMLInputElement>(null);
 
+	// Several uploads can finish in the same render; read the latest list, not the closure's.
+	const namesRef = useRef(names);
+	namesRef.current = names;
+	const { max: maxFiles, min: minFiles } = fileCountLimits(field);
+	const allowed = allowedExtensions(field);
+
+	function addRejected(name: string, error: string) {
+		setPending((prev) => [
+			...prev.filter((p) => p.name !== name),
+			{ error, fraction: 0, name },
+		]);
+	}
+
+	/** The reason `file` can't be uploaded, checked before sending it. */
+	function precheck(file: File): string | null {
+		if (field.max_file_size && file.size > field.max_file_size * MB) {
+			return fileMessage(field, "too_large", {
+				file: file.name,
+				size: field.max_file_size,
+			});
+		}
+		const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
+		// iPhone photos are converted to JPEG on the server, so HEIC passes a jpg list.
+		const heicAsJpeg = HEIC.has(ext) && allowed.some((a) => JPEG.has(a));
+		if (allowed.length > 0 && !(allowed.includes(ext) || heicAsJpeg)) {
+			return fileMessage(field, "wrong_type", {
+				file: file.name,
+				types: field.allowed_file_types ?? "",
+			});
+		}
+		return null;
+	}
+
 	async function uploadOne(file: File) {
-		if (field.max_file_size && file.size > field.max_file_size * 1024 * 1024) {
-			setPending((prev) => [
-				...prev,
-				{ error: `${file.name} is too large.`, fraction: 0, name: file.name },
-			]);
+		const problem = precheck(file);
+		if (problem) {
+			addRejected(file.name, problem);
 			return;
 		}
-		setPending((prev) => [...prev, { fraction: 0, name: file.name }]);
+		setPending((prev) => [
+			...prev.filter((p) => p.name !== file.name),
+			{ fraction: 0, name: file.name },
+		]);
 		try {
 			const uploaded = await uploadFile(
 				file,
@@ -52,16 +109,20 @@ export function FilesField({
 				password
 			);
 			setPending((prev) => prev.filter((p) => p.name !== file.name));
-			const current = toStringArray(value);
-			const next = field.multiple
-				? [...current, uploaded.name]
-				: [uploaded.name];
-			onChange(field.multiple ? next : next[0]);
-		} catch {
-			setPending((prev) =>
-				prev.map((p) =>
-					p.name === file.name ? { ...p, error: "Upload failed." } : p
-				)
+			if (field.multiple) {
+				const next = [...namesRef.current, uploaded.name];
+				namesRef.current = next;
+				onChange(next);
+			} else {
+				namesRef.current = [uploaded.name];
+				onChange(uploaded.name);
+			}
+		} catch (error) {
+			addRejected(
+				file.name,
+				error instanceof UploadRejectedError
+					? error.message
+					: fileMessage(field, "upload_failed", { file: file.name })
 			);
 		}
 	}
@@ -70,24 +131,51 @@ export function FilesField({
 		if (!files || files.length === 0) {
 			return;
 		}
-		const list = field.multiple
-			? Array.from(files)
-			: ([files[0]].filter(Boolean) as File[]);
-		for (const file of list) {
+		if (!field.multiple) {
+			const [first] = Array.from(files);
+			if (first) {
+				uploadOne(first);
+			}
+			return;
+		}
+		const list = Array.from(files);
+		const room =
+			maxFiles === undefined
+				? list.length
+				: Math.max(0, maxFiles - namesRef.current.length);
+		for (const file of list.slice(0, room)) {
 			uploadOne(file);
+		}
+		for (const file of list.slice(room)) {
+			addRejected(
+				file.name,
+				fileMessage(field, "too_many", { max: maxFiles, min: minFiles })
+			);
 		}
 	}
 
 	function removeFile(name: string) {
 		const next = names.filter((n) => n !== name);
+		namesRef.current = next;
 		onChange(field.multiple ? next : undefined);
 	}
+
+	function dismiss(name: string) {
+		setPending((prev) => prev.filter((p) => p.name !== name));
+	}
+
+	const atLimit =
+		field.multiple && maxFiles !== undefined && names.length >= maxFiles;
+	const countHint = fileCountHint(
+		minFiles,
+		field.multiple ? maxFiles : undefined
+	);
 
 	return (
 		<div className="flex flex-col gap-2">
 			{/* biome-ignore lint/a11y/noNoninteractiveElementInteractions: drag-and-drop dropzone; the <label> stays reachable and operable via the native file input it wraps */}
 			<label
-				className={`flex flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors ${disabled ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${dragOver ? "border-[var(--color-form)] bg-[color-mix(in_srgb,var(--bg-form-color)_8%,transparent)]" : "border-neutral-300 dark:border-neutral-600"}`}
+				className={`flex flex-col items-center gap-2 rounded-lg border-2 border-dashed px-4 py-6 text-center transition-colors ${disabled || atLimit ? "cursor-not-allowed opacity-60" : "cursor-pointer"} ${dragOver ? "border-[var(--color-form)] bg-[color-mix(in_srgb,var(--bg-form-color)_8%,transparent)]" : "border-neutral-300 dark:border-neutral-600"}`}
 				htmlFor={id}
 				onDragLeave={() => setDragOver(false)}
 				onDragOver={(e) => {
@@ -97,7 +185,9 @@ export function FilesField({
 				onDrop={(e) => {
 					e.preventDefault();
 					setDragOver(false);
-					handleFiles(e.dataTransfer.files);
+					if (!(disabled || atLimit)) {
+						handleFiles(e.dataTransfer.files);
+					}
 				}}
 			>
 				<Upload className="size-6 text-neutral-400" />
@@ -112,6 +202,9 @@ export function FilesField({
 						Accepted: {field.allowed_file_types}
 					</p>
 				) : null}
+				{countHint ? (
+					<p className="text-neutral-400 text-xs">{countHint}</p>
+				) : null}
 				{field.max_file_size ? (
 					<p className="text-neutral-400 text-xs">
 						Max {field.max_file_size} MB per file
@@ -121,7 +214,7 @@ export function FilesField({
 					accept={field.allowed_file_types}
 					capture={field.camera_upload ? "environment" : undefined}
 					className="sr-only"
-					disabled={disabled}
+					disabled={disabled || atLimit}
 					id={id}
 					multiple={Boolean(field.multiple)}
 					onChange={(e) => handleFiles(e.target.files)}
@@ -162,13 +255,26 @@ export function FilesField({
 								{p.error ? null : <Spinner className="size-3.5" />}
 								{p.name}
 							</span>
-							<span
-								className={
-									p.error ? "text-red-500 text-xs" : "text-neutral-400 text-xs"
-								}
-							>
-								{p.error ?? `${Math.round(p.fraction * 100)}%`}
-							</span>
+							{p.error ? (
+								<span className="flex items-center gap-1">
+									<span className="text-red-500 text-xs" role="alert">
+										{p.error}
+									</span>
+									<Button
+										aria-label={`Dismiss ${p.name}`}
+										onClick={() => dismiss(p.name)}
+										size="icon-xs"
+										type="button"
+										variant="ghost"
+									>
+										<X className="size-3.5" />
+									</Button>
+								</span>
+							) : (
+								<span className="text-neutral-400 text-xs">
+									{`${Math.round(p.fraction * 100)}%`}
+								</span>
+							)}
 						</li>
 					))}
 				</ul>

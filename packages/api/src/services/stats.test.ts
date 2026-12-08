@@ -112,11 +112,60 @@ describe("summarizeField", () => {
 		});
 	});
 
-	test("files: joins file names instead of stringifying the array", () => {
+	test("files: counted as personal, never listed", () => {
 		const summary = summarizeField(field({ id: "f1", type: "files" }), [
 			["a.pdf", "b.pdf"],
 		]);
-		expect(summary.data.values).toEqual(["a.pdf, b.pdf"]);
+		expect(summary.section).toBe("personal");
+		expect(summary.data).toEqual({ total: 1 });
+	});
+
+	test("name and email fields are personal: counted, not sampled", () => {
+		for (const f of [
+			field({ id: "f1", name: "Last Name", type: "text" }),
+			field({ id: "f2", name: "Work email", type: "email" }),
+		]) {
+			const summary = summarizeField(f, ["Ada", "Grace"]);
+			expect(summary.section).toBe("personal");
+			expect(summary.data.values).toBeUndefined();
+		}
+	});
+
+	test("repeating free text becomes a chart", () => {
+		const answers = [
+			"Liberty University",
+			"liberty university ",
+			"Purdue University",
+			"Liberty  University",
+			"Purdue University",
+			"Liberty University",
+		];
+		const summary = summarizeField(
+			field({ id: "f1", name: "Home Institution", type: "text" }),
+			answers
+		);
+		expect(summary.section).toBe("charts");
+		expect(summary.data.distribution).toEqual([
+			{ count: 4, percentage: 66.7, value: "Liberty University" },
+			{ count: 2, percentage: 33.3, value: "Purdue University" },
+		]);
+	});
+
+	test("mostly unique free text stays open-ended", () => {
+		const answers = ["a", "b", "c", "d", "e", "f"];
+		const summary = summarizeField(field({ id: "f1", type: "text" }), answers);
+		expect(summary.section).toBe("open");
+	});
+
+	test("long choice lists fold the tail into Other", () => {
+		const answers = Array.from({ length: 30 }, (_, i) => `Option ${i % 15}`);
+		const summary = summarizeField(
+			field({ id: "f1", type: "select" }),
+			answers
+		);
+		const items = summary.data.distribution as { value: string }[];
+		expect(items).toHaveLength(10);
+		expect(items.at(-1)?.value).toBe("Other (6 values)");
 	});
 
 	test("no answers at all: zero counts, not an error", () => {

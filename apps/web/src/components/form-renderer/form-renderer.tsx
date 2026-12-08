@@ -1,4 +1,5 @@
 import type { PublicFormDto } from "@StryveForms/api/lib/serialize";
+import { isClassicLayoutFramed } from "@StryveForms/forms/brand";
 import { applyEmbedStyle } from "@StryveForms/forms/embed-style";
 import { showsClassicLayoutImages } from "@StryveForms/forms/presentation";
 import { useMutation } from "@tanstack/react-query";
@@ -842,7 +843,7 @@ function FormRendererInner({
 	const framed =
 		!transparent &&
 		(!showsClassicLayoutImages(form.presentationStyle) ||
-			form.classicLayout !== "header-image");
+			isClassicLayoutFramed(form.classicLayout));
 	const frameStyle = frameStyleFor(form, framed, scheme);
 
 	const cardClass = isWallpaper

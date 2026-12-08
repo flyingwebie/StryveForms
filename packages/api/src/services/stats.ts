@@ -121,11 +121,116 @@ const SUMMARIZERS: Record<string, Summarizer> = {
 };
 
 /**
+ * Where a question goes on the Summary page:
+ * - "charts": answers that share a few values (choices, ratings, yes/no,
+ *   and free text that keeps repeating, like "Home institution").
+ * - "numbers": numeric stats and date ranges.
+ * - "open": open-ended text, shown as a few sample answers.
+ * - "personal": names, emails, phones, signatures, files… — never charted
+ *   or sampled, only counted, so personal data stays out of the overview.
+ */
+export type SummarySection = "charts" | "numbers" | "open" | "personal";
+
+const PERSONAL_TYPES = new Set([
+	"email",
+	"files",
+	"payment",
+	"phone_number",
+	"signature",
+]);
+const PERSONAL_NAME =
+	/\b(first|last|full|given|family|sur)?\s*name\b|surname|e-?mail|phone|mobile|address|street|post(al)?\s*code|zip|date of birth|birthday|\bdob\b|passport|social security|\bssn\b|national id|signature/i;
+/** Text answers this short and this repetitive are categories, not prose. */
+const MIN_ANSWERS_FOR_REPEATS = 5;
+const MAX_REPEAT_CATEGORIES = 15;
+const MAX_DISTINCT_RATIO = 0.5;
+/** Charts show this many values; the rest fold into "Other". */
+const MAX_CHART_VALUES = 10;
+
+/** True for fields that collect personal or identifying data. */
+export function isPersonalField(field: FormField): boolean {
+	if (PERSONAL_TYPES.has(field.type)) {
+		return true;
+	}
+	const isTextLike = field.type === "text" || field.type === "url";
+	return isTextLike && PERSONAL_NAME.test(field.name);
+}
+
+/**
+ * Free-text answers that repeat enough to chart ("Liberty University" ×40),
+ * grouped case- and whitespace-insensitively, or null when they're mostly
+ * unique prose.
+ */
+export function repeatedTextDistribution(answered: unknown[]) {
+	if (answered.length < MIN_ANSWERS_FOR_REPEATS) {
+		return null;
+	}
+	const labels = new Map<string, string>();
+	const bucket: Bucket = {};
+	for (const answer of answered) {
+		const text = String(answer).trim().replace(/\s+/g, " ");
+		const key = text.toLowerCase();
+		if (!labels.has(key)) {
+			labels.set(key, text);
+		}
+		bump(bucket, labels.get(key) ?? text);
+	}
+	const distinct = Object.keys(bucket).length;
+	if (
+		distinct > MAX_REPEAT_CATEGORIES ||
+		distinct / answered.length > MAX_DISTINCT_RATIO
+	) {
+		return null;
+	}
+	return distribution(bucket, answered.length);
+}
+
+/** Keeps the top values and folds the long tail into one "Other" row. */
+function foldOther(items: ReturnType<typeof distribution>, total: number) {
+	if (items.length <= MAX_CHART_VALUES) {
+		return items;
+	}
+	const kept = items.slice(0, MAX_CHART_VALUES - 1);
+	const rest = items.slice(MAX_CHART_VALUES - 1);
+	const n = rest.reduce((sum, item) => sum + item.count, 0);
+	return [
+		...kept,
+		{
+			count: n,
+			isOther: true,
+			percentage: total ? Math.round((n / total) * 1000) / 10 : 0,
+			value: `Other (${rest.length} values)`,
+		},
+	];
+}
+
+function sectionFor(summaryType: string): SummarySection {
+	if (summaryType === "numeric_stats" || summaryType === "date_summary") {
+		return "numbers";
+	}
+	return summaryType === "text_list" ? "open" : "charts";
+}
+
+/**
  * One question's summary: a choice distribution, numeric stats
  * (rating/scale/number/slider), a date range, matrix rows, or a sample of
- * recent text answers — whichever fits the field type.
+ * recent text answers — whichever fits the field type — plus the Summary
+ * page section it belongs in (see `SummarySection`).
  */
-export function summarizeField(field: FormField, answers: unknown[]) {
+export interface FieldSummary {
+	answeredCount: number;
+	data: Record<string, unknown>;
+	id: string;
+	name: string;
+	section: SummarySection;
+	summaryType: string;
+	type: string;
+}
+
+export function summarizeField(
+	field: FormField,
+	answers: unknown[]
+): FieldSummary {
 	const answered = answers.filter(
 		(a) =>
 			a !== undefined &&
@@ -133,21 +238,54 @@ export function summarizeField(field: FormField, answers: unknown[]) {
 			a !== "" &&
 			!(Array.isArray(a) && a.length === 0)
 	);
-	const summaryType = blockForField(field)?.summaryType ?? "text_list";
-	const summarize =
-		SUMMARIZERS[summaryType === "rating" ? "numeric_stats" : summaryType] ??
-		SUMMARIZERS.text_list;
-	return {
+	const base = {
 		answeredCount: answered.length,
-		data: summarize ? summarize(field, answered, answers) : {},
 		id: field.id,
 		name: field.name,
-		summaryType,
 		type: field.type,
 	};
+	if (isPersonalField(field)) {
+		// Counted only: no samples or charts of personal data.
+		return {
+			...base,
+			data: { total: answered.length },
+			section: "personal",
+			summaryType: "personal",
+		};
+	}
+	const blockType = blockForField(field)?.summaryType ?? "text_list";
+	if (blockType === "text_list" && field.type === "text") {
+		const repeated = repeatedTextDistribution(answered);
+		if (repeated) {
+			return {
+				...base,
+				data: {
+					distinctCount: repeated.length,
+					distribution: foldOther(repeated, answered.length),
+					fromText: true,
+				},
+				section: "charts",
+				summaryType: "distribution",
+			};
+		}
+	}
+	const summarize =
+		SUMMARIZERS[blockType === "rating" ? "numeric_stats" : blockType] ??
+		SUMMARIZERS.text_list;
+	const data = summarize ? summarize(field, answered, answers) : {};
+	if (blockType === "distribution" && Array.isArray(data.distribution)) {
+		data.distribution = foldOther(
+			data.distribution as ReturnType<typeof distribution>,
+			answered.length
+		);
+	}
+	return {
+		...base,
+		data,
+		section: sectionFor(blockType),
+		summaryType: blockType,
+	};
 }
-
-export type FieldSummary = ReturnType<typeof summarizeField>;
 
 export interface FormOverview {
 	averageCompletionSeconds: number | null;

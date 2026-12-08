@@ -4,10 +4,15 @@ import {
 	ActionButton,
 	EmailHeading,
 	Paragraph,
+	PlainTextBody,
 } from "../components/primitives";
+import type { WorkspaceInviteContent } from "../template-content";
+import { resolveTemplateContent } from "../template-content";
 
 export interface WorkspaceInviteProps {
 	branding?: EmailBranding;
+	/** Overrides this template's heading/body/button copy; unset fields keep today's text. */
+	content?: WorkspaceInviteContent;
 	inviterName?: string | null;
 	inviteUrl: string;
 	workspaceName: string;
@@ -15,25 +20,22 @@ export interface WorkspaceInviteProps {
 
 export function WorkspaceInviteEmail({
 	branding,
+	content,
 	inviteUrl,
 	inviterName,
 	workspaceName,
 }: WorkspaceInviteProps) {
 	const appName = branding?.appName ?? "StryveForms";
+	const resolved = resolveTemplateContent("workspace-invite", content, {
+		appName,
+		inviterClause: inviterName ? `${inviterName} has` : "You have been",
+		workspaceName,
+	});
 	return (
-		<EmailLayout
-			branding={branding}
-			preview={`Join ${workspaceName} on ${appName}`}
-		>
-			<EmailHeading>
-				Join {workspaceName} on {appName}
-			</EmailHeading>
-			<Paragraph>
-				{inviterName ? `${inviterName} has` : "You have been"} invited you to
-				the workspace “{workspaceName}”. {appName} is an open-source tool for
-				building forms and collecting answers.
-			</Paragraph>
-			<ActionButton href={inviteUrl}>Accept invitation</ActionButton>
+		<EmailLayout branding={branding} preview={resolved.subject}>
+			<EmailHeading>{resolved.heading}</EmailHeading>
+			<PlainTextBody text={resolved.body} />
+			<ActionButton href={inviteUrl}>{resolved.buttonLabel}</ActionButton>
 			<Paragraph>
 				If you weren’t expecting this, you can ignore this email.
 			</Paragraph>

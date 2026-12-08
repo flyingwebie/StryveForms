@@ -13,18 +13,33 @@ import {
 	TabsTrigger,
 } from "@StryveForms/ui/components/tabs";
 import { cn } from "@StryveForms/ui/lib/utils";
-import { SearchIcon, SmileIcon } from "lucide-react";
+import {
+	CircleAlertIcon,
+	ImageUpIcon,
+	Loader2Icon,
+	SearchIcon,
+	SmileIcon,
+} from "lucide-react";
 import { iconNames } from "lucide-react/dynamic";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { uploadAsset } from "@/components/form-editor/utils/upload-asset";
 import { type EmojiDataset, loadEmojiData } from "./emoji-data";
 import EntityIcon from "./entity-icon";
 import {
+	isImageIconValue,
 	isLucideIconValue,
 	parseIconValue,
+	toImageIconValue,
 	toLucideIconValue,
 } from "./icon-value";
 
 const MAX_ICON_RESULTS = 160;
+
+/** Accepted image types for an uploaded icon. */
+const UPLOAD_ACCEPT = "image/svg+xml,image/png,image/jpeg";
+const UPLOAD_TYPES = new Set(["image/svg+xml", "image/png", "image/jpeg"]);
+/** Icons are tiny — keep uploads small regardless of the server's general asset limit. */
+const MAX_UPLOAD_BYTES = 1024 * 1024;
 
 /** A broad starter set shown before the user searches — common, generic icons. */
 const DEFAULT_ICON_NAMES = [
@@ -81,6 +96,8 @@ const DEFAULT_ICON_NAMES = [
 ] as const;
 
 export interface IconPickerProps {
+	/** Shows an "Upload" tab for a custom SVG/PNG/JPG image icon. Requires `workspaceId`. */
+	allowUpload?: boolean;
 	/** Tints a chosen Lucide icon; the colour picked alongside it (workspace/folder colour). */
 	color?: string | null;
 	disabled?: boolean;
@@ -88,27 +105,48 @@ export interface IconPickerProps {
 	label?: string;
 	onChange: (value: string | null) => void;
 	triggerClassName?: string;
-	/** Current stored icon value: a plain emoji, "lucide:<name>", or null for none. */
+	/** Current stored icon value: a plain emoji, "lucide:<name>", "image:<url>", or null for none. */
 	value: string | null;
+	/** Attributes an uploaded icon's asset to this workspace. Required when `allowUpload` is set. */
+	workspaceId?: string;
+}
+
+/** Plain-language reason an upload was rejected before it was sent. */
+function uploadRejection(file: File): string | null {
+	if (!UPLOAD_TYPES.has(file.type)) {
+		return "Please choose an SVG, PNG, or JPG image.";
+	}
+	if (file.size > MAX_UPLOAD_BYTES) {
+		return "Image must be 1 MB or smaller.";
+	}
+	return null;
 }
 
 /**
- * Icon picker with two tabs: the full emoji set (searchable, grouped by
- * category) and every Lucide icon (searchable, tinted with `color`). Stores
- * the choice as a plain emoji or "lucide:<name>" via onChange.
+ * Icon picker with the full emoji set (searchable, grouped by category),
+ * every Lucide icon (searchable, tinted with `color`), and — when
+ * `allowUpload` is set — an "Upload" tab for a custom SVG/PNG/JPG image.
+ * Stores the choice as a plain emoji, "lucide:<name>", or "image:<url>" via
+ * onChange.
  */
 export default function IconPicker({
+	allowUpload,
 	color,
 	disabled,
 	label = "icon",
 	onChange,
 	triggerClassName,
 	value,
+	workspaceId,
 }: IconPickerProps) {
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
 	const [emojiData, setEmojiData] = useState<EmojiDataset | null>(null);
 	const [loadingEmoji, setLoadingEmoji] = useState(false);
+	const [uploading, setUploading] = useState(false);
+	const [uploadError, setUploadError] = useState<string | null>(null);
+	const [tab, setTab] = useState<string>("emoji");
+	const fileInputRef = useRef<HTMLInputElement>(null);
 
 	// Load the emoji dataset once, the first time the picker opens.
 	useEffect(() => {
@@ -160,13 +198,54 @@ export default function IconPicker({
 		onChange(next);
 		setOpen(false);
 		setQuery("");
+		setUploadError(null);
 	}
 
-	const initialTab = isLucideIconValue(value) ? "icons" : "emoji";
+	async function handleFileSelected(file: File) {
+		if (!workspaceId) {
+			setUploadError(
+				"Can't upload an icon here — no workspace to attach it to."
+			);
+			return;
+		}
+		const rejection = uploadRejection(file);
+		if (rejection) {
+			setUploadError(rejection);
+			return;
+		}
+		setUploadError(null);
+		setUploading(true);
+		try {
+			const url = await uploadAsset(file, workspaceId);
+			pick(toImageIconValue(url));
+		} catch (error) {
+			setUploadError(error instanceof Error ? error.message : "Upload failed");
+		} finally {
+			setUploading(false);
+		}
+	}
+
+	const initialTab = (() => {
+		if (isLucideIconValue(value)) {
+			return "icons";
+		}
+		if (allowUpload && isImageIconValue(value)) {
+			return "upload";
+		}
+		return "emoji";
+	})();
 	const currentIcon = parseIconValue(value);
 
+	function handleOpenChange(next: boolean) {
+		setOpen(next);
+		if (next) {
+			setTab(initialTab);
+			setUploadError(null);
+		}
+	}
+
 	return (
-		<Popover onOpenChange={setOpen} open={open}>
+		<Popover onOpenChange={handleOpenChange} open={open}>
 			<PopoverTrigger
 				render={
 					<button
@@ -188,11 +267,19 @@ export default function IconPicker({
 				/>
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-80 gap-0 p-0">
-				<Tabs className="gap-0" defaultValue={initialTab} key={open ? 1 : 0}>
+				<Tabs
+					className="gap-0"
+					defaultValue={initialTab}
+					key={open ? 1 : 0}
+					onValueChange={(next) => setTab(String(next))}
+				>
 					<div className="flex items-center justify-between gap-2 border-b p-2">
 						<TabsList>
 							<TabsTrigger value="emoji">Emoji</TabsTrigger>
 							<TabsTrigger value="icons">Icons</TabsTrigger>
+							{allowUpload ? (
+								<TabsTrigger value="upload">Upload</TabsTrigger>
+							) : null}
 						</TabsList>
 						{currentIcon.kind === "none" ? null : (
 							<Button
@@ -207,17 +294,19 @@ export default function IconPicker({
 						)}
 					</div>
 
-					<div className="p-2">
-						<div className="relative">
-							<SearchIcon className="absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
-							<Input
-								className="h-8 pl-7"
-								onChange={(event) => setQuery(event.target.value)}
-								placeholder="Search…"
-								value={query}
-							/>
+					{tab === "upload" ? null : (
+						<div className="p-2">
+							<div className="relative">
+								<SearchIcon className="absolute top-1/2 left-2 size-3.5 -translate-y-1/2 text-muted-foreground" />
+								<Input
+									className="h-8 pl-7"
+									onChange={(event) => setQuery(event.target.value)}
+									placeholder="Search…"
+									value={query}
+								/>
+							</div>
 						</div>
-					</div>
+					)}
 
 					<TabsContent value="emoji">
 						<ScrollArea className="h-64 px-2 pb-2">
@@ -298,6 +387,70 @@ export default function IconPicker({
 							) : null}
 						</ScrollArea>
 					</TabsContent>
+
+					{allowUpload ? (
+						<TabsContent value="upload">
+							<div className="flex flex-col items-center gap-3 px-3 py-6">
+								<input
+									accept={UPLOAD_ACCEPT}
+									className="hidden"
+									disabled={uploading}
+									onChange={(event) => {
+										const file = event.target.files?.[0];
+										event.target.value = "";
+										if (file) {
+											handleFileSelected(file);
+										}
+									}}
+									ref={fileInputRef}
+									type="file"
+								/>
+								<button
+									className={cn(
+										"flex size-16 items-center justify-center rounded-xl border border-input border-dashed bg-muted/40 transition-colors hover:border-primary/50 hover:bg-muted disabled:opacity-50",
+										currentIcon.kind === "image" && "border-solid p-1"
+									)}
+									disabled={uploading}
+									onClick={() => fileInputRef.current?.click()}
+									type="button"
+								>
+									{(() => {
+										if (uploading) {
+											return (
+												<Loader2Icon className="size-5 animate-spin text-muted-foreground" />
+											);
+										}
+										if (currentIcon.kind === "image") {
+											return <EntityIcon icon={value} size={56} />;
+										}
+										return (
+											<ImageUpIcon className="size-5 text-muted-foreground" />
+										);
+									})()}
+								</button>
+								<Button
+									disabled={uploading}
+									onClick={() => fileInputRef.current?.click()}
+									size="sm"
+									type="button"
+									variant="outline"
+								>
+									{currentIcon.kind === "image"
+										? "Replace image"
+										: "Choose image"}
+								</Button>
+								<p className="text-center text-[11px] text-muted-foreground">
+									SVG, PNG, or JPG — up to 1 MB.
+								</p>
+								{uploadError ? (
+									<p className="flex items-center gap-1.5 text-center text-destructive text-xs">
+										<CircleAlertIcon className="size-3.5 shrink-0" />
+										{uploadError}
+									</p>
+								) : null}
+							</div>
+						</TabsContent>
+					) : null}
 				</Tabs>
 			</PopoverContent>
 		</Popover>

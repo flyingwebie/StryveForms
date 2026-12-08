@@ -1,4 +1,3 @@
-import type { OptionSource } from "@StryveForms/forms/option-source";
 import type { FormField, SelectOption } from "@StryveForms/forms/types";
 import { fieldOptions } from "@StryveForms/forms/types";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
@@ -17,7 +16,15 @@ import {
 
 import { useEditor } from "../../state/editor-context";
 import { OptionListEditor } from "../option-list-editor";
-import { OptionSourceEditor } from "../option-source-editor";
+import { OptionSourceSummary } from "../option-source-editor";
+
+const OPTION_LAYOUTS = [
+	{ label: "List (one per row)", value: "list" },
+	{ label: "Inline (wrap)", value: "inline" },
+	{ label: "Grid", value: "grid" },
+];
+
+const COLUMN_CHOICES = [2, 3, 4, 5, 6];
 
 const DISPLAY_MODES = [
 	{ label: "Text only", value: "text_only" },
@@ -31,7 +38,70 @@ const IMAGE_SIZES = [
 	{ label: "Large", value: "lg" },
 ];
 
-export function SelectPanel({ field }: { field: FormField }) {
+function OptionLayoutFields({ field }: { field: FormField }) {
+	const { updateField } = useEditor();
+	const layout = field.option_layout ?? "list";
+	return (
+		<FieldSet className="grid grid-cols-2 gap-2">
+			<Field>
+				<FieldLabel htmlFor={`${field.id}-option-layout`}>
+					Option layout
+				</FieldLabel>
+				<NativeSelect
+					className="w-full"
+					id={`${field.id}-option-layout`}
+					onChange={(e) =>
+						updateField(field.id, {
+							option_layout: e.target.value as NonNullable<
+								FormField["option_layout"]
+							>,
+						})
+					}
+					value={layout}
+				>
+					{OPTION_LAYOUTS.map((option) => (
+						<NativeSelectOption key={option.value} value={option.value}>
+							{option.label}
+						</NativeSelectOption>
+					))}
+				</NativeSelect>
+				<FieldDescription>How the choices are arranged.</FieldDescription>
+			</Field>
+			{layout === "grid" ? (
+				<Field>
+					<FieldLabel htmlFor={`${field.id}-option-columns`}>
+						Columns
+					</FieldLabel>
+					<NativeSelect
+						className="w-full"
+						id={`${field.id}-option-columns`}
+						onChange={(e) =>
+							updateField(field.id, {
+								option_columns: Number(e.target.value),
+							})
+						}
+						value={String(field.option_columns ?? 2)}
+					>
+						{COLUMN_CHOICES.map((columns) => (
+							<NativeSelectOption key={columns} value={String(columns)}>
+								{columns} columns
+							</NativeSelectOption>
+						))}
+					</NativeSelect>
+					<FieldDescription>Fewer on small screens.</FieldDescription>
+				</Field>
+			) : null}
+		</FieldSet>
+	);
+}
+
+export function SelectPanel({
+	field,
+	onOpenDataSource,
+}: {
+	field: FormField;
+	onOpenDataSource: () => void;
+}) {
 	const { updateField } = useEditor();
 	const isMulti = field.type === "multi_select";
 	const options = fieldOptions(field);
@@ -45,21 +115,13 @@ export function SelectPanel({ field }: { field: FormField }) {
 		);
 	}
 
-	function setFetchedOptions(
-		next: SelectOption[],
-		source: OptionSource | undefined
-	) {
-		updateField(field.id, {
-			...(isMulti
-				? { multi_select: { options: next } }
-				: { select: { options: next } }),
-			options_source: source,
-		});
-	}
+	const showsChoices = Boolean(
+		field.without_dropdown || field.use_focused_selector
+	);
 
 	return (
 		<FieldSet>
-			<OptionSourceEditor field={field} onOptionsChange={setFetchedOptions} />
+			<OptionSourceSummary field={field} onManage={onOpenDataSource} />
 			<OptionListEditor
 				onChange={setOptions}
 				options={options}
@@ -111,45 +173,26 @@ export function SelectPanel({ field }: { field: FormField }) {
 					</Field>
 				)}
 			</FieldSet>
-			{!isMulti && (
-				<Field orientation="horizontal">
-					<Checkbox
-						checked={!field.without_dropdown}
-						id={`${field.id}-dropdown`}
-						onCheckedChange={(checked) =>
-							updateField(field.id, { without_dropdown: checked !== true })
-						}
-					/>
-					<FieldContent>
-						<FieldLabel htmlFor={`${field.id}-dropdown`}>
-							Show as a dropdown
-						</FieldLabel>
-						<FieldDescription>
-							Unchecked: every option shows as its own radio button instead.
-						</FieldDescription>
-					</FieldContent>
-				</Field>
-			)}
-			{isMulti || field.without_dropdown || field.allow_creation ? null : (
-				<Field orientation="horizontal">
-					<Checkbox
-						checked={Boolean(field.dropdown_full_width)}
-						id={`${field.id}-dropdown-full-width`}
-						onCheckedChange={(checked) =>
-							updateField(field.id, { dropdown_full_width: checked === true })
-						}
-					/>
-					<FieldContent>
-						<FieldLabel htmlFor={`${field.id}-dropdown-full-width`}>
-							Full-width dropdown
-						</FieldLabel>
-						<FieldDescription>
-							Stretches the dropdown across the field instead of fitting its
-							longest option.
-						</FieldDescription>
-					</FieldContent>
-				</Field>
-			)}
+			<Field orientation="horizontal">
+				<Checkbox
+					checked={!field.without_dropdown}
+					id={`${field.id}-dropdown`}
+					onCheckedChange={(checked) =>
+						updateField(field.id, { without_dropdown: checked !== true })
+					}
+				/>
+				<FieldContent>
+					<FieldLabel htmlFor={`${field.id}-dropdown`}>
+						Show as a dropdown
+					</FieldLabel>
+					<FieldDescription>
+						{isMulti
+							? "Unchecked: every option shows as its own checkbox instead."
+							: "Unchecked: every option shows as its own radio button instead."}
+					</FieldDescription>
+				</FieldContent>
+			</Field>
+			{showsChoices ? <OptionLayoutFields field={field} /> : null}
 			<Field orientation="horizontal">
 				<Checkbox
 					checked={Boolean(field.allow_creation)}

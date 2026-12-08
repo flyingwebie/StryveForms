@@ -14,6 +14,10 @@ import {
 	CLASSIC_LAYOUTS,
 	type ClassicLayout,
 	DARK_MODES,
+	FIELD_LAYOUTS,
+	FIELD_SPACINGS,
+	type FieldLayout,
+	type FieldSpacing,
 	FRAME_SHADOWS,
 	imageCreditSchema,
 	LAYOUTS,
@@ -84,6 +88,10 @@ export const BRAND_KEYS = [
 	"frameBackgroundColorDark",
 	/** Dark-scheme card border colour. */
 	"frameBorderColorDark",
+	/** How fields are laid out: "stacked" | "side-labels" | "two-columns". */
+	"fieldLayout",
+	/** Space between fields: "compact" | "normal" | "relaxed". */
+	"fieldSpacing",
 ] as const;
 
 export type BrandKey = (typeof BRAND_KEYS)[number];
@@ -125,11 +133,13 @@ export const workspaceBrandSchema = z
 		pageBackgroundColorDark: z.string().max(30).nullable(),
 		frameBackgroundColorDark: z.string().max(30).nullable(),
 		frameBorderColorDark: z.string().max(30).nullable(),
+		fieldLayout: z.enum(FIELD_LAYOUTS),
+		fieldSpacing: z.enum(FIELD_SPACINGS),
 	})
 	.partial();
 
 /**
- * The 23 brand keys that aren't real form columns: they live in the form's
+ * The brand keys that aren't real form columns: they live in the form's
  * `settings` jsonb blob (see `@StryveForms/forms/settings`'s `settings` field)
  * instead of their own DB column, so adding them needed no migration. Kept as
  * a loose string array (not re-deriving from BRAND_KEYS) so the list is
@@ -159,6 +169,8 @@ export const NESTED_BRAND_KEYS = [
 	"pageBackgroundColorDark",
 	"frameBackgroundColorDark",
 	"frameBorderColorDark",
+	"fieldLayout",
+	"fieldSpacing",
 ] as const satisfies readonly BrandKey[];
 
 type NestedBrandKey = (typeof NESTED_BRAND_KEYS)[number];
@@ -235,6 +247,7 @@ export const CLASSIC_LAYOUT_LABELS: Record<ClassicLayout, string> = {
 	"card-on-background": "Card on background image",
 	"card-with-header": "Card with header image",
 	"header-image": "Header image",
+	simple: "Simple (no card)",
 };
 
 /** One-line plain-language description of each Classic layout preset. */
@@ -246,6 +259,8 @@ export const CLASSIC_LAYOUT_DESCRIPTIONS: Record<ClassicLayout, string> = {
 		"A framed card with a banner image above it, like a card with a header photo.",
 	"header-image":
 		"No card at all — just a banner image above the form, Google Forms style.",
+	simple:
+		"No card and no image — the fields sit straight on the page, ideal for embedding.",
 };
 
 /**
@@ -271,8 +286,8 @@ export function resolveTopImage(form: {
  *
  * Priority, when `classicLayout` itself isn't set yet:
  * 1. `classicLayout` explicit value, if present — always wins.
- * 2. `layout: "frameless"` → "header-image" (frameless is the Google-Forms
- *    preset's whole identity, whether or not a banner is uploaded yet).
+ * 2. `layout: "frameless"` → "header-image" when there's a top image,
+ *    else "simple" (no card, no image).
  * 3. A `backgroundImage` on an otherwise-framed form → "card-on-background".
  * 4. A top image (`headerImage` or legacy `coverPicture`) → "card-with-header".
  * 5. Otherwise → "card".
@@ -294,7 +309,9 @@ export function resolveClassicLayout(form: {
 		return form.classicLayout;
 	}
 	if (form.layout === "frameless") {
-		return "header-image";
+		// Frameless with a banner is the Google-Forms preset; without one it's
+		// the plain no-card form (both render without a card).
+		return resolveTopImage(form) ? "header-image" : "simple";
 	}
 	if (form.backgroundImage) {
 		return "card-on-background";
@@ -307,7 +324,7 @@ export function resolveClassicLayout(form: {
 
 /** Whether the given Classic layout preset renders the form inside a framed card. */
 export function isClassicLayoutFramed(layout: ClassicLayout): boolean {
-	return layout !== "header-image";
+	return layout !== "header-image" && layout !== "simple";
 }
 
 /** Whether the given Classic layout preset shows a full-page background image. */
@@ -320,4 +337,43 @@ export function classicLayoutShowsBackgroundImage(
 /** Whether the given Classic layout preset shows a top banner image. */
 export function classicLayoutShowsHeaderImage(layout: ClassicLayout): boolean {
 	return layout === "header-image" || layout === "card-with-header";
+}
+
+/** Plain-language name for each field layout, for picker cards. */
+export const FIELD_LAYOUT_LABELS: Record<FieldLayout, string> = {
+	stacked: "Stacked",
+	"side-labels": "Side labels",
+	"two-columns": "Two columns",
+};
+
+/** One-line description of each field layout. */
+export const FIELD_LAYOUT_DESCRIPTIONS: Record<FieldLayout, string> = {
+	stacked: "Each label sits above its field, one field per row.",
+	"side-labels":
+		"Labels sit to the left of their fields on wide screens (stacked on phones).",
+	"two-columns":
+		"Fields sit two per row on wide screens. A field with its own width keeps it.",
+};
+
+export const FIELD_SPACING_LABELS: Record<FieldSpacing, string> = {
+	compact: "Compact",
+	normal: "Normal",
+	relaxed: "Relaxed",
+};
+
+/**
+ * A form's field layout + spacing from its (brand-merged) design values,
+ * falling back to "stacked" / "normal" for forms saved before these existed
+ * or holding an unknown value.
+ */
+export function resolveFieldArrangement(values: {
+	fieldLayout?: unknown;
+	fieldSpacing?: unknown;
+}): { fieldLayout: FieldLayout; fieldSpacing: FieldSpacing } {
+	const fieldLayout = FIELD_LAYOUTS.find((v) => v === values.fieldLayout);
+	const fieldSpacing = FIELD_SPACINGS.find((v) => v === values.fieldSpacing);
+	return {
+		fieldLayout: fieldLayout ?? "stacked",
+		fieldSpacing: fieldSpacing ?? "normal",
+	};
 }

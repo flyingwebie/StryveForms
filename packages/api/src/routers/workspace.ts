@@ -6,6 +6,7 @@ import {
 	workspaceMember,
 } from "@StryveForms/db/schema/forms";
 import { emails } from "@StryveForms/emails/messages";
+import { resolveTemplateContent } from "@StryveForms/emails/template-content";
 import { workspaceBrandSchema } from "@StryveForms/forms/brand";
 import { TRPCError } from "@trpc/server";
 import { and, count, eq, gt, inArray, isNull, sql } from "drizzle-orm";
@@ -184,8 +185,8 @@ export const workspaceRouter = router({
 		.input(
 			z.object({
 				name: z.string().min(1).max(100),
-				// Plain emoji, or "lucide:<icon-name>" — some Lucide names run long.
-				icon: z.string().max(40).optional(),
+				// Plain emoji, "lucide:<icon-name>", or "image:<uploaded-asset-url>".
+				icon: z.string().max(2000).optional(),
 			})
 		)
 		.mutation(async ({ ctx, input }) => {
@@ -208,8 +209,8 @@ export const workspaceRouter = router({
 			z.object({
 				id: z.string(),
 				name: z.string().min(1).max(100).optional(),
-				// Plain emoji, or "lucide:<icon-name>" — some Lucide names run long.
-				icon: z.string().max(40).nullable().optional(),
+				// Plain emoji, "lucide:<icon-name>", or "image:<uploaded-asset-url>".
+				icon: z.string().max(2000).nullable().optional(),
 				settings: workspaceSettingsSchema.optional(),
 				customDomains: z.array(z.string().max(253)).max(20).optional(),
 			})
@@ -353,14 +354,29 @@ export const workspaceRouter = router({
 			const branding = await emailBranding(ctx.db, config, {
 				workspaceId: input.workspaceId,
 			});
+			const workspaceName = ws?.name ?? "Workspace";
+			const inviteContent =
+				branding.templateContentOverrides?.["workspace-invite"];
+			const resolved = resolveTemplateContent(
+				"workspace-invite",
+				inviteContent,
+				{
+					appName: branding.appName ?? config.appName,
+					inviterClause: ctx.session.user.name
+						? `${ctx.session.user.name} has`
+						: "You have been",
+					workspaceName,
+				}
+			);
 			await ctx.services.mailer.send({
 				to: email,
-				subject: `You're invited to ${ws?.name ?? "a workspace"} on ${branding.appName}`,
+				subject: resolved.subject,
 				react: emails.workspaceInvite({
 					branding,
+					content: inviteContent,
 					inviteUrl: `${config.appUrl}/invites/${token}`,
 					inviterName: ctx.session.user.name,
-					workspaceName: ws?.name ?? "Workspace",
+					workspaceName,
 				}),
 			});
 			return { status: "invited" as const };

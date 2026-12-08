@@ -4,6 +4,7 @@
  * (buttons, selected states) use `fill-primary` so previews always match
  * the instance/workspace brand color, never a hard-coded hex.
  */
+import type { ClassicLayout, FieldLayout } from "@StryveForms/forms/settings";
 
 const FRAME = "h-7 w-11 shrink-0";
 
@@ -279,11 +280,10 @@ export function LayoutPreview({
  * "header-image" (frameless, Google-Forms-style banner), and
  * "card-with-header" (framed card with a banner above it).
  */
-export function ClassicLayoutPreview({
-	variant,
-}: {
-	variant: "card" | "card-on-background" | "header-image" | "card-with-header";
-}) {
+export function ClassicLayoutPreview({ variant }: { variant: ClassicLayout }) {
+	if (variant === "simple") {
+		return <LayoutPreview variant="frameless" />;
+	}
 	if (variant === "card-on-background") {
 		return (
 			<svg aria-hidden="true" className={FRAME} fill="none" viewBox="0 0 44 28">
@@ -586,6 +586,76 @@ export function DarkModePreview({
 				x="30"
 				y="19"
 			/>
+		</svg>
+	);
+}
+
+/** Field layout picker: stacked labels, side labels, or two columns of fields. */
+export function FieldLayoutPreview({ variant }: { variant: FieldLayout }) {
+	const label = "fill-muted-foreground/40";
+	const input = "fill-background stroke-muted-foreground/40";
+	if (variant === "side-labels") {
+		return (
+			<svg aria-hidden="true" className={FRAME} fill="none" viewBox="0 0 44 28">
+				{[5, 16].map((y) => (
+					<g key={y}>
+						<rect
+							className={label}
+							height="2"
+							rx="1"
+							width="9"
+							x="3"
+							y={y + 2}
+						/>
+						<rect
+							className={input}
+							height="6"
+							rx="1.5"
+							width="26"
+							x="15"
+							y={y}
+						/>
+					</g>
+				))}
+			</svg>
+		);
+	}
+	if (variant === "two-columns") {
+		return (
+			<svg aria-hidden="true" className={FRAME} fill="none" viewBox="0 0 44 28">
+				{[3, 15].map((y) =>
+					[3, 23].map((x) => (
+						<g key={`${x}-${y}`}>
+							<rect className={label} height="2" rx="1" width="9" x={x} y={y} />
+							<rect
+								className={input}
+								height="6"
+								rx="1.5"
+								width="18"
+								x={x}
+								y={y + 4}
+							/>
+						</g>
+					))
+				)}
+			</svg>
+		);
+	}
+	return (
+		<svg aria-hidden="true" className={FRAME} fill="none" viewBox="0 0 44 28">
+			{[3, 15].map((y) => (
+				<g key={y}>
+					<rect className={label} height="2" rx="1" width="12" x="3" y={y} />
+					<rect
+						className={input}
+						height="6"
+						rx="1.5"
+						width="38"
+						x="3"
+						y={y + 4}
+					/>
+				</g>
+			))}
 		</svg>
 	);
 }

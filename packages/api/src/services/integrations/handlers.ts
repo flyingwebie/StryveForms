@@ -4,6 +4,7 @@ import type { EmailBranding } from "@StryveForms/emails/components/layout";
 import type { Mailer, SendEmailInput } from "@StryveForms/emails/mailer";
 
 import { emails } from "@StryveForms/emails/messages";
+import { resolveTemplateContent } from "@StryveForms/emails/template-content";
 import {
 	type ChatElement,
 	chatLink,
@@ -281,20 +282,31 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 		resolvedSender?.name ||
 		run.branding?.appName ||
 		config.appName;
+	// The sender picked for this notification (or the workspace default)
+	// wins; the SMTP server's own "Sender address" is the fallback.
 	const fromAddress =
-		run.senderAddress ??
 		resolvedSender?.address ??
+		run.senderAddress ??
 		(EMAIL_PATTERN.test(senderEmail) ? senderEmail : undefined);
 	const editUrl =
 		bool(data.link_edit_submission) && form.editableSubmissions
 			? editSubmissionUrl(form, submission, config)
 			: null;
+	// Empty (rather than a hardcoded default) so an unset notification body
+	// falls through to the instance/workspace content override — see
+	// `content`/`resolved` below and `SubmissionNotificationEmail`'s own
+	// fallback.
 	const html = sanitizeRichText(
-		resolveMentions(
-			str(data.email_content, "<p>New form submission</p>"),
-			values,
-			{ computed }
-		)
+		resolveMentions(str(data.email_content, ""), values, { computed })
+	);
+	const content =
+		run.branding?.templateContentOverrides?.["submission-notification"];
+	// Resolved once so the plain-text send path (below) honours the same
+	// instance/workspace content override as the HTML/react path.
+	const resolved = resolveTemplateContent(
+		"submission-notification",
+		content,
+		{}
 	);
 
 	const react = emails.submissionNotification({
@@ -308,6 +320,7 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 			...(str(data.logo_url) ? { logoDarkUrl: null } : {}),
 			showPoweredBy: !form.noBranding,
 		},
+		content,
 		editButtonText: form.editableSubmissionsButtonText,
 		editUrl,
 		emailContentHtml: html,
@@ -348,13 +361,12 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 		...(format === "text"
 			? {
 					text: plainTextEmail({
-						contentHtml: resolveMentions(
-							str(data.email_content, "<p>New form submission</p>"),
-							values,
-							{ computed }
-						),
+						contentHtml:
+							resolveMentions(str(data.email_content, ""), values, {
+								computed,
+							}) || resolved.body,
 						editButtonText:
-							form.editableSubmissionsButtonText || "Edit submission",
+							form.editableSubmissionsButtonText || resolved.buttonLabel,
 						editUrl,
 						fields: formatSubmissionFields(form, submission, config, {
 							includeHidden: bool(data.include_hidden_fields_submission_data),

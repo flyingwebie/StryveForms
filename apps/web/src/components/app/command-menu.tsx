@@ -26,6 +26,7 @@ import {
 import { useTheme } from "next-themes";
 import { useState } from "react";
 
+import EntityIcon from "@/components/app/icons/entity-icon";
 import { authClient } from "@/lib/auth-client";
 import type { WorkspaceSummary } from "@/lib/workspace";
 import { useTRPC } from "@/utils/trpc";
@@ -173,7 +174,11 @@ export default function CommandMenu({
 										value={`workspace ${workspace.name}`}
 									>
 										<span className="flex size-4 shrink-0 items-center justify-center text-sm">
-											{workspace.icon ?? "📝"}
+											<EntityIcon
+												fallback="📝"
+												icon={workspace.icon}
+												size={14}
+											/>
 										</span>
 										{workspace.name}
 										{workspace.id === activeWorkspaceId ? (

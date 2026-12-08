@@ -11,6 +11,10 @@ import {
 	emailSettingsSchema,
 	resolveEmailSettings,
 } from "@StryveForms/emails/settings";
+import {
+	templateContentDraftSchema,
+	templateContentOverridesSchema,
+} from "@StryveForms/emails/template-content";
 import { TRPCError } from "@trpc/server";
 import { and, asc, count, eq, ne } from "drizzle-orm";
 import { z } from "zod";
@@ -86,6 +90,7 @@ import {
 	getInstanceSettings,
 	hasUsers,
 	INSTANCE_ID,
+	instanceEmailContent,
 } from "../services/instance";
 
 const HEX_COLOR = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i;
@@ -533,11 +538,31 @@ export const instanceRouter = router({
 	/** Templates the admin can preview/test, for the switcher in the Emails tab. */
 	emailTemplates: adminProcedure.query(() => EMAIL_TEMPLATE_CATALOG),
 
-	/** Renders a template with sample data, applying an optional unsaved settings draft. */
+	/** The instance's saved per-template copy overrides ("Content" section), by template id. */
+	emailContent: adminProcedure.query(async ({ ctx }) => {
+		const settings = await getInstanceSettings(ctx.db);
+		return instanceEmailContent(settings);
+	}),
+
+	/** Saves the instance's per-template copy overrides. Every workspace this applies to inherits it unless it has its own. */
+	updateEmailContent: adminProcedure
+		.input(templateContentOverridesSchema)
+		.mutation(async ({ ctx, input }) => {
+			await getInstanceSettings(ctx.db);
+			await ctx.db
+				.update(instanceSettings)
+				.set({ emailTemplateContent: input })
+				.where(eq(instanceSettings.id, INSTANCE_ID));
+			clearInstanceCache();
+			return input;
+		}),
+
+	/** Renders a template with sample data, applying an optional unsaved settings/content draft. */
 	emailPreview: adminProcedure
 		.input(
 			z.object({
 				colorScheme: z.enum(["light", "dark"]).optional(),
+				content: templateContentDraftSchema.optional(),
 				settings: emailSettingsSchema.optional(),
 				template: emailTemplateIdSchema,
 			})
@@ -550,7 +575,7 @@ export const instanceRouter = router({
 					...branding,
 					...input.settings,
 				},
-				{ colorScheme: input.colorScheme }
+				{ colorScheme: input.colorScheme, content: input.content }
 			);
 		}),
 
@@ -558,6 +583,7 @@ export const instanceRouter = router({
 	sendTestEmail: adminProcedure
 		.input(
 			z.object({
+				content: templateContentDraftSchema.optional(),
 				settings: emailSettingsSchema.optional(),
 				template: emailTemplateIdSchema,
 				to: z.string().email().optional(),
@@ -565,10 +591,14 @@ export const instanceRouter = router({
 		)
 		.mutation(async ({ ctx, input }) => {
 			const branding = await emailBranding(ctx.db, ctx.services.config);
-			const { element, subject } = emailPreviewElement(input.template, {
-				...branding,
-				...input.settings,
-			});
+			const { element, subject } = emailPreviewElement(
+				input.template,
+				{
+					...branding,
+					...input.settings,
+				},
+				input.content
+			);
 			const to = input.to || ctx.session.user.email;
 			await ctx.services.mailer.send({
 				react: element,

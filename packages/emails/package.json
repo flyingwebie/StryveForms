@@ -12,7 +12,8 @@
     "./social": "./src/social.ts",
     "./social-icon": "./src/social-icon.ts",
     "./color": "./src/color.ts",
-    "./preview": "./src/preview.ts"
+    "./preview": "./src/preview.ts",
+    "./template-content": "./src/template-content.ts"
   },
   "scripts": {
     "check-types": "tsc --noEmit",

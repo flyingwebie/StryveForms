@@ -12,8 +12,53 @@
 
 import type { SelectOption } from "./types";
 
+export const OPTION_SOURCE_AUTH_TYPES = ["bearer", "header", "basic"] as const;
+export type OptionSourceAuthType = (typeof OPTION_SOURCE_AUTH_TYPES)[number];
+
+/**
+ * How the server signs in to the URL. The secret is encrypted by the server
+ * and tied to this form and the URL's origin, so it never reaches the browser
+ * and stops working if someone points the URL at another site.
+ */
+export interface OptionSourceAuth {
+	/** For `header`: the header carrying the key, e.g. `X-API-Key`. */
+	header_name?: string;
+	/** The last 4 characters, to recognise the saved key. */
+	hint?: string;
+	secret_encrypted: string;
+	type: OptionSourceAuthType;
+	/** For `basic`. */
+	username?: string;
+}
+
+const HEADER_NAME = /^[A-Za-z0-9][A-Za-z0-9-]{0,63}$/;
+const RESERVED_HEADERS = new Set([
+	"accept-encoding",
+	"connection",
+	"content-length",
+	"cookie",
+	"host",
+	"keep-alive",
+	"te",
+	"trailer",
+	"transfer-encoding",
+	"upgrade",
+]);
+
+/** A header name the owner may set for an API key (no hop-by-hop or host headers). */
+export function isAllowedAuthHeader(name: string): boolean {
+	const lower = name.toLowerCase();
+	return (
+		HEADER_NAME.test(name) &&
+		!RESERVED_HEADERS.has(lower) &&
+		!lower.startsWith("proxy-") &&
+		!lower.startsWith("sec-")
+	);
+}
+
 /** Saved on the field as `options_source`. Removed from the public form. */
 export interface OptionSource {
+	auth?: OptionSourceAuth;
 	/** When the options were last fetched (ISO date). */
 	fetched_at?: string;
 	/** For a list of objects: the key holding each option's image URL. */
@@ -244,4 +289,116 @@ export function withoutOptionSource<T extends Record<string, unknown>>(
 	}
 	const { options_source: _source, ...rest } = field;
 	return rest as T;
+}
+
+/** A list found in a response, offered to the owner as "use this list". */
+export interface DetectedList {
+	count: number;
+	/** Keys of the list's objects that hold text or numbers (empty for a list of text). */
+	keys: string[];
+	/** Dot path to the list; "" is the response itself. */
+	path: string;
+	/** Up to 3 example entries, as short text. */
+	sample: string[];
+}
+
+const MAX_DETECTED_LISTS = 20;
+const MAX_DETECT_DEPTH = 4;
+const KEY_SAMPLE_ITEMS = 20;
+const SAMPLE_ITEMS = 3;
+const SAMPLE_LENGTH = 60;
+
+function sampleText(item: unknown): string {
+	const text =
+		item !== null && typeof item === "object"
+			? JSON.stringify(item)
+			: String(item);
+	return text.length > SAMPLE_LENGTH
+		? `${text.slice(0, SAMPLE_LENGTH)}…`
+		: text;
+}
+
+function describeList(path: string, list: unknown[]): DetectedList {
+	const keys = new Set<string>();
+	for (const item of list.slice(0, KEY_SAMPLE_ITEMS)) {
+		if (item === null || typeof item !== "object" || Array.isArray(item)) {
+			continue;
+		}
+		for (const [key, value] of Object.entries(item)) {
+			if (typeof value === "string" || typeof value === "number") {
+				keys.add(key);
+			}
+		}
+	}
+	return {
+		count: list.length,
+		keys: [...keys],
+		path,
+		sample: list.slice(0, SAMPLE_ITEMS).map(sampleText),
+	};
+}
+
+function walkLists(
+	value: unknown,
+	path: string,
+	depth: number,
+	found: DetectedList[]
+) {
+	if (found.length >= MAX_DETECTED_LISTS || depth > MAX_DETECT_DEPTH) {
+		return;
+	}
+	if (Array.isArray(value)) {
+		found.push(describeList(path, value));
+		return;
+	}
+	if (value === null || typeof value !== "object") {
+		return;
+	}
+	for (const [key, child] of Object.entries(value)) {
+		if (!BLOCKED_KEYS.has(key)) {
+			walkLists(child, path ? `${path}.${key}` : key, depth + 1, found);
+		}
+	}
+}
+
+/**
+ * The lists in a response, so the owner can pick one instead of writing a
+ * path by hand. Plain text is one list of lines. Invalid JSON finds nothing.
+ */
+export function detectOptionLists(
+	body: string,
+	contentType: string
+): DetectedList[] {
+	if (!looksLikeJson(body, contentType.toLowerCase())) {
+		const lines = body.split(LINE_BREAK).filter((line) => line.trim());
+		return lines.length > 0 ? [describeList("", lines)] : [];
+	}
+	let json: unknown;
+	try {
+		json = JSON.parse(body);
+	} catch {
+		return [];
+	}
+	const found: DetectedList[] = [];
+	walkLists(json, "", 0, found);
+	return found;
+}
+
+/** Indented JSON (or the text as-is), cut to `limit` characters for display. */
+export function formatResponsePreview(
+	body: string,
+	contentType: string,
+	limit = 20_000
+): { text: string; truncated: boolean } {
+	let text = body;
+	if (looksLikeJson(body, contentType.toLowerCase())) {
+		try {
+			text = JSON.stringify(JSON.parse(body), null, 2);
+		} catch {
+			// Shown as received, so the owner can see why it isn't valid JSON.
+		}
+	}
+	return text.length > limit
+		? { text: text.slice(0, limit), truncated: true }
+		: { text, truncated: false };
 }

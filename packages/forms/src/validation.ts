@@ -4,8 +4,8 @@
  */
 
 import { isPossiblePhoneNumber } from "libphonenumber-js";
-
 import { isInputType } from "./blocks";
+import { fileCountLimits, fileMessage } from "./file-messages";
 import { conditionsMet, type FormValues, resolveFieldState } from "./logic";
 import { stripHtml } from "./mentions";
 import { type FormField, fieldOptions } from "./types";
@@ -361,8 +361,16 @@ function checkFiles(field: FormField, value: unknown) {
 	if (list.some((item) => typeof item !== "string" || item.length === 0)) {
 		return { error: "Invalid file." };
 	}
-	if (!field.multiple && list.length > 1) {
-		return { error: "Please upload a single file." };
+	const { max, min } = fileCountLimits(field);
+	if (max !== undefined && list.length > max) {
+		return {
+			error: field.multiple
+				? fileMessage(field, "too_many", { max, min })
+				: "Please upload a single file.",
+		};
+	}
+	if (min !== undefined && list.length < min) {
+		return { error: fileMessage(field, "too_few", { max, min }) };
 	}
 	return { value: list };
 }
@@ -396,7 +404,7 @@ function requiredMessage(field: FormField): string {
 	if (field.type === "files" || field.type === "signature") {
 		return field.type === "signature"
 			? "Please sign here."
-			: "Please upload a file.";
+			: fileMessage(field, "required", fileCountLimits(field));
 	}
 	if (
 		field.type === "select" ||

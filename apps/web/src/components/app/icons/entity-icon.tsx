@@ -1,3 +1,4 @@
+import { cn } from "@StryveForms/ui/lib/utils";
 import { DynamicIcon, type IconName } from "lucide-react/dynamic";
 import type { CSSProperties, ReactNode } from "react";
 
@@ -5,11 +6,11 @@ import { parseIconValue } from "./icon-value";
 
 export interface EntityIconProps {
 	className?: string;
-	/** Tint applied to a Lucide icon (ignored for emoji, which keep their own colours). */
+	/** Tint applied to a Lucide icon (ignored for emoji and images, which keep their own colours). */
 	color?: string | null;
 	/** Rendered when `icon` is unset. Defaults to nothing. */
 	fallback?: ReactNode;
-	/** The stored `icon` value: a plain emoji, or "lucide:<name>". */
+	/** The stored `icon` value: a plain emoji, "lucide:<name>", or "image:<url>". */
 	icon?: string | null;
 	/** Icon/font size in px. Default 16. */
 	size?: number;
@@ -17,10 +18,10 @@ export interface EntityIconProps {
 }
 
 /**
- * Renders a workspace/folder/template icon: an emoji as text, or a Lucide
- * icon (lazily loaded, one chunk per icon name) tinted with `color`. Use
- * everywhere one of these icons shows up so emoji and Lucide icons always
- * render consistently.
+ * Renders a workspace/folder/template icon: an emoji as text, a Lucide icon
+ * (lazily loaded, one chunk per icon name) tinted with `color`, or an
+ * uploaded image. Use everywhere one of these icons shows up so emoji,
+ * Lucide icons, and uploaded images always render consistently.
  */
 export default function EntityIcon({
 	className,
@@ -39,6 +40,19 @@ export default function EntityIcon({
 				name={value.name as IconName}
 				size={size}
 				style={color ? { color, ...style } : style}
+			/>
+		);
+	}
+
+	if (value.kind === "image") {
+		return (
+			<img
+				alt=""
+				className={cn("rounded-sm object-contain", className)}
+				height={size}
+				src={value.url}
+				style={{ height: size, width: size, ...style }}
+				width={size}
 			/>
 		);
 	}

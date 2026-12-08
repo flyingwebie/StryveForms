@@ -12,6 +12,7 @@ import {
 import { useEffect, useState } from "react";
 
 import { AddBlockPanel } from "./build-panel/add-block-panel";
+import { BlockPickerDialog } from "./build-panel/block-picker-dialog";
 import { EditCanvas } from "./canvas/edit-canvas";
 import { EditorDndProvider } from "./dnd/editor-dnd-provider";
 import { FieldSettingsPanel } from "./field-settings/field-settings-panel";
@@ -73,6 +74,7 @@ function NarrowEditorBody({
 			<div className="relative min-h-0 flex-1">
 				{/* Starts flush with the body's left edge, same as the wide layout. */}
 				<AddBlockPanel />
+				<BlockPickerDialog />
 				<EditorCanvasArea state={state} />
 			</div>
 			<Sheet
@@ -119,6 +121,7 @@ function WideEditorBody({
 		<EditorDndProvider>
 			<div className="relative flex min-h-0 flex-1">
 				<AddBlockPanel />
+				<BlockPickerDialog />
 				<ResizablePanelGroup
 					className="min-h-0 flex-1"
 					defaultLayout={defaultLayout}

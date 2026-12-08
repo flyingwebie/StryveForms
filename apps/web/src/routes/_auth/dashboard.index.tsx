@@ -284,7 +284,13 @@ function FormsToolbar({
 					<SelectValue placeholder="Tags" />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value="all">Tags</SelectItem>
+					<SelectItem value="all">All tags</SelectItem>
+					{tags.length === 0 ? (
+						<p className="max-w-56 px-2 py-1.5 text-muted-foreground text-xs">
+							No tags yet. Add them from a form's ⋯ menu → Tags…, or select
+							several forms and use Tags in the action bar.
+						</p>
+					) : null}
 					{tags.map((t) => (
 						<SelectItem key={t} value={t}>
 							{t}
@@ -647,6 +653,7 @@ function RouteComponent() {
 			{selectedIds.size > 0 ? (
 				<BulkActionBar
 					onClear={clear}
+					selectedForms={allForms.filter((f) => selectedIds.has(f.id))}
 					selectedIds={[...selectedIds]}
 					workspaceId={activeWorkspaceId}
 					workspaces={workspaces}

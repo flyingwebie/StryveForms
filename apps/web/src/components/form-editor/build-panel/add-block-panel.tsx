@@ -15,13 +15,53 @@ import { paletteItemId } from "../dnd/drag-data";
 import { BlockIcon } from "../shared/block-icon";
 import { useEditor } from "../state/editor-context";
 
-const CATEGORIES: { label: string; value: string }[] = [
+/** Block sections, in the order they're listed. Shared with the ⌘K block picker. */
+export const BLOCK_CATEGORIES: { label: string; value: string }[] = [
 	{ label: "Input", value: "input" },
 	{ label: "Choice", value: "choice" },
 	{ label: "Advanced", value: "advanced" },
 	{ label: "Layout", value: "layout" },
 	{ label: "Media", value: "media" },
 ];
+
+const ALL = "all";
+const CATEGORIES = [{ label: "All", value: ALL }, ...BLOCK_CATEGORIES];
+
+/** Blocks a form of this style can use, matching `search` (title or description) when given. */
+export function filterBlocks(
+	presentationStyle: string,
+	search: string
+): BlockDefinition[] {
+	const query = search.trim().toLowerCase();
+	return BLOCKS.filter(
+		(block) =>
+			(block.availableIn as readonly string[]).includes(presentationStyle) &&
+			(!query ||
+				block.title.toLowerCase().includes(query) ||
+				block.description.toLowerCase().includes(query))
+	);
+}
+
+/** `blocks` split into the non-empty sections of `BLOCK_CATEGORIES`, in order. */
+export function groupBlocks(blocks: BlockDefinition[]) {
+	return BLOCK_CATEGORIES.map((c) => ({
+		...c,
+		blocks: blocks.filter((block) => block.category === c.value),
+	})).filter((group) => group.blocks.length > 0);
+}
+
+/** Where a newly added block goes: the requested slot, else after the selected field, else at the end. */
+export function resolveInsertIndex(
+	insertIndex: number | null,
+	properties: readonly { id: string }[],
+	selectedFieldId: string | null
+): number {
+	if (insertIndex !== null) {
+		return insertIndex;
+	}
+	const selectedIndex = properties.findIndex((f) => f.id === selectedFieldId);
+	return selectedIndex === -1 ? properties.length : selectedIndex + 1;
+}
 
 function PaletteBlockCard({
 	block,
@@ -75,7 +115,7 @@ export function AddBlockPanel() {
 	const { addBlockPanel, selectedFieldId, settings } = state;
 	const { open } = addBlockPanel;
 	const [search, setSearch] = useState("");
-	const [category, setCategory] = useState(CATEGORIES[0].value);
+	const [category, setCategory] = useState(ALL);
 	const panelRef = useRef<HTMLDivElement>(null);
 	const { properties } = settings;
 
@@ -103,37 +143,20 @@ export function AddBlockPanel() {
 		};
 	}, [open, closeAddBlockPanel]);
 
-	const availableInStyle = useMemo(
-		() =>
-			BLOCKS.filter((block) =>
-				block.availableIn.includes(settings.presentationStyle)
-			),
-		[settings.presentationStyle]
-	);
-
-	const shown = useMemo(() => {
-		const query = search.trim().toLowerCase();
-		if (query) {
-			// Searching looks across every category at once.
-			return availableInStyle.filter(
-				(block) =>
-					block.title.toLowerCase().includes(query) ||
-					block.description.toLowerCase().includes(query)
-			);
-		}
-		return availableInStyle.filter((block) => block.category === category);
-	}, [availableInStyle, category, search]);
-
-	function resolvedInsertIndex(): number {
-		if (addBlockPanel.insertIndex !== null) {
-			return addBlockPanel.insertIndex;
-		}
-		const selectedIndex = properties.findIndex((f) => f.id === selectedFieldId);
-		return selectedIndex === -1 ? properties.length : selectedIndex + 1;
-	}
+	// Searching (or the "All" tab) lists every section; a section tab shows just that one.
+	const groups = useMemo(() => {
+		const matching = filterBlocks(settings.presentationStyle, search);
+		const grouped = groupBlocks(matching);
+		return search.trim() || category === ALL
+			? grouped
+			: grouped.filter((group) => group.value === category);
+	}, [category, search, settings.presentationStyle]);
 
 	function handleAdd(blockId: string) {
-		addBlockAt(blockId, resolvedInsertIndex());
+		addBlockAt(
+			blockId,
+			resolveInsertIndex(addBlockPanel.insertIndex, properties, selectedFieldId)
+		);
 		closeAddBlockPanel();
 	}
 
@@ -198,18 +221,29 @@ export function AddBlockPanel() {
 			{/* pb-24 (~6rem): the last block card stays clear of the floating
 			 * TanStack devtools button that overlaps the bottom of the page. */}
 			<div className="flex-1 overflow-y-auto p-3 pt-1 pb-24">
-				{shown.length === 0 ? (
+				{groups.length === 0 ? (
 					<p className="p-6 text-center text-muted-foreground text-xs">
 						No blocks match "{search}".
 					</p>
 				) : (
-					<div className="grid grid-cols-2 gap-2">
-						{shown.map((block) => (
-							<PaletteBlockCard
-								block={block}
-								key={block.id}
-								onAdd={() => handleAdd(block.id)}
-							/>
+					<div className="flex flex-col gap-4">
+						{groups.map((group) => (
+							<section className="flex flex-col gap-2" key={group.value}>
+								{groups.length > 1 || category === ALL ? (
+									<h3 className="font-medium text-subtle-foreground text-xs uppercase tracking-wide">
+										{group.label}
+									</h3>
+								) : null}
+								<div className="grid grid-cols-2 gap-2">
+									{group.blocks.map((block) => (
+										<PaletteBlockCard
+											block={block}
+											key={block.id}
+											onAdd={() => handleAdd(block.id)}
+										/>
+									))}
+								</div>
+							</section>
 						))}
 					</div>
 				)}

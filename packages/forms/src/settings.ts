@@ -22,6 +22,7 @@ export const LAYOUTS = ["framed", "frameless"] as const;
  * - "card-on-background": framed card over a full-page background image.
  * - "header-image": frameless, with a banner image on top.
  * - "card-with-header": framed, with a banner image on top.
+ * - "simple": no card and no image — just the form on the page.
  * See `@StryveForms/forms/brand`'s `resolveClassicLayout` for how older
  * forms (saved before this preset existed) are migrated onto one of these
  * on read.
@@ -31,8 +32,22 @@ export const CLASSIC_LAYOUTS = [
 	"card-on-background",
 	"header-image",
 	"card-with-header",
+	"simple",
 ] as const;
 export type ClassicLayout = (typeof CLASSIC_LAYOUTS)[number];
+
+/**
+ * How a Classic form lays out its fields:
+ * - "stacked": label above each input (the default).
+ * - "side-labels": label to the left of the input on wide screens.
+ * - "two-columns": inputs without their own width sit two per row.
+ */
+export const FIELD_LAYOUTS = ["stacked", "side-labels", "two-columns"] as const;
+export type FieldLayout = (typeof FIELD_LAYOUTS)[number];
+
+/** Vertical space between fields in a Classic form. */
+export const FIELD_SPACINGS = ["compact", "normal", "relaxed"] as const;
+export type FieldSpacing = (typeof FIELD_SPACINGS)[number];
 
 /** Where the brand logo sits above the form. Unset: centred in a card, left on a frameless Focused screen. */
 export const LOGO_ALIGNMENTS = ["left", "center", "right"] as const;
@@ -230,6 +245,10 @@ export const formSettingsSchema = z.object({
 			showBrandLogo: z.boolean().optional(),
 			/** Brand logo position: left / center / right. */
 			logoAlignment: z.enum(LOGO_ALIGNMENTS).optional(),
+			/** How fields are laid out (Classic). See `FIELD_LAYOUTS`. */
+			fieldLayout: z.enum(FIELD_LAYOUTS).optional(),
+			/** Space between fields (Classic). See `FIELD_SPACINGS`. */
+			fieldSpacing: z.enum(FIELD_SPACINGS).optional(),
 		})
 		.passthrough(),
 

@@ -30,6 +30,7 @@ import {
 	workspaceMember,
 } from "@StryveForms/db/schema/forms";
 import { emails } from "@StryveForms/emails/messages";
+import { resolveTemplateContent } from "@StryveForms/emails/template-content";
 import { TRPCError } from "@trpc/server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
 import { customAlphabet } from "nanoid";
@@ -1478,14 +1479,21 @@ async function sendImportInviteEmail(
 	input: { email: string; inviteToken: string; workspaceName: string }
 ) {
 	const branding = await emailBranding(db, services.config);
+	const content = branding.templateContentOverrides?.["workspace-invite"];
+	const resolved = resolveTemplateContent("workspace-invite", content, {
+		appName: branding.appName ?? services.config.appName,
+		inviterClause: "You have been",
+		workspaceName: input.workspaceName,
+	});
 	await services.mailer.send({
 		react: emails.workspaceInvite({
 			branding,
+			content,
 			inviteUrl: `${services.config.appUrl}/invites/${input.inviteToken}`,
 			inviterName: null,
 			workspaceName: input.workspaceName,
 		}),
-		subject: `You're invited to ${input.workspaceName} on ${branding.appName}`,
+		subject: resolved.subject,
 		to: input.email,
 	});
 }

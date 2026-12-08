@@ -88,6 +88,7 @@ export function EditCanvas() {
 	const rendererBase = useMemo(
 		() => ({
 			borderRadius: form.borderRadius,
+			fieldLayout: form.fieldLayout,
 			formSlug: form.slug,
 			// The canvas always lays out fields as an editable grid. Focused forms
 			// get full-width blocks (see FieldBlock) and the real step-by-step view
@@ -97,7 +98,14 @@ export function EditCanvas() {
 			theme: form.theme,
 			uppercaseLabels: form.uppercaseLabels,
 		}),
-		[form.borderRadius, form.size, form.slug, form.theme, form.uppercaseLabels]
+		[
+			form.borderRadius,
+			form.fieldLayout,
+			form.size,
+			form.slug,
+			form.theme,
+			form.uppercaseLabels,
+		]
 	);
 
 	let pageNumber = 1;

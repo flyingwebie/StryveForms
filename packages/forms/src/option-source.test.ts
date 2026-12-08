@@ -1,6 +1,9 @@
 import { describe, expect, it } from "bun:test";
 
 import {
+	detectOptionLists,
+	formatResponsePreview,
+	isAllowedAuthHeader,
 	MAX_FETCHED_OPTIONS,
 	mergeFetchedOptions,
 	OptionSourceError,
@@ -109,5 +112,49 @@ describe("withoutOptionSource", () => {
 			options_source: { url: "https://x" },
 		};
 		expect(withoutOptionSource(field)).toEqual({ id: "f" });
+	});
+});
+
+describe("detectOptionLists", () => {
+	it("finds nested lists with their keys", () => {
+		const body = JSON.stringify({
+			data: { items: [{ id: 1, image: "x", name: "Apple" }] },
+			meta: { tags: ["a", "b"] },
+		});
+		const lists = detectOptionLists(body, "application/json");
+		expect(lists.map((l) => l.path)).toEqual(["data.items", "meta.tags"]);
+		expect(lists[0]?.keys).toEqual(["id", "image", "name"]);
+		expect(lists[1]?.count).toBe(2);
+	});
+
+	it("treats plain text as one list of lines", () => {
+		const [list] = detectOptionLists("Red\nGreen\n\nBlue", "text/plain");
+		expect(list).toMatchObject({ count: 3, path: "" });
+	});
+
+	it("finds nothing in invalid JSON", () => {
+		expect(detectOptionLists("{oops", "application/json")).toEqual([]);
+	});
+});
+
+describe("isAllowedAuthHeader", () => {
+	it("accepts API key headers and refuses reserved ones", () => {
+		expect(isAllowedAuthHeader("X-API-Key")).toBe(true);
+		expect(isAllowedAuthHeader("Host")).toBe(false);
+		expect(isAllowedAuthHeader("Cookie")).toBe(false);
+		expect(isAllowedAuthHeader("Proxy-Authorization")).toBe(false);
+		expect(isAllowedAuthHeader("Bad Header")).toBe(false);
+	});
+});
+
+describe("formatResponsePreview", () => {
+	it("indents JSON and cuts long text", () => {
+		expect(formatResponsePreview('{"a":1}', "application/json").text).toBe(
+			'{\n  "a": 1\n}'
+		);
+		expect(formatResponsePreview("abcdef", "text/plain", 3)).toEqual({
+			text: "abc",
+			truncated: true,
+		});
 	});
 });

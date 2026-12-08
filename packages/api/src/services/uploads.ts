@@ -4,6 +4,10 @@ import {
 	formAvailability,
 	showsFormFields,
 } from "@StryveForms/forms/availability";
+import {
+	allowedExtensions,
+	fileMessage,
+} from "@StryveForms/forms/file-messages";
 import { convertedFileName } from "@StryveForms/forms/file-names";
 import type { FormField } from "@StryveForms/forms/types";
 import { and, eq, isNull, or } from "drizzle-orm";
@@ -21,7 +25,6 @@ import { getImageOptimization, optimizeImage } from "./media/optimize";
 import { completedCount } from "./submissions";
 
 const MB = 1024 * 1024;
-const LEADING_DOT = /^\./;
 const ASSET_MAX_BYTES = 10 * MB;
 const IMAGE_TYPES = new Set([
 	"image/png",
@@ -166,19 +169,27 @@ export async function uploadSubmissionFile(
 		row.maxFileSize
 	);
 	if (input.file.size > limitMb * MB) {
-		throw new UploadError(`Files must be ${limitMb} MB or smaller`, 413);
+		throw new UploadError(
+			fileMessage(field, "too_large", {
+				file: input.file.name,
+				size: limitMb,
+			}),
+			413
+		);
 	}
 	// iPhone photos are stored as JPEG, so they pass a "jpg" allow-list too.
 	const storedName = convertedFileName(input.file.name);
 	const ext = extensionOf(storedName);
-	const allowed = (field.allowed_file_types ?? "")
-		.split(",")
-		.map((t) => t.trim().toLowerCase().replace(LEADING_DOT, ""))
-		.filter(Boolean);
+	const allowed = allowedExtensions(field);
 	if (
 		allowed.length > 0 ? !allowed.includes(ext) : DANGEROUS_EXTENSIONS.has(ext)
 	) {
-		throw new UploadError("This file type isn't allowed");
+		throw new UploadError(
+			fileMessage(field, "wrong_type", {
+				file: input.file.name,
+				types: field.allowed_file_types ?? "",
+			})
+		);
 	}
 	const name = canonicalFileName(input.file.name);
 	const key = tempUploadKey(name);

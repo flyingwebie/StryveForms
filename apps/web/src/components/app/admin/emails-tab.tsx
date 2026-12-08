@@ -1,5 +1,6 @@
 import type { EmailSettings } from "@StryveForms/emails/settings";
 import { DEFAULT_EMAIL_SETTINGS } from "@StryveForms/emails/settings";
+import type { TemplateContentOverrides } from "@StryveForms/emails/template-content";
 import { Button } from "@StryveForms/ui/components/button";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -10,6 +11,7 @@ import {
 	EmailPreviewPanel,
 	useEmailPreviewState,
 } from "@/components/app/emails/email-preview-panel";
+import { TemplateContentEditor } from "@/components/app/emails/template-content-editor";
 import { authClient } from "@/lib/auth-client";
 import { formatTrpcError } from "@/lib/format-trpc-error";
 import { useTRPC } from "@/utils/trpc";
@@ -24,11 +26,16 @@ export default function AdminEmailsTab() {
 	const { data: session } = authClient.useSession();
 
 	const settingsQuery = useQuery(trpc.instance.emailSettings.queryOptions());
+	const contentQuery = useQuery(trpc.instance.emailContent.queryOptions());
 	const templatesQuery = useQuery(trpc.instance.emailTemplates.queryOptions());
 	const instanceQuery = useQuery(trpc.instance.get.queryOptions());
 
 	const [draft, setDraft] = useState<EmailSettings | null>(null);
 	const [debounced, setDebounced] = useState<EmailSettings | null>(null);
+	const [contentDraft, setContentDraft] =
+		useState<TemplateContentOverrides | null>(null);
+	const [contentDebounced, setContentDebounced] =
+		useState<TemplateContentOverrides | null>(null);
 	const previewState = useEmailPreviewState();
 	const { colorScheme, template, testTo } = previewState;
 
@@ -40,6 +47,13 @@ export default function AdminEmailsTab() {
 	}, [settingsQuery.data, draft]);
 
 	useEffect(() => {
+		if (contentQuery.data && contentDraft === null) {
+			setContentDraft(contentQuery.data);
+			setContentDebounced(contentQuery.data);
+		}
+	}, [contentQuery.data, contentDraft]);
+
+	useEffect(() => {
 		if (!draft) {
 			return;
 		}
@@ -47,9 +61,18 @@ export default function AdminEmailsTab() {
 		return () => clearTimeout(id);
 	}, [draft]);
 
+	useEffect(() => {
+		if (!contentDraft) {
+			return;
+		}
+		const id = setTimeout(() => setContentDebounced(contentDraft), DEBOUNCE_MS);
+		return () => clearTimeout(id);
+	}, [contentDraft]);
+
 	const previewQuery = useQuery({
 		...trpc.instance.emailPreview.queryOptions({
 			colorScheme,
+			content: contentDebounced?.[template],
 			settings: debounced ?? undefined,
 			template,
 		}),
@@ -60,6 +83,10 @@ export default function AdminEmailsTab() {
 		draft !== null &&
 		settingsQuery.data !== undefined &&
 		JSON.stringify(draft) !== JSON.stringify(settingsQuery.data);
+	const isContentDirty =
+		contentDraft !== null &&
+		contentQuery.data !== undefined &&
+		JSON.stringify(contentDraft) !== JSON.stringify(contentQuery.data);
 
 	const update = useMutation(
 		trpc.instance.updateEmailSettings.mutationOptions({
@@ -75,6 +102,20 @@ export default function AdminEmailsTab() {
 		})
 	);
 
+	const updateContent = useMutation(
+		trpc.instance.updateEmailContent.mutationOptions({
+			onError: (error) => toast.error(formatTrpcError(error)),
+			onSuccess: async (saved) => {
+				await queryClient.invalidateQueries({
+					queryKey: trpc.instance.emailContent.queryKey(),
+				});
+				setContentDraft(saved);
+				setContentDebounced(saved);
+				toast.success("Email content saved");
+			},
+		})
+	);
+
 	const sendTest = useMutation(
 		trpc.instance.sendTestEmail.mutationOptions({
 			onError: (error) => toast.error(formatTrpcError(error)),
@@ -82,7 +123,7 @@ export default function AdminEmailsTab() {
 		})
 	);
 
-	if (!draft) {
+	if (!(draft && contentDraft)) {
 		return <Skeleton className="h-96 w-full rounded-xl" />;
 	}
 
@@ -90,6 +131,19 @@ export default function AdminEmailsTab() {
 		if (settingsQuery.data) {
 			setDraft(settingsQuery.data);
 			setDebounced(settingsQuery.data);
+		}
+		if (contentQuery.data) {
+			setContentDraft(contentQuery.data);
+			setContentDebounced(contentQuery.data);
+		}
+	};
+
+	const saveAll = () => {
+		if (isDirty) {
+			update.mutate(draft);
+		}
+		if (isContentDirty) {
+			updateContent.mutate(contentDraft);
 		}
 	};
 
@@ -113,16 +167,21 @@ export default function AdminEmailsTab() {
 					for the rest.
 				</p>
 				<EmailSettingsForm onChange={setDraft} value={draft} />
+				<TemplateContentEditor
+					onChange={setContentDraft}
+					templateId={template}
+					value={contentDraft}
+				/>
 				<SettingsFooter
-					dirty={isDirty}
+					dirty={isDirty || isContentDirty}
 					leading={
 						<Button onClick={resetToDefaults} type="button" variant="ghost">
 							Reset to defaults
 						</Button>
 					}
 					onDiscard={discard}
-					onSave={() => update.mutate(draft)}
-					saving={update.isPending}
+					onSave={saveAll}
+					saving={update.isPending || updateContent.isPending}
 				/>
 			</div>
 
@@ -131,6 +190,7 @@ export default function AdminEmailsTab() {
 				from={from}
 				onSendTest={() =>
 					sendTest.mutate({
+						content: contentDraft[template],
 						settings: draft,
 						template,
 						to: testTo.trim() || undefined,

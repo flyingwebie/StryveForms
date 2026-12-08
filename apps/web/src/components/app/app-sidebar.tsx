@@ -18,6 +18,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
 	FileTextIcon,
+	LayoutDashboardIcon,
 	LayoutTemplateIcon,
 	MessageSquareIcon,
 	PlusIcon,
@@ -41,6 +42,7 @@ const ACTIVE_ITEM =
 	"data-active:font-medium data-active:shadow-xs data-active:ring-1 data-active:ring-sidebar-border data-active:[&>svg]:text-primary";
 
 const PRIMARY_NAV = [
+	{ icon: LayoutDashboardIcon, label: "Dashboard", to: "/dashboard/overview" },
 	{ icon: FileTextIcon, label: "Forms", to: "/dashboard" },
 	{ icon: LayoutTemplateIcon, label: "Templates", to: "/dashboard/templates" },
 	{ icon: SparklesIcon, label: "Assistant", to: "/dashboard/assistant" },
@@ -151,6 +153,7 @@ export default function AppSidebar({
 
 	const onTemplates = pathname.startsWith("/dashboard/templates");
 	const onAssistant = pathname.startsWith("/dashboard/assistant");
+	const onOverview = pathname.startsWith("/dashboard/overview");
 
 	const isActive = (to: string) =>
 		to === "/dashboard"
@@ -161,8 +164,8 @@ export default function AppSidebar({
 		if (!activeWorkspace) {
 			return null;
 		}
-		// Form folders show everywhere except Templates/Assistant, which have their own sub-list.
-		if (to === "/dashboard" && !(onTemplates || onAssistant)) {
+		// Form folders show everywhere except Dashboard/Templates/Assistant, which have their own sub-list.
+		if (to === "/dashboard" && !(onTemplates || onAssistant || onOverview)) {
 			return (
 				<FolderTree
 					activeFolderId={folderParam}

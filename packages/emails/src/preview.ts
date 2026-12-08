@@ -4,6 +4,12 @@ import { z } from "zod";
 
 import type { EmailBranding } from "./components/layout";
 import { resolveTheme } from "./components/theme";
+import {
+	mergeTemplateContentDraft,
+	resolveAuthLinkContent,
+	resolveTemplateContent,
+	type TemplateContentDraft,
+} from "./template-content";
 import { AuthLinkEmail } from "./templates/auth-link";
 import { FormCreatedEmail } from "./templates/form-created";
 import { ImportFinishedEmail } from "./templates/import-finished";
@@ -78,49 +84,109 @@ interface PreviewPayload {
 	subject: string;
 }
 
-/** Builds the React element + sample subject/preheader for a template, with `branding` applied. */
+/**
+ * Builds the React element + sample subject/preheader for a template, with
+ * `branding` applied. `draftContent` is an unsaved edit to the template's
+ * copy (from the Content section), merged over whatever saved override
+ * `branding.templateContentOverrides` already carries for this same id.
+ */
 export function emailPreviewElement(
 	id: EmailTemplateId,
-	branding: EmailBranding
+	branding: EmailBranding,
+	draftContent?: TemplateContentDraft
 ): PreviewPayload {
 	const appName = branding.appName ?? "StryveForms";
 	switch (id) {
 		case "auth-link": {
-			const props = { ...AuthLinkEmail.PreviewProps, branding };
+			const content = mergeTemplateContentDraft(
+				id,
+				branding.templateContentOverrides?.["auth-link"],
+				draftContent
+			);
+			const props = { ...AuthLinkEmail.PreviewProps, branding, content };
+			const resolved = resolveAuthLinkContent(props.kind, content, {
+				appName,
+				name: props.name ?? "",
+			});
 			return {
 				element: createElement(AuthLinkEmail, props),
-				preheader: "Confirm your email",
-				subject: "Confirm your email",
+				preheader: resolved.heading,
+				subject: resolved.subject,
 			};
 		}
 		case "form-created": {
-			const props = { ...FormCreatedEmail.PreviewProps, branding };
+			const content = mergeTemplateContentDraft(
+				id,
+				branding.templateContentOverrides?.["form-created"],
+				draftContent
+			);
+			const props = { ...FormCreatedEmail.PreviewProps, branding, content };
+			const resolved = resolveTemplateContent(id, content, {
+				appName,
+				formTitle: props.formTitle,
+			});
 			return {
 				element: createElement(FormCreatedEmail, props),
-				preheader: `Your form "${props.formTitle}" is ready`,
-				subject: `Your form "${props.formTitle}" is ready`,
+				preheader: resolved.subject,
+				subject: resolved.subject,
 			};
 		}
 		case "import-finished": {
-			const props = { ...ImportFinishedEmail.PreviewProps, branding };
+			const content = mergeTemplateContentDraft(
+				id,
+				branding.templateContentOverrides?.["import-finished"],
+				draftContent
+			);
+			const props = {
+				...ImportFinishedEmail.PreviewProps,
+				branding,
+				content,
+			};
+			const resolved = resolveTemplateContent(id, content, {
+				files: String(props.counts.files),
+				forms: String(props.counts.forms),
+				integrations: String(props.counts.integrations),
+				sourceName: props.sourceName ?? "OpnForm",
+				statusWord: props.status === "completed" ? "is done" : "failed",
+				submissions: String(props.counts.submissions),
+			});
 			return {
 				element: createElement(ImportFinishedEmail, props),
-				preheader: "Your OpnForm import is done",
-				subject: "Your OpnForm import is done",
+				preheader: resolved.subject,
+				subject: resolved.subject,
 			};
 		}
 		case "integration-failed": {
-			const props = { ...IntegrationFailedEmail.PreviewProps, branding };
+			const content = mergeTemplateContentDraft(
+				id,
+				branding.templateContentOverrides?.["integration-failed"],
+				draftContent
+			);
+			const props = {
+				...IntegrationFailedEmail.PreviewProps,
+				branding,
+				content,
+			};
+			const resolved = resolveTemplateContent(id, content, {
+				formTitle: props.formTitle,
+				integrationName: props.integrationName,
+			});
 			return {
 				element: createElement(IntegrationFailedEmail, props),
-				preheader: `${props.integrationName} failed for "${props.formTitle}"`,
-				subject: `Integration issue with your form "${props.formTitle}"`,
+				preheader: resolved.subject,
+				subject: resolved.subject,
 			};
 		}
 		case "submission-notification": {
+			const content = mergeTemplateContentDraft(
+				id,
+				branding.templateContentOverrides?.["submission-notification"],
+				draftContent
+			);
 			const props = {
 				...SubmissionNotificationEmail.PreviewProps,
 				branding,
+				content,
 				preview: "New form submission",
 			};
 			return {
@@ -130,11 +196,23 @@ export function emailPreviewElement(
 			};
 		}
 		case "workspace-invite": {
-			const props = { ...WorkspaceInviteEmail.PreviewProps, branding };
+			const content = mergeTemplateContentDraft(
+				id,
+				branding.templateContentOverrides?.["workspace-invite"],
+				draftContent
+			);
+			const props = { ...WorkspaceInviteEmail.PreviewProps, branding, content };
+			const resolved = resolveTemplateContent(id, content, {
+				appName,
+				inviterClause: props.inviterName
+					? `${props.inviterName} has`
+					: "You have been",
+				workspaceName: props.workspaceName,
+			});
 			return {
 				element: createElement(WorkspaceInviteEmail, props),
-				preheader: `Join ${props.workspaceName} on ${appName}`,
-				subject: `Join ${props.workspaceName} on ${appName}`,
+				preheader: resolved.subject,
+				subject: resolved.subject,
 			};
 		}
 		default: {
@@ -173,13 +251,18 @@ const DARK_MEDIA_QUERY = "@media (prefers-color-scheme: dark)";
 export async function renderEmailPreview(
 	id: EmailTemplateId,
 	branding: EmailBranding,
-	opts?: { colorScheme?: "light" | "dark" }
+	opts?: {
+		colorScheme?: "light" | "dark";
+		/** An unsaved content edit for this template, merged over the saved override. */
+		content?: TemplateContentDraft;
+	}
 ): Promise<{ html: string; preheader: string; subject: string; text: string }> {
 	const effectiveBranding =
 		opts?.colorScheme === "dark" ? asDarkPreviewBranding(branding) : branding;
 	const { element, preheader, subject } = emailPreviewElement(
 		id,
-		effectiveBranding
+		effectiveBranding,
+		opts?.content
 	);
 	const [rendered, text] = await Promise.all([
 		render(element),

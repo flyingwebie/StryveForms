@@ -5,10 +5,15 @@ import {
 	EmailHeading,
 	Panel,
 	Paragraph,
+	PlainTextBody,
 } from "../components/primitives";
+import type { ImportFinishedContent } from "../template-content";
+import { resolveTemplateContent } from "../template-content";
 
 export interface ImportFinishedProps {
 	branding?: EmailBranding;
+	/** Overrides this template's heading/body/button copy; unset fields keep today's text. */
+	content?: ImportFinishedContent;
 	counts: {
 		files: number;
 		forms: number;
@@ -24,30 +29,32 @@ export interface ImportFinishedProps {
 
 export function ImportFinishedEmail({
 	branding,
+	content,
 	counts,
 	dashboardUrl,
 	errors,
 	sourceName = "OpnForm",
 	status,
 }: ImportFinishedProps) {
-	const ok = status === "completed";
-	const title = ok
-		? `Your ${sourceName} import is done`
-		: `Your ${sourceName} import failed`;
+	const resolved = resolveTemplateContent("import-finished", content, {
+		files: String(counts.files),
+		forms: String(counts.forms),
+		integrations: String(counts.integrations),
+		sourceName,
+		statusWord: status === "completed" ? "is done" : "failed",
+		submissions: String(counts.submissions),
+	});
 	return (
-		<EmailLayout branding={branding} preview={title}>
-			<EmailHeading>{title}</EmailHeading>
-			<Paragraph>
-				Imported {counts.forms} forms, {counts.submissions} submissions,{" "}
-				{counts.files} files and {counts.integrations} integrations.
-			</Paragraph>
+		<EmailLayout branding={branding} preview={resolved.subject}>
+			<EmailHeading>{resolved.heading}</EmailHeading>
+			<PlainTextBody text={resolved.body} />
 			{errors.length > 0 ? (
 				<>
 					<Paragraph>Some items need your attention:</Paragraph>
 					<Panel>{errors.slice(0, 20).join("\n")}</Panel>
 				</>
 			) : null}
-			<ActionButton href={dashboardUrl}>Open dashboard</ActionButton>
+			<ActionButton href={dashboardUrl}>{resolved.buttonLabel}</ActionButton>
 		</EmailLayout>
 	);
 }
@@ -56,6 +63,7 @@ ImportFinishedEmail.PreviewProps = {
 	counts: { files: 12, forms: 3, integrations: 2, submissions: 418 },
 	dashboardUrl: "http://localhost:3001/dashboard",
 	errors: [],
+	sourceName: "OpnForm",
 	status: "completed",
 } satisfies ImportFinishedProps;
 

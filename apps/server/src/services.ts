@@ -5,6 +5,7 @@ import { createAuth } from "@StryveForms/auth";
 import { createDb } from "@StryveForms/db";
 import { createMailer } from "@StryveForms/emails/mailer";
 import { emails } from "@StryveForms/emails/messages";
+import { resolveAuthLinkContent } from "@StryveForms/emails/template-content";
 
 import { ENV } from "./env.server";
 
@@ -80,17 +81,21 @@ export const auth = createAuth(ENV, db, {
 	webauthnRpId: ENV.WEBAUTHN_RP_ID || undefined,
 	emails: {
 		async sendAuthLink({ kind, name, to, url }) {
+			const branding = await emailBranding(db, config);
+			const content = branding.templateContentOverrides?.["auth-link"];
+			const resolved = resolveAuthLinkContent(kind, content, {
+				appName: branding.appName ?? config.appName,
+				name: name ?? "",
+			});
 			await services.mailer.send({
 				react: emails.authLink({
-					branding: await emailBranding(db, config),
+					branding,
+					content,
 					kind,
 					name,
 					url,
 				}),
-				subject:
-					kind === "verify-email"
-						? "Confirm your email"
-						: "Reset your password",
+				subject: resolved.subject,
 				to,
 			});
 		},

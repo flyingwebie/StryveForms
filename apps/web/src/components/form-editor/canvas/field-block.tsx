@@ -1,3 +1,4 @@
+import { effectiveFieldWidth } from "@StryveForms/forms/blocks";
 import { usesFieldWidths } from "@StryveForms/forms/presentation";
 import type { FieldWidth, FormField } from "@StryveForms/forms/types";
 import { Badge } from "@StryveForms/ui/components/badge";
@@ -6,6 +7,7 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
 	CopyIcon,
+	EyeIcon,
 	EyeOffIcon,
 	GripVerticalIcon,
 	PlusIcon,
@@ -19,6 +21,10 @@ import { widthClassFor } from "@/components/form-renderer/field-wrapper";
 import { canvasItemId } from "../dnd/drag-data";
 import { DropLine } from "../dnd/drop-line";
 import { useCanvasDrag } from "../dnd/editor-dnd-provider";
+import {
+	type Visibility,
+	visibilityOf,
+} from "../field-settings/logic/logic-section";
 import { BlockIcon } from "../shared/block-icon";
 import { useEditor } from "../state/editor-context";
 import {
@@ -32,6 +38,7 @@ import {
 type RendererBase = Pick<
 	FieldRendererProps,
 	| "borderRadius"
+	| "fieldLayout"
 	| "formSlug"
 	| "presentation"
 	| "size"
@@ -106,6 +113,33 @@ function ResizeHandle({
 		>
 			<div className="h-8 w-1 rounded-full bg-border" />
 		</div>
+	);
+}
+
+const VISIBILITY_BADGES: Record<Visibility, string | null> = {
+	always: null,
+	hidden: "Always hidden",
+	"hide-when": "Hidden when its rule matches",
+	"show-when": "Shown only when its rule matches",
+};
+
+/** Says when a field isn't simply always visible, since the canvas shows every field. */
+function VisibilityBadge({
+	field,
+	hiddenNow,
+}: {
+	field: FormField;
+	hiddenNow: boolean;
+}) {
+	const label = VISIBILITY_BADGES[visibilityOf(field)];
+	if (!(label || hiddenNow)) {
+		return null;
+	}
+	const Icon = hiddenNow ? EyeOffIcon : EyeIcon;
+	return (
+		<Badge className="mb-1.5 w-fit gap-1" variant="outline">
+			<Icon className="size-3" /> {label ?? "Hidden by logic"}
+		</Badge>
 	);
 }
 
@@ -245,7 +279,9 @@ export function FieldBlock({
 	const showWidth =
 		usesFieldWidths(state.settings.presentationStyle) && !isPageBreak;
 	const widthClass = showWidth
-		? widthClassFor(liveWidth ?? field.width)
+		? widthClassFor(
+				liveWidth ?? effectiveFieldWidth(field, rendererBase.fieldLayout)
+			)
 		: "col-span-12";
 
 	const style = {
@@ -291,11 +327,7 @@ export function FieldBlock({
 				role="button"
 				tabIndex={0}
 			>
-				{effectiveHidden ? (
-					<Badge className="mb-1.5 w-fit gap-1" variant="outline">
-						<EyeOffIcon className="size-3" /> Hidden by logic
-					</Badge>
-				) : null}
+				<VisibilityBadge field={field} hiddenNow={effectiveHidden} />
 				{isPageBreak ? (
 					<div className="flex items-center gap-2 border-t py-3 text-muted-foreground text-xs">
 						<BlockIcon className="size-3.5" name="SeparatorHorizontal" />

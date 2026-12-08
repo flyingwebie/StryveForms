@@ -4,6 +4,7 @@ import {
 	extractNestedBrandValues,
 	type FormBrandLink,
 	resolveClassicLayout,
+	resolveFieldArrangement,
 	resolveTopImage,
 	type WorkspaceBrand,
 } from "@StryveForms/forms/brand";
@@ -35,6 +36,7 @@ function resolveClassicPresentation(
 			| "card-on-background"
 			| "header-image"
 			| "card-with-header"
+			| "simple"
 			| undefined,
 		coverPicture,
 		headerImage: (branded.headerImage as string | null | undefined) ?? null,
@@ -148,6 +150,7 @@ export function toPreviewForm(
 		classicLayout: classicPresentation.classicLayout,
 		logoAlignment: classicPresentation.logoAlignment,
 		showBrandLogo: classicPresentation.showBrandLogo,
+		...resolveFieldArrangement(branded),
 		focusedImageLayoutDefault:
 			(nestedSettings.focusedImageLayoutDefault as string | undefined) ??
 			"none",

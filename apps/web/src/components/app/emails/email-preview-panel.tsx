@@ -49,6 +49,7 @@ interface PreviewResult {
 export function EmailPreviewPanel({
 	darkModeDisabled,
 	from,
+	note,
 	onSendTest,
 	preview,
 	sending,
@@ -59,6 +60,8 @@ export function EmailPreviewPanel({
 }: {
 	darkModeDisabled: boolean;
 	from: string;
+	/** Where test emails go out from; replaces the generic SMTP hint. */
+	note?: string;
 	onSendTest: () => void;
 	preview: PreviewResult | undefined;
 	sending: boolean;
@@ -186,8 +189,9 @@ export function EmailPreviewPanel({
 			</div>
 			<p className="text-subtle-foreground text-xs">
 				Sends the current draft (unsaved changes included) using this template's
-				sample data. If SMTP isn't configured, it's logged on the server instead
-				of delivered.
+				sample data.{" "}
+				{note ??
+					"If SMTP isn't configured, it's logged on the server instead of delivered."}
 			</p>
 		</div>
 	);

@@ -5,10 +5,15 @@ import {
 	EmailHeading,
 	Panel,
 	Paragraph,
+	PlainTextBody,
 } from "../components/primitives";
+import type { FormCreatedContent } from "../template-content";
+import { resolveTemplateContent } from "../template-content";
 
 export interface FormCreatedProps {
 	branding?: EmailBranding;
+	/** Overrides this template's heading/body/button copy; unset fields keep today's text. */
+	content?: FormCreatedContent;
 	embedCode: string;
 	formTitle: string;
 	shareUrl: string;
@@ -16,23 +21,23 @@ export interface FormCreatedProps {
 
 export function FormCreatedEmail({
 	branding,
+	content,
 	embedCode,
 	formTitle,
 	shareUrl,
 }: FormCreatedProps) {
+	const resolved = resolveTemplateContent("form-created", content, {
+		appName: branding?.appName ?? "StryveForms",
+		formTitle,
+	});
 	return (
-		<EmailLayout
-			branding={branding}
-			preview={`Your form “${formTitle}” is ready`}
-		>
-			<EmailHeading>Your form is live 🎉</EmailHeading>
-			<Paragraph>
-				Your form “{formTitle}” was created. Share it with this link:
-			</Paragraph>
+		<EmailLayout branding={branding} preview={resolved.subject}>
+			<EmailHeading>{resolved.heading}</EmailHeading>
+			<PlainTextBody text={resolved.body} />
 			<Panel>{shareUrl}</Panel>
 			<Paragraph>To embed it on your website, paste this code:</Paragraph>
 			<Panel>{embedCode}</Panel>
-			<ActionButton href={shareUrl}>Open your form</ActionButton>
+			<ActionButton href={shareUrl}>{resolved.buttonLabel}</ActionButton>
 		</EmailLayout>
 	);
 }

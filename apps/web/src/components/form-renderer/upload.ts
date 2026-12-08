@@ -6,6 +6,26 @@ export interface UploadedFile {
 	size: number;
 }
 
+/** The server turned the file down for a reason the respondent can act on (size, type). */
+export class UploadRejectedError extends Error {}
+
+const CLIENT_ERROR_MIN = 400;
+const SERVER_ERROR_MIN = 500;
+
+function rejection(xhr: XMLHttpRequest): Error {
+	if (xhr.status >= CLIENT_ERROR_MIN && xhr.status < SERVER_ERROR_MIN) {
+		try {
+			const { message } = JSON.parse(xhr.responseText) as { message?: unknown };
+			if (typeof message === "string" && message) {
+				return new UploadRejectedError(message);
+			}
+		} catch {
+			// Not JSON: fall through to the generic error.
+		}
+	}
+	return new Error(`Upload failed with status ${xhr.status}.`);
+}
+
 /** Uploads one file to the server's `/api/uploads` endpoint, returning its stored name. */
 export async function uploadFile(
 	file: File,
@@ -38,7 +58,7 @@ export async function uploadFile(
 					reject(new Error("Upload response was not valid JSON."));
 				}
 			} else {
-				reject(new Error(`Upload failed with status ${xhr.status}.`));
+				reject(rejection(xhr));
 			}
 		});
 		xhr.addEventListener("error", () => reject(new Error("Upload failed.")));

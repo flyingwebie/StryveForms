@@ -3,6 +3,11 @@ import { user } from "@StryveForms/db/schema/auth";
 import { instanceSettings, workspace } from "@StryveForms/db/schema/forms";
 import type { EmailBranding } from "@StryveForms/emails/components/layout";
 import type { EmailSettings } from "@StryveForms/emails/settings";
+import {
+	mergeTemplateContentOverrides,
+	type TemplateContentOverrides,
+	templateContentOverridesSchema,
+} from "@StryveForms/emails/template-content";
 import type { WorkspaceBrand } from "@StryveForms/forms/brand";
 import { count, eq } from "drizzle-orm";
 
@@ -79,6 +84,34 @@ export function workspaceEmailDesign(
 }
 
 /**
+ * Where a workspace keeps its own template content overrides, inside
+ * `workspace.settings` — a sibling of `WORKSPACE_EMAIL_DESIGN_KEY`. Unlike
+ * the design, this always applies (content and colours are independent):
+ * it isn't gated by whether the workspace has turned on its own design.
+ */
+export const WORKSPACE_EMAIL_CONTENT_KEY = "emailContent";
+
+/** The workspace's own saved content overrides, or `{}` when it has none. */
+export function workspaceEmailContent(
+	settings: Record<string, unknown> | null | undefined
+): TemplateContentOverrides {
+	const parsed = templateContentOverridesSchema.safeParse(
+		settings?.[WORKSPACE_EMAIL_CONTENT_KEY]
+	);
+	return parsed.success ? parsed.data : {};
+}
+
+/** The instance's saved content overrides, or `{}` when it has none. */
+export function instanceEmailContent(
+	settings: Pick<InstanceSettings, "emailTemplateContent">
+): TemplateContentOverrides {
+	const parsed = templateContentOverridesSchema.safeParse(
+		settings.emailTemplateContent
+	);
+	return parsed.success ? parsed.data : {};
+}
+
+/**
  * Applies a workspace's branding over the instance's email branding:
  *   1. its brand guideline's accent colour and logo, when set;
  *   2. its own email design, when it has one (this wins over everything).
@@ -130,6 +163,7 @@ export async function emailBranding(
 	const settings = await getInstanceSettings(db);
 	const emailSettings = (settings.emailSettings ??
 		{}) as Partial<EmailSettings>;
+	const instanceContent = instanceEmailContent(settings);
 	const branding: EmailBranding = {
 		...emailSettings,
 		accentColor: emailSettings.accentColor ?? settings.primaryColor,
@@ -140,6 +174,7 @@ export async function emailBranding(
 			config.appUrl
 		),
 		logoUrl: absolute(emailSettings.logoUrl ?? settings.logoUrl, config.appUrl),
+		templateContentOverrides: instanceContent,
 	};
 	if (!opts?.workspaceId) {
 		return branding;
@@ -154,9 +189,17 @@ export async function emailBranding(
 	const wsSettings = opts.ignoreWorkspaceDesign
 		? { ...ws.settings, [WORKSPACE_EMAIL_DESIGN_KEY]: null }
 		: ws.settings;
-	return applyWorkspaceEmailBranding(
+	const withDesign = applyWorkspaceEmailBranding(
 		branding,
 		{ brand: ws.brand, settings: wsSettings },
 		config.appUrl
 	);
+	// Content overrides are independent of the design toggle above (a
+	// workspace's copy always applies, even with "Custom email design" off),
+	// so they're read from the workspace's real settings, not `wsSettings`.
+	withDesign.templateContentOverrides = mergeTemplateContentOverrides(
+		instanceContent,
+		workspaceEmailContent(ws.settings)
+	);
+	return withDesign;
 }

@@ -513,3 +513,21 @@ export function blockForField(field: {
 		BLOCKS.find((b) => b.type === field.type)
 	);
 }
+
+/**
+ * The width a field renders at. In the "two-columns" field layout, input
+ * fields that never had a width picked sit half-width; layout blocks and
+ * fields with an explicit width keep theirs.
+ */
+export function effectiveFieldWidth<W extends string>(
+	field: { type: string; width?: W | undefined },
+	fieldLayout: string | null | undefined
+): W | "1/2" | undefined {
+	if (field.width) {
+		return field.width;
+	}
+	const isLayoutBlock = (LAYOUT_TYPES as readonly string[]).includes(
+		field.type
+	);
+	return fieldLayout === "two-columns" && !isLayoutBlock ? "1/2" : undefined;
+}

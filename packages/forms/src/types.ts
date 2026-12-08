@@ -73,6 +73,18 @@ export interface FormField {
 	disabled?: boolean;
 	/** Plain dropdown (`select`) stretches to the field's full width. */
 	dropdown_full_width?: boolean;
+	/** Custom wording for a files question's errors (see `file-messages.ts`). */
+	file_messages?: Partial<
+		Record<
+			| "required"
+			| "too_few"
+			| "too_many"
+			| "too_large"
+			| "wrong_type"
+			| "upload_failed",
+			string
+		>
+	>;
 	/** URL field that accepts an uploaded file instead of a link. */
 	file_upload?: boolean;
 	generates_auto_increment_id?: boolean;
@@ -88,15 +100,23 @@ export interface FormField {
 	logic?: FieldLogic | null;
 	max_char_limit?: number;
 	max_file_size?: number;
+	/** Most files a multi-file upload accepts. */
+	max_files?: number;
 	max_selection?: number | null;
+	/** Fewest files a multi-file upload needs once answered. */
+	min_files?: number;
 	min_selection?: number | null;
 	multi_lines?: boolean;
 	multi_select?: { options: SelectOption[] };
 	multiple?: boolean;
 	name: string;
 	next_btn_text?: string | null;
+	/** Radio / checkbox lists: 2–6 columns when `option_layout` is "grid". */
+	option_columns?: number;
 	option_display_mode?: "text_only" | "text_and_image" | "image_only";
 	option_image_size?: "sm" | "md" | "lg";
+	/** How radio / checkbox options are arranged: one per row (default), wrapped inline, or a grid. */
+	option_layout?: "grid" | "inline" | "list";
 	/** Where fetched options came from (editor only; stripped from public forms). */
 	options_source?: OptionSource;
 	placeholder?: string;

@@ -15,6 +15,7 @@ import {
 } from "@StryveForms/ui/components/popover";
 import { ChevronDown, X } from "lucide-react";
 import { useMemo, useState } from "react";
+import { choiceLayout } from "../choice-layout";
 import { ChoiceOption, optionLetter } from "../choice-option";
 import { choiceOptionTheme, compositeInputClass } from "../theme";
 import type { FieldComponentProps } from "../types";
@@ -171,12 +172,9 @@ export function MultiSelectField(props: FieldComponentProps) {
 	}
 
 	if (field.use_focused_selector) {
+		const cards = choiceLayout(field, "grid-2");
 		return (
-			<div
-				aria-invalid={Boolean(error)}
-				className="grid grid-cols-1 gap-2 sm:grid-cols-2"
-				id={id}
-			>
+			<div aria-invalid={Boolean(error)} className={cards.container} id={id}>
 				{options.map((option, index) => {
 					const checked = selected.includes(option.name);
 					// "image_only" shows just the picture; the label still reaches
@@ -213,19 +211,16 @@ export function MultiSelectField(props: FieldComponentProps) {
 	}
 
 	if (field.without_dropdown) {
+		const layout = choiceLayout(field);
 		return (
-			<div
-				aria-invalid={Boolean(error)}
-				className="flex flex-col gap-2"
-				id={id}
-			>
+			<div aria-invalid={Boolean(error)} className={layout.container} id={id}>
 				{options.map((option) => {
 					const imageOnly =
 						field.option_display_mode === "image_only" && Boolean(option.image);
 					const checked = selected.includes(option.name);
 					return (
 						<label
-							className={choiceOptionTheme({ selected: checked })}
+							className={`${choiceOptionTheme({ selected: checked })} ${layout.item}`}
 							htmlFor={`${id}-${option.id}`}
 							key={option.id}
 						>
@@ -245,7 +240,7 @@ export function MultiSelectField(props: FieldComponentProps) {
 										width={32}
 									/>
 								) : null}
-								<span className={imageOnly ? "sr-only" : "min-w-0 truncate"}>
+								<span className={imageOnly ? "sr-only" : layout.label}>
 									{option.name}
 								</span>
 							</span>
