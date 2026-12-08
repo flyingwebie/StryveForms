@@ -1,4 +1,5 @@
 import { blockForField, getBlock } from "@StryveForms/forms/blocks";
+import { conversionTargets } from "@StryveForms/forms/field-conversion";
 import { usesFieldWidths } from "@StryveForms/forms/presentation";
 import type { FormField } from "@StryveForms/forms/types";
 import { Badge } from "@StryveForms/ui/components/badge";
@@ -8,11 +9,15 @@ import {
 	DropdownMenuContent,
 	DropdownMenuItem,
 	DropdownMenuSeparator,
+	DropdownMenuSub,
+	DropdownMenuSubContent,
+	DropdownMenuSubTrigger,
 	DropdownMenuTrigger,
 } from "@StryveForms/ui/components/dropdown-menu";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import {
+	ArrowRightLeftIcon,
 	CircleDashedIcon,
 	CopyIcon,
 	EyeIcon,
@@ -54,9 +59,17 @@ function fieldRowBadges(
 }
 
 export function FieldRow({ field }: { field: FormField }) {
-	const { duplicateField, readOnly, removeField, select, state, updateField } =
-		useEditor();
+	const {
+		changeFieldType,
+		duplicateField,
+		readOnly,
+		removeField,
+		select,
+		state,
+		updateField,
+	} = useEditor();
 	const block = blockForField(field) ?? getBlock(field.type);
+	const targets = conversionTargets(field);
 	const selected = state.selectedFieldId === field.id;
 	const itemId = listItemId(field.id);
 	const { dropIndicator, overId } = useCanvasDrag();
@@ -149,6 +162,24 @@ export function FieldRow({ field }: { field: FormField }) {
 						<DropdownMenuItem onClick={() => duplicateField(field.id)}>
 							<CopyIcon /> Duplicate
 						</DropdownMenuItem>
+						{targets.length > 0 ? (
+							<DropdownMenuSub>
+								<DropdownMenuSubTrigger>
+									<ArrowRightLeftIcon /> Change to
+								</DropdownMenuSubTrigger>
+								<DropdownMenuSubContent>
+									{targets.map((target) => (
+										<DropdownMenuItem
+											key={target.id}
+											onClick={() => changeFieldType(field.id, target.id)}
+										>
+											<BlockIcon name={target.icon} />
+											{target.title}
+										</DropdownMenuItem>
+									))}
+								</DropdownMenuSubContent>
+							</DropdownMenuSub>
+						) : null}
 						<DropdownMenuSeparator />
 						<DropdownMenuItem
 							onClick={() => removeField(field.id)}

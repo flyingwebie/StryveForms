@@ -15,7 +15,11 @@ import {
 } from "@StryveForms/db/schema/forms";
 import { blockForField } from "@StryveForms/forms/blocks";
 import type { FormField } from "@StryveForms/forms/types";
-import { answerFields, fileList } from "@StryveForms/forms/values";
+import {
+	answerFields,
+	fileList,
+	isCheckedAnswer,
+} from "@StryveForms/forms/values";
 import { and, avg, count, desc, eq, gte, lte, sql } from "drizzle-orm";
 
 import type { FormRow } from "../lib/serialize";
@@ -62,7 +66,7 @@ const SUMMARIZERS: Record<string, Summarizer> = {
 	boolean: (_field, _answered, all) => {
 		const bucket: Bucket = { No: 0, Yes: 0 };
 		for (const a of all) {
-			bump(bucket, a === true ? "Yes" : "No");
+			bump(bucket, isCheckedAnswer(a) ? "Yes" : "No");
 		}
 		return { distribution: distribution(bucket, all.length) };
 	},
