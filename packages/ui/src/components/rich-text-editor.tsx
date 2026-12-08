@@ -10,9 +10,14 @@ import { Color, FontFamily, TextStyle } from "@tiptap/extension-text-style";
 import { Typography } from "@tiptap/extension-typography";
 import { Youtube } from "@tiptap/extension-youtube";
 import { CharacterCount, Placeholder } from "@tiptap/extensions";
-import { EditorContent, type Extensions, useEditor } from "@tiptap/react";
+import {
+	type Editor,
+	EditorContent,
+	type Extensions,
+	useEditor,
+} from "@tiptap/react";
 import { StarterKit } from "@tiptap/starter-kit";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 
 import { CtaButton } from "./rich-text/cta-button";
 import {
@@ -20,9 +25,15 @@ import {
 	fieldMentionKey,
 	type MentionItem,
 } from "./rich-text/field-mention";
+import { ImageUploadInput } from "./rich-text/image-upload-input";
+import { MentionChipsRow } from "./rich-text/mention-chips-row";
+import { SlashCommand, slashCommandItems } from "./rich-text/slash-command";
+import { renderSlashSuggestion } from "./rich-text/slash-suggestion-render";
 import { renderMentionSuggestion } from "./rich-text/suggestion-render";
 import type { AiToolbarConfig } from "./rich-text/toolbar";
 import { RichTextToolbar } from "./rich-text/toolbar";
+import { useHtmlSourceMode } from "./rich-text/use-html-source-mode";
+import { useResizableHeight } from "./rich-text/use-resizable-height";
 
 export type { MentionItem } from "./rich-text/field-mention";
 export type { AiAction, AiToolbarConfig } from "./rich-text/toolbar";
@@ -76,6 +87,8 @@ function contentStyle(
 
 function buildExtensions(options: {
 	getMentions: () => MentionItem[];
+	/** Returns the "/" image item's upload trigger, or `undefined` with no upload helper wired up. */
+	getSlashImageUpload: () => (() => void) | undefined;
 	maxLength?: number;
 	placeholder?: string;
 	singleLine: boolean;
@@ -108,7 +121,12 @@ function buildExtensions(options: {
 			Subscript,
 			Superscript,
 			Youtube.configure({ nocookie: true }),
-			CtaButton
+			CtaButton,
+			SlashCommand.configure({
+				getItems: () =>
+					slashCommandItems({ onImageUpload: options.getSlashImageUpload() }),
+				suggestion: { render: renderSlashSuggestion },
+			})
 		);
 	}
 	if (options.withMentions) {
@@ -152,46 +170,27 @@ export function RichTextEditor({
 	onChangeRef.current = onChange;
 	const withMentions = mentions !== undefined;
 
-	// Once the user drags the resize handle we switch from "auto-grow" to a
-	// fixed, scrollable height; undefined keeps the original auto-grow look.
-	const [customHeight, setCustomHeight] = useState<number | undefined>(
-		undefined
-	);
-	const dragRef = useRef<{ startHeight: number; startY: number } | null>(null);
+	// The "/" menu's "Image" item opens this hidden file input (same upload
+	// flow the toolbar's own image button uses) rather than a URL prompt.
+	const slashFileInputRef = useRef<HTMLInputElement>(null);
+	const triggerSlashImageUpload = useCallback(() => {
+		slashFileInputRef.current?.click();
+	}, []);
+	const slashImageUploadRef = useRef<(() => void) | undefined>(undefined);
+	slashImageUploadRef.current = onImageUpload
+		? triggerSlashImageUpload
+		: undefined;
 
-	const handleResizeStart = useCallback(
-		(event: React.PointerEvent) => {
-			event.preventDefault();
-			dragRef.current = {
-				startHeight: customHeight ?? minHeight,
-				startY: event.clientY,
-			};
-			const onMove = (moveEvent: PointerEvent) => {
-				if (!dragRef.current) {
-					return;
-				}
-				const delta = moveEvent.clientY - dragRef.current.startY;
-				const next = Math.min(
-					maxHeight,
-					Math.max(minHeight, dragRef.current.startHeight + delta)
-				);
-				setCustomHeight(next);
-			};
-			const onUp = () => {
-				dragRef.current = null;
-				window.removeEventListener("pointermove", onMove);
-				window.removeEventListener("pointerup", onUp);
-			};
-			window.addEventListener("pointermove", onMove);
-			window.addEventListener("pointerup", onUp);
-		},
-		[customHeight, minHeight, maxHeight]
+	const { customHeight, handleResizeStart } = useResizableHeight(
+		minHeight,
+		maxHeight
 	);
 
 	const extensions = useMemo(
 		() =>
 			buildExtensions({
 				getMentions: () => mentionsRef.current,
+				getSlashImageUpload: () => slashImageUploadRef.current,
 				maxLength,
 				placeholder,
 				singleLine,
@@ -234,16 +233,26 @@ export function RichTextEditor({
 		[extensions]
 	);
 
+	const {
+		commitSource,
+		handleSourceTextChange,
+		handleToggleSource,
+		sourceMode,
+		sourceText,
+	} = useHtmlSourceMode(editor);
+
 	// Keep the editor in sync when the value changes from outside (undo, reset…).
+	// Skipped while the HTML source textarea is showing — that edit, once
+	// applied (toggling back, or on blur), is what drives `value` next.
 	useEffect(() => {
-		if (!editor || editor.isDestroyed) {
+		if (!editor || editor.isDestroyed || sourceMode) {
 			return;
 		}
 		const current = editor.getHTML();
 		if ((value || "") !== (current === EMPTY_DOC ? "" : current)) {
 			editor.commands.setContent(value || "", { emitUpdate: false });
 		}
-	}, [editor, value]);
+	}, [editor, value, sourceMode]);
 
 	useEffect(() => {
 		editor?.setEditable(!disabled);
@@ -253,6 +262,93 @@ export function RichTextEditor({
 		| number
 		| undefined;
 
+	return (
+		<RichTextEditorView
+			ai={ai}
+			ariaLabel={ariaLabel}
+			className={className}
+			commitSource={commitSource}
+			count={count}
+			customHeight={customHeight}
+			disabled={disabled}
+			editor={editor}
+			handleResizeStart={handleResizeStart}
+			handleSourceTextChange={handleSourceTextChange}
+			handleToggleSource={handleToggleSource}
+			invalid={invalid}
+			maxLength={maxLength}
+			mentions={mentions}
+			minHeight={minHeight}
+			onImageUpload={onImageUpload}
+			placeholder={placeholder}
+			resizable={resizable}
+			showMentionChips={showMentionChips}
+			singleLine={singleLine}
+			slashFileInputRef={slashFileInputRef}
+			sourceMode={sourceMode}
+			sourceText={sourceText}
+			toolbar={toolbar}
+		/>
+	);
+}
+
+interface RichTextEditorViewProps {
+	ai?: AiToolbarConfig;
+	ariaLabel?: string;
+	className?: string;
+	commitSource: () => void;
+	count: number | undefined;
+	customHeight: number | undefined;
+	disabled: boolean;
+	editor: Editor | null;
+	handleResizeStart: (event: React.PointerEvent) => void;
+	handleSourceTextChange: (
+		event: React.ChangeEvent<HTMLTextAreaElement>
+	) => void;
+	handleToggleSource: () => void;
+	invalid: boolean;
+	maxLength: number | undefined;
+	mentions: MentionItem[] | undefined;
+	minHeight: number;
+	onImageUpload?: (file: File) => Promise<string>;
+	placeholder?: string;
+	resizable: boolean;
+	showMentionChips: boolean;
+	singleLine: boolean;
+	slashFileInputRef: React.RefObject<HTMLInputElement | null>;
+	sourceMode: boolean;
+	sourceText: string;
+	toolbar: "full" | "basic" | "chat" | "chat-no-underline" | "none";
+}
+
+/** The actual markup; split out so its own JSX branching stays under the
+ * cognitive-complexity budget `RichTextEditor`'s hook wiring already uses. */
+function RichTextEditorView({
+	ai,
+	ariaLabel,
+	className,
+	commitSource,
+	count,
+	customHeight,
+	disabled,
+	editor,
+	handleResizeStart,
+	handleSourceTextChange,
+	handleToggleSource,
+	invalid,
+	maxLength,
+	mentions,
+	minHeight,
+	onImageUpload,
+	placeholder,
+	resizable,
+	showMentionChips,
+	singleLine,
+	slashFileInputRef,
+	sourceMode,
+	sourceText,
+	toolbar,
+}: RichTextEditorViewProps) {
 	return (
 		<div
 			aria-invalid={invalid || undefined}
@@ -269,43 +365,41 @@ export function RichTextEditor({
 					editor={editor}
 					mentions={mentions}
 					onImageUpload={onImageUpload}
+					onToggleSource={handleToggleSource}
+					sourceMode={sourceMode}
 					variant={singleLine ? "basic" : toolbar}
 				/>
 			) : null}
-			{editor && showMentionChips && mentions?.length ? (
-				<div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/30 p-2">
-					<span className="text-muted-foreground text-xs">Insert:</span>
-					{mentions.map((item) => (
-						<button
-							className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary text-xs hover:bg-primary/20"
-							disabled={disabled}
-							key={item.id}
-							onClick={() =>
-								editor
-									.chain()
-									.focus()
-									.insertContent([
-										{
-											attrs: { fallback: "", id: item.id, label: item.label },
-											type: "fieldMention",
-										},
-										{ text: " ", type: "text" },
-									])
-									.run()
-							}
-							// Keep the cursor in the text, so typing can go straight on.
-							onMouseDown={(event) => event.preventDefault()}
-							type="button"
-						>
-							{item.label}
-						</button>
-					))}
-				</div>
+			{onImageUpload ? (
+				<ImageUploadInput
+					editor={editor}
+					inputRef={slashFileInputRef}
+					onImageUpload={onImageUpload}
+				/>
 			) : null}
-			<EditorContent
-				editor={editor}
-				style={contentStyle(singleLine, customHeight, minHeight)}
-			/>
+			{editor && !sourceMode && showMentionChips && mentions?.length ? (
+				<MentionChipsRow
+					disabled={disabled}
+					editor={editor}
+					mentions={mentions}
+				/>
+			) : null}
+			{sourceMode ? (
+				<textarea
+					aria-label={`${ariaLabel ?? placeholder ?? "Rich text"} HTML source`}
+					className="block w-full resize-none bg-background p-3 font-mono text-xs outline-none"
+					onBlur={commitSource}
+					onChange={handleSourceTextChange}
+					spellCheck={false}
+					style={contentStyle(singleLine, customHeight, minHeight)}
+					value={sourceText}
+				/>
+			) : (
+				<EditorContent
+					editor={editor}
+					style={contentStyle(singleLine, customHeight, minHeight)}
+				/>
+			)}
 			{!(singleLine || disabled) && resizable ? (
 				<div
 					aria-hidden="true"
