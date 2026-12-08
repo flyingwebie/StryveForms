@@ -1,3 +1,4 @@
+import { escapeHtml, mentionHtml } from "@StryveForms/forms/mentions";
 import type { FormField } from "@StryveForms/forms/types";
 import {
 	Alert,
@@ -9,6 +10,10 @@ import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
 import {
+	type MentionItem,
+	RichTextEditor,
+} from "@StryveForms/ui/components/rich-text-editor";
+import {
 	Select,
 	SelectContent,
 	SelectGroup,
@@ -18,9 +23,16 @@ import {
 	SelectValue,
 } from "@StryveForms/ui/components/select";
 import { Switch } from "@StryveForms/ui/components/switch";
+import { cn } from "@StryveForms/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "@tanstack/react-router";
-import { ExternalLinkIcon, SearchIcon, TriangleAlertIcon } from "lucide-react";
+import {
+	ArrowLeftIcon,
+	CheckIcon,
+	ExternalLinkIcon,
+	SearchIcon,
+	TriangleAlertIcon,
+} from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 import { formatTrpcError } from "@/lib/format-trpc-error";
@@ -31,49 +43,32 @@ import {
 	type IntegrationData,
 	type PdfTemplateOption,
 } from "./field-groups";
+import {
+	type Column,
+	fieldCheck,
+	fieldKind,
+	fixedValues,
+	hasFixedValues,
+	type MappingCheck,
+	SYSTEM_SOURCES,
+	suitsColumn,
+	TYPE_LABELS,
+} from "./sharepoint-mapping";
 
 const SEARCH_DEBOUNCE_MS = 400;
 const NOT_MAPPED = "none";
-const FIXED_TEXT = "text";
-
-/** Kept in sync with SYSTEM_SOURCES in packages/api/src/services/microsoft/values.ts. */
-const SYSTEM_SOURCES = [
-	{ key: "submission_id", label: "Submission ID" },
-	{ key: "submitted_at", label: "Submitted at" },
-	{ key: "form_title", label: "Form title" },
-	{ key: "edit_link", label: "Edit submission link" },
-] as const;
-
-const TYPE_LABELS: Record<string, string> = {
-	boolean: "Yes/No",
-	choice: "Choice",
-	currency: "Currency",
-	dateTime: "Date",
-	hyperlink: "Link",
-	lookup: "Lookup",
-	note: "Multiple lines",
-	number: "Number",
-	person: "Person",
-	text: "Text",
-};
+const FIXED = "fixed";
+const TEMPLATE = "template";
 
 type Source =
 	| { id: string; kind: "field" }
 	| { key: string; kind: "system" }
-	| { kind: "text"; value: string };
+	| { kind: "text"; value: string }
+	| { kind: "template"; value: string };
 
 interface Mapping {
 	column: string;
 	source: Source;
-}
-
-interface Column {
-	displayName: string;
-	lookup?: { columnName: string; listId: string };
-	multiple?: boolean;
-	name: string;
-	required: boolean;
-	type: string;
 }
 
 const str = (data: IntegrationData, key: string) =>
@@ -83,7 +78,7 @@ function mappingsOf(data: IntegrationData): Mapping[] {
 	return Array.isArray(data.mappings) ? (data.mappings as Mapping[]) : [];
 }
 
-function sourceToValue(source: Source | undefined): string {
+function sourceToValue(column: Column, source: Source | undefined): string {
 	if (!source) {
 		return NOT_MAPPED;
 	}
@@ -93,18 +88,48 @@ function sourceToValue(source: Source | undefined): string {
 	if (source.kind === "system") {
 		return `system:${source.key}`;
 	}
-	return FIXED_TEXT;
+	// Older mappings saved fixed text for any column; it opens in the text editor.
+	return source.kind === "text" && hasFixedValues(column) ? FIXED : TEMPLATE;
 }
 
-function valueToSource(value: string, previous?: Source): Source | null {
+/** What a source becomes when switched to "text and fields": a picked field keeps its answer. */
+function templateFrom(
+	previous: Source | undefined,
+	fields: FormField[]
+): string {
+	if (previous?.kind === "template") {
+		return previous.value;
+	}
+	if (previous?.kind === "text") {
+		return previous.value ? `<p>${escapeHtml(previous.value)}</p>` : "";
+	}
+	if (previous?.kind === "field") {
+		const field = fields.find((f) => f.id === previous.id);
+		return field ? `<p>${mentionHtml(field)} </p>` : "";
+	}
+	return "";
+}
+
+function valueToSource(
+	value: string,
+	column: Column,
+	fields: FormField[],
+	previous?: Source
+): Source | null {
 	if (value === NOT_MAPPED) {
 		return null;
 	}
-	if (value === FIXED_TEXT) {
+	if (value === FIXED) {
 		return {
 			kind: "text",
-			value: previous?.kind === "text" ? previous.value : "",
+			value:
+				previous?.kind === "text"
+					? previous.value
+					: (fixedValues(column)[0] ?? ""),
 		};
+	}
+	if (value === TEMPLATE) {
+		return { kind: "template", value: templateFrom(previous, fields) };
 	}
 	const [kind, ...rest] = value.split(":");
 	const id = rest.join(":");
@@ -115,15 +140,23 @@ function valueToSource(value: string, previous?: Source): Source | null {
 function columnHint(column: Column): string | null {
 	switch (column.type) {
 		case "lookup":
-			return `Matched against "${column.lookup?.columnName ?? "Title"}" in the linked list (or an item ID).`;
+			return `Looks up "${column.lookup?.columnName ?? "Title"}" in another list.`;
 		case "person":
-			return "Needs an email address of someone in your organisation.";
+			return "A person in your organisation, found by email address.";
 		case "hyperlink":
 			return "A URL. File links expire after 7 days: prefer attachments.";
-		case "choice":
-			return column.multiple
-				? "Each selected option is added."
-				: "Must match one of the column's choices.";
+		case "choice": {
+			const choices = column.choices ?? [];
+			const prefix = column.multiple ? "One or more of" : "One of";
+			const other = column.fillIn ? ", or any other value" : "";
+			return choices.length > 0
+				? `${prefix}: ${choices.join(", ")}${other}.`
+				: null;
+		}
+		case "dateTime":
+			return column.dateOnly ? "Date only." : "Date and time.";
+		case "text":
+			return "Single line, up to 255 characters.";
 		default:
 			return null;
 	}
@@ -190,15 +223,38 @@ function SitePicker({
 	);
 }
 
+function FieldItem({ field, value }: { field: FormField; value: string }) {
+	return (
+		<SelectItem value={value}>
+			<span className="flex w-full min-w-0 items-center justify-between gap-3">
+				<span className="truncate">{field.name}</span>
+				<span className="shrink-0 text-muted-foreground text-xs">
+					{fieldKind(field)}
+				</span>
+			</span>
+		</SelectItem>
+	);
+}
+
+/** Where a column's value comes from: fields that suit its type first, then the rest. */
 function SourceSelect({
+	column,
 	fields,
 	onChange,
 	source,
 }: {
+	column: Column;
 	fields: FormField[];
 	onChange: (source: Source | null) => void;
 	source: Source | undefined;
 }) {
+	const suited = fields.filter((f) => suitsColumn(column, f));
+	const others = fields.filter((f) => !suitsColumn(column, f));
+	const systemSuited = SYSTEM_SOURCES.filter((s) =>
+		(s.suits as readonly string[]).includes(column.type)
+	);
+	const systemOthers = SYSTEM_SOURCES.filter((s) => !systemSuited.includes(s));
+	const fixed = hasFixedValues(column);
 	const items = [
 		{ label: "Not mapped", value: NOT_MAPPED },
 		...fields.map((f) => ({ label: f.name, value: `field:${f.id}` })),
@@ -206,110 +262,289 @@ function SourceSelect({
 			label: s.label,
 			value: `system:${s.key}`,
 		})),
-		{ label: "Fixed text…", value: FIXED_TEXT },
+		{ label: "Always the same choice", value: FIXED },
+		{ label: "Text and fields", value: TEMPLATE },
 	];
 	return (
 		<Select
 			items={items}
-			onValueChange={(next) => onChange(valueToSource(String(next), source))}
-			value={sourceToValue(source)}
+			onValueChange={(next) =>
+				onChange(valueToSource(String(next), column, fields, source))
+			}
+			value={sourceToValue(column, source)}
 		>
-			<SelectTrigger className="w-full">
+			<SelectTrigger
+				aria-label={`Source for ${column.displayName}`}
+				className="w-full"
+			>
 				<SelectValue />
 			</SelectTrigger>
-			<SelectContent>
+			<SelectContent className="min-w-80">
 				<SelectItem value={NOT_MAPPED}>Not mapped</SelectItem>
+				{suited.length + systemSuited.length > 0 ? (
+					<SelectGroup>
+						<SelectLabel>
+							Best match for a {TYPE_LABELS[column.type] ?? column.type} column
+						</SelectLabel>
+						{suited.map((f) => (
+							<FieldItem field={f} key={f.id} value={`field:${f.id}`} />
+						))}
+						{systemSuited.map((s) => (
+							<SelectItem key={s.key} value={`system:${s.key}`}>
+								<span className="flex w-full items-center justify-between gap-3">
+									<span>{s.label}</span>
+									<span className="text-muted-foreground text-xs">
+										Submission
+									</span>
+								</span>
+							</SelectItem>
+						))}
+					</SelectGroup>
+				) : null}
+				{others.length > 0 ? (
+					<SelectGroup>
+						<SelectLabel>
+							{suited.length > 0 ? "Other form fields" : "Form fields"}
+						</SelectLabel>
+						{others.map((f) => (
+							<FieldItem field={f} key={f.id} value={`field:${f.id}`} />
+						))}
+					</SelectGroup>
+				) : null}
+				{systemOthers.length > 0 ? (
+					<SelectGroup>
+						<SelectLabel>Submission details</SelectLabel>
+						{systemOthers.map((s) => (
+							<SelectItem key={s.key} value={`system:${s.key}`}>
+								{s.label}
+							</SelectItem>
+						))}
+					</SelectGroup>
+				) : null}
 				<SelectGroup>
-					<SelectLabel>Form fields</SelectLabel>
-					{fields.map((f) => (
-						<SelectItem key={f.id} value={`field:${f.id}`}>
-							{f.name}
-						</SelectItem>
-					))}
+					<SelectLabel>Custom</SelectLabel>
+					{fixed ? (
+						<SelectItem value={FIXED}>Always the same choice…</SelectItem>
+					) : null}
+					<SelectItem value={TEMPLATE}>Text and fields…</SelectItem>
 				</SelectGroup>
-				<SelectGroup>
-					<SelectLabel>Submission</SelectLabel>
-					{SYSTEM_SOURCES.map((s) => (
-						<SelectItem key={s.key} value={`system:${s.key}`}>
-							{s.label}
-						</SelectItem>
-					))}
-				</SelectGroup>
-				<SelectItem value={FIXED_TEXT}>Fixed text…</SelectItem>
 			</SelectContent>
 		</Select>
 	);
 }
 
-/** Step 3: one row per writable column, each filled from a form field (or fixed text). */
+/** The editor under the source picker, for fixed values and text templates. */
+function SourceEditor({
+	column,
+	mentions,
+	onChange,
+	source,
+}: {
+	column: Column;
+	mentions: MentionItem[];
+	onChange: (source: Source) => void;
+	source: Source | undefined;
+}) {
+	const mode = source ? sourceToValue(column, source) : NOT_MAPPED;
+	if (mode === FIXED && source?.kind === "text") {
+		const options = fixedValues(column);
+		return (
+			<Select
+				items={options.map((o) => ({ label: o, value: o }))}
+				onValueChange={(next) =>
+					onChange({ kind: "text", value: String(next ?? "") })
+				}
+				value={source.value || null}
+			>
+				<SelectTrigger
+					aria-label={`Value for ${column.displayName}`}
+					className="w-full"
+				>
+					<SelectValue placeholder="Pick a choice" />
+				</SelectTrigger>
+				<SelectContent>
+					{options.map((option) => (
+						<SelectItem key={option} value={option}>
+							{option}
+						</SelectItem>
+					))}
+				</SelectContent>
+			</Select>
+		);
+	}
+	if (mode !== TEMPLATE || !source) {
+		return null;
+	}
+	const value =
+		source.kind === "template" ? source.value : templateFrom(source, []);
+	const multiLine = column.type === "note";
+	return (
+		<div className="space-y-1">
+			<RichTextEditor
+				aria-label={`Text for ${column.displayName}`}
+				mentions={mentions}
+				minHeight={multiLine ? 72 : undefined}
+				onChange={(html) => onChange({ kind: "template", value: html })}
+				placeholder='Type text, or "@" to insert a field'
+				singleLine={!multiLine}
+				toolbar="none"
+				value={value}
+			/>
+			<p className="text-muted-foreground text-xs">
+				Type "@" to insert a form field or submission detail, e.g. First Name, a
+				space, then Last Name.
+			</p>
+		</div>
+	);
+}
+
+function CheckNote({ check }: { check: MappingCheck }) {
+	const warn = check.tone === "warn";
+	const Icon = warn ? TriangleAlertIcon : CheckIcon;
+	return (
+		<p
+			className={cn(
+				"flex items-start gap-1.5 text-xs",
+				warn ? "text-warning" : "text-muted-foreground"
+			)}
+		>
+			<Icon className="mt-0.5 size-3 shrink-0" />
+			<span>{check.message}</span>
+		</p>
+	);
+}
+
+function ColumnRow({
+	column,
+	fields,
+	mentions,
+	onChange,
+	showOptional,
+	source,
+}: {
+	column: Column;
+	fields: FormField[];
+	mentions: MentionItem[];
+	onChange: (source: Source | null) => void;
+	/** Only worth saying when some of the list's columns are required. */
+	showOptional: boolean;
+	source: Source | undefined;
+}) {
+	const hint = columnHint(column);
+	const field =
+		source?.kind === "field"
+			? fields.find((f) => f.id === source.id)
+			: undefined;
+	const check = field ? fieldCheck(column, field) : null;
+	return (
+		<div className="grid gap-x-4 gap-y-2 px-4 py-3 md:grid-cols-[minmax(0,1fr)_1rem_minmax(0,1.25fr)] md:items-start">
+			<div className="min-w-0 space-y-1">
+				<p
+					className="line-clamp-2 font-medium text-sm"
+					title={column.displayName}
+				>
+					{column.displayName}
+				</p>
+				<div className="flex flex-wrap items-center gap-1.5">
+					<Badge variant="neutral">
+						{TYPE_LABELS[column.type] ?? column.type}
+						{column.multiple ? " (multiple)" : ""}
+					</Badge>
+					{column.required ? (
+						<Badge variant="destructive">Required</Badge>
+					) : null}
+					{!column.required && showOptional ? (
+						<span className="text-muted-foreground text-xs">Optional</span>
+					) : null}
+				</div>
+				{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
+			</div>
+			<ArrowLeftIcon className="mt-2.5 hidden size-4 text-muted-foreground md:block" />
+			<div className="min-w-0 space-y-1.5">
+				<SourceSelect
+					column={column}
+					fields={fields}
+					onChange={onChange}
+					source={source}
+				/>
+				<SourceEditor
+					column={column}
+					mentions={mentions}
+					onChange={onChange}
+					source={source}
+				/>
+				{check ? <CheckNote check={check} /> : null}
+			</div>
+		</div>
+	);
+}
+
+/** Step 3: one row per writable column, each filled from a form field, a detail or text. */
 function ColumnMapping({
 	columns,
 	fields,
 	mappings,
+	mentions,
 	onChange,
 }: {
 	columns: Column[];
 	fields: FormField[];
 	mappings: Mapping[];
+	mentions: MentionItem[];
 	onChange: (mappings: Mapping[]) => void;
 }) {
 	const byColumn = new Map(mappings.map((m) => [m.column, m.source]));
 	const setSource = (column: string, source: Source | null) => {
-		const rest = mappings.filter((m) => m.column !== column);
-		onChange(source ? [...rest, { column, source }] : rest);
+		const next = mappings.map((m) =>
+			m.column === column && source ? { column, source } : m
+		);
+		if (!source) {
+			onChange(mappings.filter((m) => m.column !== column));
+		} else if (byColumn.has(column)) {
+			onChange(next);
+		} else {
+			onChange([...mappings, { column, source }]);
+		}
 	};
-	const missingRequired = columns.filter(
-		(c) => c.required && !byColumn.has(c.name)
-	);
-	return (
-		<div className="space-y-2">
-			<div className="divide-y divide-border rounded-lg border border-border">
-				{columns.map((column) => {
-					const source = byColumn.get(column.name);
-					const hint = columnHint(column);
-					return (
-						<div
-							className="grid gap-2 px-3 py-2.5 sm:grid-cols-[1fr_1.2fr] sm:items-start"
+	const required = columns.filter((c) => c.required);
+	const optional = columns.filter((c) => !c.required);
+	const missingRequired = required.filter((c) => !byColumn.has(c.name));
+	const mapped = columns.filter((c) => byColumn.has(c.name)).length;
+	const hasRequired = required.length > 0;
+	const group = (title: string | null, items: Column[]) =>
+		items.length > 0 ? (
+			<div className="space-y-1.5">
+				{title ? (
+					<p className="font-medium text-muted-foreground text-xs uppercase tracking-wide">
+						{title}
+					</p>
+				) : null}
+				<div className="divide-y divide-border rounded-lg border border-border">
+					{items.map((column) => (
+						<ColumnRow
+							column={column}
+							fields={fields}
 							key={column.name}
-						>
-							<div className="min-w-0 space-y-0.5">
-								<p className="flex items-center gap-1.5 font-medium text-sm">
-									<span className="truncate">{column.displayName}</span>
-									{column.required ? (
-										<span className="text-destructive">*</span>
-									) : null}
-									<Badge variant="neutral">
-										{TYPE_LABELS[column.type] ?? column.type}
-									</Badge>
-								</p>
-								{hint ? (
-									<p className="text-muted-foreground text-xs">{hint}</p>
-								) : null}
-							</div>
-							<div className="space-y-1.5">
-								<SourceSelect
-									fields={fields}
-									onChange={(next) => setSource(column.name, next)}
-									source={source}
-								/>
-								{source?.kind === "text" ? (
-									<Input
-										aria-label={`Fixed text for ${column.displayName}`}
-										onChange={(event) =>
-											setSource(column.name, {
-												kind: "text",
-												value: event.target.value,
-											})
-										}
-										placeholder="Same value on every item"
-										value={source.value}
-									/>
-								) : null}
-							</div>
-						</div>
-					);
-				})}
+							mentions={mentions}
+							onChange={(next) => setSource(column.name, next)}
+							showOptional={hasRequired}
+							source={byColumn.get(column.name)}
+						/>
+					))}
+				</div>
 			</div>
+		) : null;
+	return (
+		<div className="space-y-4">
+			<p className="text-muted-foreground text-xs">
+				{mapped} of {columns.length} columns filled.{" "}
+				{hasRequired
+					? `${required.length} required by SharePoint.`
+					: "None are required by SharePoint: fill the ones you need."}{" "}
+				Empty answers leave a column blank.
+			</p>
+			{group("Required columns", required)}
+			{group(hasRequired ? "Optional columns" : null, optional)}
 			{missingRequired.length > 0 ? (
 				<p className="text-warning text-xs">
 					Required in SharePoint but not mapped:{" "}
@@ -456,9 +691,10 @@ function ListSection({ data, setData, workspaceId }: SectionProps) {
 function ColumnsSection({
 	data,
 	fields,
+	mentions,
 	setData,
 	workspaceId,
-}: SectionProps & { fields: FormField[] }) {
+}: SectionProps & { fields: FormField[]; mentions: MentionItem[] }) {
 	const trpc = useTRPC();
 	const siteId = str(data, "site_id");
 	const listId = str(data, "list_id");
@@ -513,6 +749,7 @@ function ColumnsSection({
 					columns={columns.data.columns}
 					fields={fields}
 					mappings={mappingsOf(data)}
+					mentions={mentions}
 					onChange={(next) => setData({ ...data, mappings: next })}
 				/>
 			) : null}
@@ -560,11 +797,14 @@ function AttachmentsSection({
 export function SharePointFields({
 	data,
 	fields,
+	mentions,
 	pdfTemplates,
 	setData,
 	workspaceId,
 }: SectionProps & {
 	fields: FormField[];
+	/** Fields, computed variables and submission details a text value can insert with "@". */
+	mentions: MentionItem[];
 	pdfTemplates: PdfTemplateOption[];
 }) {
 	const trpc = useTRPC();
@@ -589,7 +829,9 @@ export function SharePointFields({
 				setChanging={setChangingSite}
 			/>
 			{hasSite ? <ListSection {...section} /> : null}
-			{hasList ? <ColumnsSection {...section} fields={fields} /> : null}
+			{hasList ? (
+				<ColumnsSection {...section} fields={fields} mentions={mentions} />
+			) : null}
 			{hasList ? (
 				<AttachmentsSection
 					data={data}

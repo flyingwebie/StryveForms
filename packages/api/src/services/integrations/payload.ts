@@ -1,4 +1,5 @@
 import type { formSubmission } from "@StryveForms/db/schema/forms";
+import { SYSTEM_VARIABLE_IDS } from "@StryveForms/forms/system-variables";
 import type { FormField } from "@StryveForms/forms/types";
 import {
 	answerFields,
@@ -167,4 +168,21 @@ export function webhookPayload(
 		payload.test = true;
 	}
 	return payload;
+}
+
+/** Variables every form has, next to its own fields. Ids match SYSTEM_VARIABLES. */
+export function systemVariables(run: {
+	config: AppConfig;
+	form: FormRow;
+	submission: SubmissionRow;
+}): Record<string, string> {
+	return {
+		[SYSTEM_VARIABLE_IDS.formTitle]: run.form.title,
+		[SYSTEM_VARIABLE_IDS.submissionId]: run.submission.publicId,
+		[SYSTEM_VARIABLE_IDS.submissionsUrl]: `${run.config.appUrl}/dashboard/forms/${run.form.id}`,
+		[SYSTEM_VARIABLE_IDS.submittedAt]: `${run.submission.createdAt
+			.toISOString()
+			.slice(0, 16)
+			.replace("T", " ")} UTC`,
+	};
 }

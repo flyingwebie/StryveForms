@@ -13,6 +13,7 @@ import {
 } from "@StryveForms/ui/components/dialog";
 import { Label } from "@StryveForms/ui/components/label";
 import { Switch } from "@StryveForms/ui/components/switch";
+import { cn } from "@StryveForms/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -130,6 +131,7 @@ function FieldsFor({
 			<SharePointFields
 				data={data}
 				fields={fields}
+				mentions={chatMentions}
 				pdfTemplates={pdfTemplates}
 				setData={setData}
 				workspaceId={workspaceId}
@@ -341,7 +343,13 @@ export default function IntegrationDialog({
 
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent className="max-h-[92vh] overflow-y-auto sm:max-w-3xl">
+			<DialogContent
+				className={cn(
+					"max-h-[92vh] overflow-y-auto sm:max-w-3xl",
+					// Column mapping needs room for the column, its type and the source side by side.
+					integrationId === "sharepoint" && "sm:max-w-6xl"
+				)}
+			>
 				<DialogHeader>
 					<DialogTitle>{displayName}</DialogTitle>
 					{description ? (

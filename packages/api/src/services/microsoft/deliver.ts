@@ -8,7 +8,8 @@
  * item is still created and the problem is recorded with the delivery.
  */
 
-import type { FormField } from "@StryveForms/forms/types";
+import { evaluateComputedVariables } from "@StryveForms/forms/computed";
+import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
 import {
 	displayFileName,
 	fileList,
@@ -20,6 +21,8 @@ import type { IntegrationRun } from "../integrations/handlers";
 import {
 	editSubmissionUrl,
 	formatSubmissionFields,
+	mentionValues,
+	systemVariables,
 } from "../integrations/payload";
 import {
 	addAttachment,
@@ -298,14 +301,25 @@ async function buildDraft(
 	columns: SharePointColumn[]
 ): Promise<ItemDraft> {
 	const byName = new Map(columns.map((c) => [c.name, c]));
+	const fields = formatSubmissionFields(run.form, run.submission, run.config, {
+		includeHidden: true,
+	});
 	const context = {
 		editLink: run.form.editableSubmissions
 			? editSubmissionUrl(run.form, run.submission, run.config)
 			: null,
-		fields: formatSubmissionFields(run.form, run.submission, run.config, {
-			includeHidden: true,
-		}),
+		fields,
 		formTitle: run.form.title,
+		mentions: {
+			computed: {
+				...systemVariables(run),
+				...evaluateComputedVariables(
+					run.form.computedVariables as ComputedVariable[],
+					run.submission.data
+				),
+			},
+			values: mentionValues(fields),
+		},
 		submissionId: run.submission.publicId,
 		submittedAt: run.submission.createdAt,
 	};

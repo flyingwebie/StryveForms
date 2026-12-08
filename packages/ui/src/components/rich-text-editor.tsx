@@ -15,7 +15,11 @@ import { StarterKit } from "@tiptap/starter-kit";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { CtaButton } from "./rich-text/cta-button";
-import { FieldMention, type MentionItem } from "./rich-text/field-mention";
+import {
+	FieldMention,
+	fieldMentionKey,
+	type MentionItem,
+} from "./rich-text/field-mention";
 import { renderMentionSuggestion } from "./rich-text/suggestion-render";
 import type { AiToolbarConfig } from "./rich-text/toolbar";
 import { RichTextToolbar } from "./rich-text/toolbar";
@@ -213,7 +217,11 @@ export function RichTextEditor({
 					),
 					role: "textbox",
 				},
-				handleKeyDown: (_view, event) => singleLine && event.key === "Enter",
+				// One-line editors ignore Enter, except to pick an open "@" suggestion.
+				handleKeyDown: (view, event) =>
+					singleLine &&
+					event.key === "Enter" &&
+					!fieldMentionKey.getState(view.state)?.active,
 			},
 			extensions,
 			immediatelyRender: false,

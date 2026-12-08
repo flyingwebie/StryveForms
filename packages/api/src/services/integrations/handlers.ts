@@ -14,7 +14,6 @@ import {
 } from "@StryveForms/forms/chat-markup";
 import { evaluateComputedVariables } from "@StryveForms/forms/computed";
 import { escapeHtml, resolveMentions } from "@StryveForms/forms/mentions";
-import { SYSTEM_VARIABLE_IDS } from "@StryveForms/forms/system-variables";
 import type { ComputedVariable } from "@StryveForms/forms/types";
 import { displayValueToText } from "@StryveForms/forms/values";
 import { createHmac } from "node:crypto";
@@ -33,6 +32,7 @@ import {
 	formatSubmissionFields,
 	mentionValues,
 	type SubmissionRow,
+	systemVariables,
 	webhookPayload,
 } from "./payload";
 import { type EmailFormat, emailFormatOf, plainTextEmail } from "./plain-email";
@@ -496,21 +496,6 @@ export interface ChatMessage {
 	content: ChatElement;
 	fields: { name: string; value: string }[];
 	links: { label: string; url: string }[];
-}
-
-/** Variables every form has, next to its own fields. Ids match SYSTEM_VARIABLES. */
-function systemVariables(
-	run: Pick<IntegrationRun, "config" | "form" | "submission">
-): Record<string, string> {
-	return {
-		[SYSTEM_VARIABLE_IDS.formTitle]: run.form.title,
-		[SYSTEM_VARIABLE_IDS.submissionId]: run.submission.publicId,
-		[SYSTEM_VARIABLE_IDS.submissionsUrl]: `${run.config.appUrl}/dashboard/forms/${run.form.id}`,
-		[SYSTEM_VARIABLE_IDS.submittedAt]: `${run.submission.createdAt
-			.toISOString()
-			.slice(0, 16)
-			.replace("T", " ")} UTC`,
-	};
 }
 
 const DEFAULT_CHAT_MESSAGE = "<p><strong>New form submission</strong></p>";

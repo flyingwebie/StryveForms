@@ -2,6 +2,7 @@
  * Turning a submission's answers into SharePoint list column values. Pure:
  * no network, so every column type's rules are unit-tested on their own.
  */
+import { resolveMentions } from "@StryveForms/forms/mentions";
 import { displayValueToText } from "@StryveForms/forms/values";
 
 import type { FormattedField } from "../integrations/payload";
@@ -25,6 +26,8 @@ export interface SharePointColumn {
 	/** Date-only columns get a time-zone-safe midday timestamp. */
 	dateOnly?: boolean;
 	displayName: string;
+	/** Choice columns that accept values outside `choices` ("Can add values manually"). */
+	fillIn?: boolean;
 	/** Lookup target: the list and the column whose text is matched. */
 	lookup?: { columnName: string; listId: string };
 	/** Multi-select choice / lookup / person columns. */
@@ -46,7 +49,10 @@ export type SystemSourceKey = (typeof SYSTEM_SOURCES)[number]["key"];
 export type MappingSource =
 	| { id: string; kind: "field" }
 	| { key: SystemSourceKey; kind: "system" }
-	| { kind: "text"; value: string };
+	/** The same value on every item, e.g. a choice like "New Request". */
+	| { kind: "text"; value: string }
+	/** Text with "@" mentions of fields and variables, e.g. "{First Name} {Last Name}". */
+	| { kind: "template"; value: string };
 
 export interface ColumnMapping {
 	/** Internal name of the SharePoint column. */
@@ -84,8 +90,11 @@ function parseSource(raw: unknown): MappingSource | null {
 	) {
 		return { key: source.key as SystemSourceKey, kind: "system" };
 	}
-	if (source.kind === "text" && typeof source.value === "string") {
-		return { kind: "text", value: source.value };
+	if (
+		(source.kind === "text" || source.kind === "template") &&
+		typeof source.value === "string"
+	) {
+		return { kind: source.kind, value: source.value };
 	}
 	return null;
 }
@@ -130,6 +139,14 @@ export interface SourceContext {
 	editLink: string | null;
 	fields: FormattedField[];
 	formTitle: string;
+	/**
+	 * What "@" mentions in a template resolve to: answers by field id, then
+	 * computed and system variables (ids as in `SYSTEM_VARIABLES`).
+	 */
+	mentions: {
+		computed: Record<string, unknown>;
+		values: Record<string, unknown>;
+	};
 	submissionId: string;
 	submittedAt: Date;
 }
@@ -144,6 +161,14 @@ export function resolveSource(
 ): ResolvedValue {
 	if (source.kind === "text") {
 		return fromText(source.value);
+	}
+	if (source.kind === "template") {
+		return fromText(
+			resolveMentions(source.value, context.mentions.values, {
+				computed: context.mentions.computed,
+				mode: "text",
+			}).trim()
+		);
 	}
 	if (source.kind === "system") {
 		switch (source.key) {
@@ -235,6 +260,43 @@ function toDate(value: ResolvedValue, dateOnly: boolean): string | null {
 	return date.toISOString();
 }
 
+/**
+ * Choice values spelled the way the column spells them ("yes" → "Yes").
+ * Values that aren't choices are dropped unless the column accepts
+ * fill-in values, so one unexpected answer can't make SharePoint reject
+ * the whole item.
+ */
+function choiceWrite(
+	column: SharePointColumn,
+	value: ResolvedValue
+): ColumnWrite {
+	const choices = column.choices ?? [];
+	const canonical = new Map(choices.map((c) => [c.trim().toLowerCase(), c]));
+	const answers = (value.values.length > 0 ? value.values : [value.text])
+		.map((v) => v.trim())
+		.filter(Boolean);
+	const matched: string[] = [];
+	const unknown: string[] = [];
+	for (const answer of answers) {
+		const choice = canonical.get(answer.toLowerCase());
+		if (choice) {
+			matched.push(choice);
+		} else if (column.fillIn || choices.length === 0) {
+			matched.push(answer);
+		} else {
+			unknown.push(answer);
+		}
+	}
+	const kept = column.multiple ? matched : matched.slice(0, 1);
+	if (kept.length === 0) {
+		return {
+			kind: "skip",
+			reason: `"${unknown.join(", ")}" is not one of ${column.displayName}'s choices`,
+		};
+	}
+	return { kind: "field", value: column.multiple ? kept : kept[0] };
+}
+
 /** Shapes one resolved value for one column. Empty answers are skipped. */
 export function columnWrite(
 	column: SharePointColumn,
@@ -267,9 +329,7 @@ export function columnWrite(
 				: { kind: "field", value: date };
 		}
 		case "choice":
-			return column.multiple
-				? { kind: "field", value: value.values }
-				: { kind: "field", value: value.values[0] ?? value.text };
+			return choiceWrite(column, value);
 		case "lookup": {
 			const values = column.multiple ? value.values : value.values.slice(0, 1);
 			return { kind: "lookup", values };
@@ -302,9 +362,15 @@ function looseName(name: string): string {
 	return name.toLowerCase().replace(/[^a-z0-9]/g, "");
 }
 
-/** Suggests a mapping: each column gets the form field with the same name, if any. */
+const CREATED_COLUMN = /created|creation|submitted|submission|received/;
+
+/**
+ * Suggests a mapping: each column gets the form field with the same name, if
+ * any. A date column named like "Created" or "Submission date" gets the
+ * submission's date when no field has its name.
+ */
 export function suggestMappings(
-	columns: Pick<SharePointColumn, "displayName" | "name">[],
+	columns: Pick<SharePointColumn, "displayName" | "name" | "type">[],
 	fields: { id: string; name: string }[]
 ): ColumnMapping[] {
 	const byName = new Map(fields.map((f) => [looseName(f.name), f.id]));
@@ -315,6 +381,14 @@ export function suggestMappings(
 			byName.get(looseName(column.name));
 		if (id) {
 			mappings.push({ column: column.name, source: { id, kind: "field" } });
+		} else if (
+			column.type === "dateTime" &&
+			CREATED_COLUMN.test(looseName(column.displayName))
+		) {
+			mappings.push({
+				column: column.name,
+				source: { key: "submitted_at", kind: "system" },
+			});
 		}
 	}
 	return mappings;
