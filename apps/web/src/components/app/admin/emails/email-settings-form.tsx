@@ -7,21 +7,14 @@ import {
 	EMAIL_FONT_FAMILIES,
 	EMAIL_HEADER_STYLES,
 	EMAIL_LOGO_ALIGNS,
+	EMAIL_LOGO_MODES,
 	EMAIL_MAX_CONTENT_PADDING,
 	EMAIL_SOCIAL_ALIGNS,
 	EMAIL_SOCIAL_DISPLAYS,
 	EMAIL_SOCIAL_ICON_STYLES,
 	type EmailSettings,
 	type EmailSocialLink,
-	normalizeSocialUrl,
 } from "@StryveForms/emails/settings";
-import {
-	detectSocialNetwork,
-	SOCIAL_NETWORK_IDS,
-	SOCIAL_NETWORK_LIST,
-	type SocialNetworkId,
-	socialIconPath,
-} from "@StryveForms/emails/social";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
@@ -35,14 +28,12 @@ import {
 } from "@StryveForms/ui/components/select";
 import { Separator } from "@StryveForms/ui/components/separator";
 import { Switch } from "@StryveForms/ui/components/switch";
-import { PlusIcon, XIcon } from "lucide-react";
-import { useState } from "react";
-
+import { PlusIcon } from "lucide-react";
+import { SocialLinkRow } from "@/components/app/admin/emails/social-link-row";
 import ColorPicker, {
 	NEUTRAL_PRESETS,
 } from "@/components/app/branding/color-picker";
 import LogoUpload from "@/components/app/branding/logo-upload";
-import { apiBase } from "@/lib/api-url";
 
 const FONT_LABELS: Record<(typeof EMAIL_FONT_FAMILIES)[number], string> = {
 	georgia: "Georgia (serif)",
@@ -69,6 +60,12 @@ const HEADER_STYLE_LABELS: Record<
 const LOGO_ALIGN_LABELS: Record<(typeof EMAIL_LOGO_ALIGNS)[number], string> = {
 	center: "Centered",
 	left: "Left",
+};
+
+const LOGO_MODE_LABELS: Record<(typeof EMAIL_LOGO_MODES)[number], string> = {
+	auto: "Main logo, dark mode logo for dark mode readers",
+	dark: "Always the dark mode logo",
+	main: "Always the main logo",
 };
 
 const BUTTON_STYLE_LABELS: Record<
@@ -279,128 +276,6 @@ function DarkColorField({
 	);
 }
 
-/** Resolves (network, auto-detected or picked) icon colour for the preview thumbnail. */
-function previewIconUrl(
-	network: SocialNetworkId,
-	style: EmailSettings["socialIconStyle"],
-	size: number,
-	color: string
-) {
-	return `${apiBase()}${socialIconPath(network, style, size, color)}`;
-}
-
-function SocialLinkRow({
-	index,
-	link,
-	onChange,
-	onRemove,
-	settings,
-}: {
-	index: number;
-	link: EmailSocialLink;
-	onChange: (patch: Partial<EmailSocialLink>) => void;
-	onRemove: () => void;
-	settings: EmailSettings;
-}) {
-	const [networkIsManual, setNetworkIsManual] = useState(false);
-
-	const trimmedUrl = link.url.trim();
-	const status: "empty" | "invalid" | "ok" = (() => {
-		if (!trimmedUrl) {
-			return "empty";
-		}
-		try {
-			const parsed = new URL(normalizeSocialUrl(trimmedUrl));
-			return parsed.protocol ? "ok" : "invalid";
-		} catch {
-			return "invalid";
-		}
-	})();
-
-	return (
-		<div className="space-y-1.5 rounded-lg border border-border p-3">
-			<div className="flex items-center gap-2">
-				<img
-					alt=""
-					className="size-7 shrink-0 rounded-full"
-					height={28}
-					src={previewIconUrl(
-						link.network,
-						settings.socialIconStyle,
-						settings.socialIconSize,
-						settings.socialIconColor
-					)}
-					width={28}
-				/>
-				<Select
-					items={SOCIAL_NETWORK_LIST.map((n) => ({
-						label: n.label,
-						value: n.id,
-					}))}
-					onValueChange={(v) => {
-						if (!v) {
-							return;
-						}
-						setNetworkIsManual(true);
-						onChange({ network: v as SocialNetworkId });
-					}}
-					value={link.network}
-				>
-					<SelectTrigger className="w-36 shrink-0">
-						<SelectValue />
-					</SelectTrigger>
-					<SelectContent>
-						{SOCIAL_NETWORK_IDS.map((id) => (
-							<SelectItem key={id} value={id}>
-								{SOCIAL_NETWORK_LIST.find((n) => n.id === id)?.label ?? id}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				<Input
-					className="w-28"
-					onChange={(e) => onChange({ label: e.target.value })}
-					placeholder={
-						SOCIAL_NETWORK_LIST.find((n) => n.id === link.network)?.label
-					}
-					value={link.label}
-				/>
-				<Input
-					aria-invalid={status === "invalid"}
-					className="flex-1"
-					onBlur={() => {
-						if (!networkIsManual && trimmedUrl) {
-							onChange({ network: detectSocialNetwork(trimmedUrl) });
-						}
-					}}
-					onChange={(e) => onChange({ url: e.target.value })}
-					placeholder="https:// or a handle"
-					value={link.url}
-				/>
-				<Button
-					aria-label={`Remove social link ${index + 1}`}
-					onClick={onRemove}
-					size="icon-sm"
-					type="button"
-					variant="ghost"
-				>
-					<XIcon />
-				</Button>
-			</div>
-			{status === "invalid" ? (
-				<p className="pl-9 text-destructive text-xs">
-					Enter a valid URL (we'll add https:// for you if you leave it off).
-				</p>
-			) : null}
-			{status === "empty" ? (
-				<p className="pl-9 text-subtle-foreground text-xs italic">
-					Empty — this row is removed automatically when you save.
-				</p>
-			) : null}
-		</div>
-	);
-}
-
 export default function EmailSettingsForm({
 	onChange,
 	value,
@@ -425,6 +300,18 @@ export default function EmailSettingsForm({
 				i === index ? { ...link, ...patch } : link
 			)
 		);
+	const moveSocialLink = (index: number, offset: -1 | 1) => {
+		const target = index + offset;
+		if (target < 0 || target >= value.socialLinks.length) {
+			return;
+		}
+		const next = [...value.socialLinks];
+		const [moved] = next.splice(index, 1);
+		if (moved) {
+			next.splice(target, 0, moved);
+		}
+		set("socialLinks", next);
+	};
 	const removeSocialLink = (index: number) =>
 		set(
 			"socialLinks",
@@ -596,15 +483,44 @@ export default function EmailSettingsForm({
 
 			<Section title="Header & logo">
 				<LogoUpload
-					label="Email logo"
+					label="Main logo"
 					onChange={(url) => set("logoUrl", url)}
 					value={value.logoUrl}
 				/>
 				<LogoUpload
-					label="Dark mode logo (optional — shown instead of the logo above when the reader is in dark mode)"
+					label="Dark mode logo (optional)"
 					onChange={(url) => set("logoDarkUrl", url)}
 					value={value.logoDarkUrl}
 				/>
+				{value.logoDarkUrl ? (
+					<div className="space-y-2">
+						<Label>Logo to use</Label>
+						<Select
+							items={EMAIL_LOGO_MODES.map((m) => ({
+								label: LOGO_MODE_LABELS[m],
+								value: m,
+							}))}
+							onValueChange={(v) => v && set("logoMode", v)}
+							value={value.logoMode}
+						>
+							<SelectTrigger className="w-full">
+								<SelectValue />
+							</SelectTrigger>
+							<SelectContent>
+								{EMAIL_LOGO_MODES.map((m) => (
+									<SelectItem key={m} value={m}>
+										{LOGO_MODE_LABELS[m]}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+						<p className="text-subtle-foreground text-xs">
+							{value.logoMode === "auto"
+								? "Mail apps in dark mode (Apple Mail, Gmail and Outlook apps) show the dark mode logo. Use the moon button on the preview to check it."
+								: "Every reader sees the same logo, in light and dark mode."}
+						</p>
+					</div>
+				) : null}
 				<div className="grid grid-cols-2 gap-4">
 					<div className="space-y-2">
 						<Label htmlFor="email-logo-width">Logo width (px)</Label>
@@ -759,11 +675,13 @@ export default function EmailSettingsForm({
 					<div className="space-y-2">
 						{value.socialLinks.map((link, index) => (
 							<SocialLinkRow
+								count={value.socialLinks.length}
 								index={index}
 								// biome-ignore lint/suspicious/noArrayIndexKey: rows have no stable id before saving
 								key={index}
 								link={link}
 								onChange={(patch) => updateSocialLink(index, patch)}
+								onMove={(offset) => moveSocialLink(index, offset)}
 								onRemove={() => removeSocialLink(index)}
 								settings={value}
 							/>

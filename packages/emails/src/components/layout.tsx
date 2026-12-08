@@ -1,9 +1,5 @@
 /** @jsxImportSource react */
 import {
-	type ChatElement,
-	parseChatHtml,
-} from "@StryveForms/forms/chat-markup";
-import {
 	Body,
 	Container,
 	Head,
@@ -14,12 +10,13 @@ import {
 	Section,
 	Text,
 } from "@react-email/components";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 
 import { autoDarkColor } from "../color";
 import type { EmailSettings } from "../settings";
 import { socialIconPath } from "../social";
 import type { TemplateContentOverrides } from "../template-content";
+import { inlineRichText } from "./rich-text";
 import {
 	EmailThemeProvider,
 	type ResolvedEmailTheme,
@@ -44,6 +41,9 @@ export interface EmailBranding extends Partial<EmailSettings> {
 }
 
 const DEFAULT_APP_URL = "https://www.gnu.org/licenses/agpl-3.0.html";
+/** Where the "Sent with StryveForms" credit points, whoever hosts the instance. */
+export const STRYVEFORMS_URL =
+	"https://stryveforms.com?utm_source=email&utm_medium=footer";
 const DARK_BORDER = autoDarkColor("#d4d4d8", 30, 6);
 
 /**
@@ -198,6 +198,13 @@ function EmailHeader({
 	);
 }
 
+const HAS_SCHEME = /^[a-z][a-z0-9+.-]*:/i;
+
+/** Uploaded files are saved as paths on this server; mail apps need the full URL. */
+function absoluteUrl(url: string, appUrl: string): string {
+	return HAS_SCHEME.test(url) ? url : `${appUrl}${url}`;
+}
+
 /** One social link: an icon badge, a label, or both, depending on `socialDisplay`. */
 function SocialLink({
 	appUrl,
@@ -210,12 +217,14 @@ function SocialLink({
 }) {
 	const showIcon = theme.socialDisplay !== "label";
 	const showLabel = theme.socialDisplay !== "icons";
-	const iconSrc = `${appUrl}${socialIconPath(
-		link.network,
-		theme.socialIconStyle,
-		theme.socialIconSize,
-		theme.socialIconColor
-	)}`;
+	const iconSrc = link.iconUrl
+		? absoluteUrl(link.iconUrl, appUrl)
+		: `${appUrl}${socialIconPath(
+				link.network,
+				theme.socialIconStyle,
+				theme.socialIconSize,
+				theme.socialIconColor
+			)}`;
 	return (
 		<Link
 			href={link.url}
@@ -234,6 +243,7 @@ function SocialLink({
 					style={{
 						borderRadius: "9999px",
 						display: showLabel ? "inline-block" : "block",
+						objectFit: "cover",
 						verticalAlign: "middle",
 					}}
 					width={theme.socialIconSize}
@@ -257,61 +267,10 @@ function SocialLink({
 	);
 }
 
-/**
- * Footer formatting as React elements: bold, italic, underline, links and
- * paragraphs. Nothing is injected as HTML, and older plain text still works.
- */
-function footerNodes(element: ChatElement, path = "f"): ReactNode[] {
-	return element.children.map((child, index) => {
-		const key = `${path}.${index}`;
-		if (typeof child === "string") {
-			return <Fragment key={key}>{child}</Fragment>;
-		}
-		const inner = footerNodes(child, key);
-		switch (child.tag) {
-			case "bold":
-				return <strong key={key}>{inner}</strong>;
-			case "italic":
-				return <em key={key}>{inner}</em>;
-			case "underline":
-				return <u key={key}>{inner}</u>;
-			case "strike":
-				return <s key={key}>{inner}</s>;
-			case "link":
-				return (
-					<a href={child.href} key={key} style={{ color: "inherit" }}>
-						{inner}
-					</a>
-				);
-			case "br":
-				return <br key={key} />;
-			case "li":
-				return (
-					<Fragment key={key}>
-						{"• "}
-						{inner}
-						<br />
-					</Fragment>
-				);
-			case "p":
-				return (
-					<Fragment key={key}>
-						{inner}
-						{index < element.children.length - 1 ? <br /> : null}
-					</Fragment>
-				);
-			default:
-				return <Fragment key={key}>{inner}</Fragment>;
-		}
-	});
-}
-
 function EmailFooter({
-	appName,
 	appUrl,
 	theme,
 }: {
-	appName: string;
 	appUrl: string;
 	theme: ResolvedEmailTheme;
 }) {
@@ -346,7 +305,7 @@ function EmailFooter({
 						whiteSpace: "pre-wrap" as const,
 					}}
 				>
-					{footerNodes(parseChatHtml(theme.footerText))}
+					{inlineRichText(theme.footerText)}
 				</Text>
 			) : null}
 			{theme.companyAddress ? (
@@ -364,7 +323,7 @@ function EmailFooter({
 					{theme.socialLinks.map((link) => (
 						<SocialLink
 							appUrl={appUrl}
-							key={link.url}
+							key={`${link.network}:${link.url}`}
 							link={link}
 							theme={theme}
 						/>
@@ -375,10 +334,10 @@ function EmailFooter({
 				<Text className="sf-muted" style={{ ...mutedStyle, margin: 0 }}>
 					Sent with{" "}
 					<Link
-						href={appUrl}
+						href={STRYVEFORMS_URL}
 						style={{ ...mutedStyle, textDecoration: "underline" }}
 					>
-						{appName}
+						StryveForms
 					</Link>
 					, the open-source form builder.
 				</Text>
@@ -459,7 +418,7 @@ export function EmailLayout({
 										</EmailThemeProvider>
 									</Section>
 								</Container>
-								<EmailFooter appName={appName} appUrl={appUrl} theme={theme} />
+								<EmailFooter appUrl={appUrl} theme={theme} />
 							</td>
 						</tr>
 					</tbody>

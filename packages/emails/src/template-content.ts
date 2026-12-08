@@ -21,7 +21,8 @@ export type TemplateContentField =
 	| "subject";
 
 const FIELD_MAX_LENGTH: Record<TemplateContentField, number> = {
-	body: 5000,
+	// Rich text bodies are HTML, so they need more room than plain text.
+	body: 20_000,
 	buttonLabel: 60,
 	heading: 200,
 	subject: 200,
@@ -281,12 +282,49 @@ export function substitutePlaceholders(
 	);
 }
 
+const HTML_ESCAPES: Record<string, string> = {
+	'"': "&quot;",
+	"&": "&amp;",
+	"'": "&#39;",
+	"<": "&lt;",
+	">": "&gt;",
+};
+const HTML_SPECIAL = /[&<>"']/g;
+
+function escapeHtml(value: string): string {
+	return value.replace(HTML_SPECIAL, (char) => HTML_ESCAPES[char] ?? char);
+}
+
+const STARTS_WITH_TAG = /^\s*</;
+const TAG = /<[^>]*>/g;
+const NBSP = /&nbsp;/g;
+
+/** An override counts as set when it has visible text: an empty editor saves `<p></p>`. */
+export function hasContent(value: string | undefined): value is string {
+	if (!value) {
+		return false;
+	}
+	const text = STARTS_WITH_TAG.test(value)
+		? value.replace(TAG, "").replace(NBSP, " ")
+		: value;
+	return text.trim().length > 0;
+}
+
 function resolveField(
 	override: string | undefined,
 	fallback: string,
 	vars: Record<string, string>
 ): string {
-	const raw = override && override.trim().length > 0 ? override : fallback;
+	const raw = hasContent(override) ? override : fallback;
+	// In a rich text body the values go into HTML, so a form title like
+	// "<b>Hi</b>" stays text instead of becoming formatting.
+	if (STARTS_WITH_TAG.test(raw)) {
+		const escaped: Record<string, string> = {};
+		for (const [key, value] of Object.entries(vars)) {
+			escaped[key] = escapeHtml(value);
+		}
+		return substitutePlaceholders(raw, escaped);
+	}
 	return substitutePlaceholders(raw, vars);
 }
 

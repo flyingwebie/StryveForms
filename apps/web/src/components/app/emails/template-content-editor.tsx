@@ -1,7 +1,10 @@
 import type { EmailTemplateId } from "@StryveForms/emails/preview";
 import {
 	type AuthLinkContent,
+	DEFAULT_AUTH_LINK_CONTENT,
+	DEFAULT_TEMPLATE_CONTENT,
 	type EditableTemplateId,
+	hasContent,
 	TEMPLATE_CONTENT_FIELDS_BY_ID,
 	TEMPLATE_CONTENT_PLACEHOLDERS,
 	type TemplateContentField,
@@ -11,7 +14,7 @@ import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
-import { Textarea } from "@StryveForms/ui/components/textarea";
+import { RichTextEditor } from "@StryveForms/ui/components/rich-text-editor";
 import { toast } from "sonner";
 
 const FIELD_LABELS: Record<TemplateContentField, string> = {
@@ -60,12 +63,25 @@ function PlaceholderList({ templateId }: { templateId: EditableTemplateId }) {
 	);
 }
 
+/** The built-in copy, shown as each field's placeholder so admins see what blank means. */
+function defaultCopy(
+	templateId: EditableTemplateId,
+	kind?: "resetPassword" | "verifyEmail"
+): FlatOverride {
+	if (templateId === "auth-link") {
+		return DEFAULT_AUTH_LINK_CONTENT[kind ?? "verifyEmail"];
+	}
+	return DEFAULT_TEMPLATE_CONTENT[templateId] as FlatOverride;
+}
+
 function FlatFields({
+	defaults,
 	fields,
 	idPrefix,
 	onChange,
 	value,
 }: {
+	defaults: FlatOverride;
 	fields: readonly TemplateContentField[];
 	idPrefix: string;
 	onChange: (next: FlatOverride) => void;
@@ -80,20 +96,28 @@ function FlatFields({
 					<div className="space-y-1.5" key={field}>
 						<Label htmlFor={inputId}>{FIELD_LABELS[field]}</Label>
 						{field === "body" ? (
-							<Textarea
-								id={inputId}
-								onChange={(e) =>
-									onChange({ ...value, [field]: e.target.value })
+							<RichTextEditor
+								aria-label={FIELD_LABELS[field]}
+								key={inputId}
+								minHeight={140}
+								onChange={(html) =>
+									// An emptied editor means "use the default text" again.
+									onChange({
+										...value,
+										[field]: hasContent(html) ? html : undefined,
+									})
 								}
-								rows={4}
+								placeholder={defaults[field]}
+								toolbar="basic"
 								value={current}
 							/>
 						) : (
 							<Input
 								id={inputId}
 								onChange={(e) =>
-									onChange({ ...value, [field]: e.target.value })
+									onChange({ ...value, [field]: e.target.value || undefined })
 								}
+								placeholder={defaults[field]}
 								value={current}
 							/>
 						)}
@@ -132,8 +156,8 @@ export function TemplateContentEditor({
 				<div className="space-y-1">
 					<p className="font-medium text-sm">Content</p>
 					<p className="text-muted-foreground text-xs">
-						Override this template's wording. A field left blank keeps the
-						default text — this is independent of the design above.
+						Change this email's wording. A field left blank keeps the default
+						text shown in grey.
 					</p>
 				</div>
 				<Button onClick={handleReset} size="sm" type="button" variant="ghost">
@@ -148,6 +172,7 @@ export function TemplateContentEditor({
 							Verify email
 						</p>
 						<FlatFields
+							defaults={defaultCopy("auth-link", "verifyEmail")}
 							fields={fields}
 							idPrefix="auth-link-verify"
 							onChange={(next) =>
@@ -169,6 +194,7 @@ export function TemplateContentEditor({
 							Reset password
 						</p>
 						<FlatFields
+							defaults={defaultCopy("auth-link", "resetPassword")}
 							fields={fields}
 							idPrefix="auth-link-reset"
 							onChange={(next) =>
@@ -189,6 +215,7 @@ export function TemplateContentEditor({
 				</div>
 			) : (
 				<FlatFields
+					defaults={defaultCopy(templateId)}
 					fields={fields}
 					idPrefix={templateId}
 					onChange={(next) => onChange({ ...value, [templateId]: next })}
