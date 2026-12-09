@@ -2,6 +2,7 @@ import {
 	ResizableHandle,
 	ResizablePanel,
 	ResizablePanelGroup,
+	safeLocalStorage,
 	useDefaultLayout,
 } from "@StryveForms/ui/components/resizable";
 import {
@@ -110,11 +111,14 @@ function WideEditorBody({
 	const { state } = useEditor();
 
 	// This route renders client-only (`ssr: false`), so `localStorage` is
-	// always safe here — no server render ever reaches this component.
+	// always safe to reach for here — no server render ever reaches this
+	// component. `safeLocalStorage` still guards each read/write, since the
+	// browser itself (private mode, a full quota, disabled storage) can make
+	// `localStorage` throw independently of SSR.
 	const { defaultLayout, onLayoutChanged } = useDefaultLayout({
 		id: LAYOUT_ID,
 		panelIds: [LEFT_PANEL_ID, CENTER_PANEL_ID, RIGHT_PANEL_ID],
-		storage: window.localStorage,
+		storage: safeLocalStorage,
 	});
 
 	return (
@@ -154,8 +158,12 @@ function WideEditorBody({
 						collapsible
 						defaultSize={320}
 						id={RIGHT_PANEL_ID}
-						maxSize={480}
-						minSize={260}
+						// The panel only widens from here, it never shrinks below its
+						// default (dragging further just collapses it, same as the
+						// toggle button) — up to 60% of the editor's width, so it can
+						// take over most of the screen for a field with a lot to set.
+						maxSize="60%"
+						minSize={320}
 						onResize={({ asPercentage }) => right.onResize(asPercentage)}
 						panelRef={right.ref}
 					>

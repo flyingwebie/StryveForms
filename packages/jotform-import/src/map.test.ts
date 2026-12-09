@@ -99,6 +99,8 @@ const QUESTIONS: JotformQuestion[] = [
 		entryLimit: "Letters-500",
 	},
 	{ order: "18", qid: "19", text: "Send it", type: "control_button" },
+	{ order: "19", qid: "20", text: "Mobile Number", type: "control_textbox" },
+	{ order: "20", qid: "21", text: "Nickname", type: "control_textbox" },
 ];
 
 const SUBMISSION: JotformSubmission = {
@@ -154,6 +156,7 @@ const SUBMISSION: JotformSubmission = {
 			type: "control_stripe",
 		},
 		"18": { answer: "Hello\nthere", type: "control_textarea" },
+		"20": { answer: "+353 87 123 4567", type: "control_textbox" },
 	},
 	created_at: "2025-02-05 08:00:00",
 	flag: "1",
@@ -191,6 +194,21 @@ describe("mapForm", () => {
 		expect(settings.submitButtonText).toBe("Send it");
 		expect(settings.useWorkspaceBrand).toBe(true);
 		expect(warnings[0]).toContain("Conditional logic");
+	});
+
+	test("names a split name's parts plainly, without the question title", () => {
+		expect(byId.get(fieldId("3", "first"))?.name).toBe("First name");
+		expect(byId.get(fieldId("3", "last"))?.name).toBe("Last name");
+		expect(byId.get(fieldId("6", "addr_line1"))?.name).toBe(
+			"Address: Street address"
+		);
+	});
+
+	test("phone questions get the country picker with flags", () => {
+		expect(byId.get(fieldId("5"))?.type).toBe("phone_number");
+		expect(byId.get(fieldId("5"))?.use_simple_text_input).toBeUndefined();
+		expect(byId.get(fieldId("20"))?.type).toBe("phone_number");
+		expect(byId.get(fieldId("21"))?.type).toBe("text");
 	});
 
 	test("splits full name and address", () => {
@@ -253,6 +271,7 @@ describe("mapSubmission", () => {
 		});
 		expect(mapped.data[fieldId("16")]).toBe("Total: 10.00 EUR");
 		expect(mapped.data[fieldId("18")]).toBe("Hello\nthere");
+		expect(mapped.data[fieldId("20")]).toBe("+353 87 123 4567");
 	});
 
 	test("collects files", () => {

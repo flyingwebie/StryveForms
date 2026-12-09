@@ -314,14 +314,18 @@ const ADDRESS_PARTS = [
 function splitPlan(
 	q: JotformQuestion,
 	parts: { key: string; label: string; width: FormField["width"] }[],
-	note: string
+	note: string,
+	{ titleOnFirst }: { titleOnFirst: boolean }
 ): QuestionPlan {
 	const required = yes(q.required);
 	const title = labelOf(q);
 	const fields = parts.map((part, index) => {
 		const field: FormField = {
 			id: fieldId(q.qid, part.key),
-			name: index === 0 ? `${title} — ${part.label}` : part.label,
+			// A name's parts read fine alone ("First Name", "Last Name"); the
+			// question title in front of the first one only doubled the label.
+			name:
+				titleOnFirst && index === 0 ? `${title}: ${part.label}` : part.label,
 			type: "text",
 			width: part.width,
 		};
@@ -361,7 +365,8 @@ function fullNamePlan(q: JotformQuestion): QuestionPlan {
 			label: str(labels[key]) ?? NAME_DEFAULTS[key],
 			width: key === "prefix" || key === "suffix" ? "1/4" : width,
 		})),
-		"Split into separate name fields"
+		"Split into separate name fields",
+		{ titleOnFirst: false }
 	);
 }
 
@@ -374,7 +379,8 @@ function addressPlan(q: JotformQuestion): QuestionPlan {
 			label: str(labels[p.key]) ?? p.label,
 			width: p.width,
 		})),
-		"Split into street, city, state, postal code and country"
+		"Split into street, city, state, postal code and country",
+		{ titleOnFirst: true }
 	);
 }
 
@@ -416,6 +422,9 @@ function convertedPlan(q: JotformQuestion, note: string): QuestionPlan {
 	};
 }
 
+/** A plain textbox asking for a phone number ("Phone Number", "Mobile", "Tel."). */
+const PHONE_LABEL = /\b(phone|mobile|telephone|tel|cell)\b/i;
+
 function textboxPlan(q: JotformQuestion): QuestionPlan {
 	const validation = String(q.validation ?? "").toLowerCase();
 	const maxLength = num(q.maxsize);
@@ -430,6 +439,9 @@ function textboxPlan(q: JotformQuestion): QuestionPlan {
 	}
 	if (validation === "numeric") {
 		return textPlan(q, "number");
+	}
+	if (PHONE_LABEL.test(labelOf(q))) {
+		return phonePlan(q);
 	}
 	return textPlan(q, "text", { multi_lines: false, ...extra });
 }
@@ -446,7 +458,8 @@ function textareaPlan(q: JotformQuestion): QuestionPlan {
 }
 
 function phonePlan(q: JotformQuestion): QuestionPlan {
-	const field = base(q, "phone_number", { use_simple_text_input: true });
+	// The country picker with flags; answers already given stay as typed.
+	const field = base(q, "phone_number");
 	return {
 		answer: (answer, data) => {
 			const value = obj(answer.answer);

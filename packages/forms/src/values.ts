@@ -170,3 +170,22 @@ export function answerFields(
 		return true;
 	});
 }
+
+/**
+ * `nf-text` blocks flagged to also appear in the email notification's
+ * answers table ("email") or in auto-generated PDF zones ("pdf") — see
+ * `FormField.include_in_email`/`include_in_pdf`. A text block holds no
+ * answer, so this is separate from `answerFields`; callers that want both,
+ * in form order, merge the two themselves (see
+ * `packages/api/src/services/integrations/payload.ts`'s `withTextBlocks`
+ * and `packages/api/src/services/pdf/model.ts`'s `autoZonesForFields`).
+ */
+export function textBlockFields(
+	fields: FormField[],
+	channel: "email" | "pdf"
+): FormField[] {
+	const key = channel === "email" ? "include_in_email" : "include_in_pdf";
+	return fields.filter(
+		(field) => field.type === "nf-text" && Boolean(field[key])
+	);
+}

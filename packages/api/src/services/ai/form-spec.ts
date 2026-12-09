@@ -5,7 +5,12 @@
  * (packages/forms/src/blocks.ts). Keeping this as a pure, testable function
  * is what lets `create_form` and `update_form_fields` stay small.
  */
-import { getBlock } from "@StryveForms/forms/blocks";
+import { blockForField, getBlock } from "@StryveForms/forms/blocks";
+import {
+	canConvertField,
+	convertFieldInForm,
+} from "@StryveForms/forms/field-conversion";
+import type { FormSettings } from "@StryveForms/forms/settings";
 import type { FormField, SelectOption } from "@StryveForms/forms/types";
 import { z } from "zod";
 
@@ -28,6 +33,12 @@ export const fieldSpecSchema = z.object({
 	/** Catalogue id, e.g. "text", "email", "select", "radio", "multi_select", "nf-page-break". */
 	blockId: z.string().min(1).max(50),
 	help: z.string().max(500).optional(),
+	/**
+	 * An existing field's id (from get_form). On update_form_fields the field
+	 * keeps that id, its answers and every setting the spec doesn't name.
+	 * Ignored by create_form.
+	 */
+	id: z.string().min(1).max(100).optional(),
 	name: z.string().min(1).max(200),
 	/** Choices for select / radio / multi_select fields. */
 	options: z.array(z.string().min(1).max(200)).max(MAX_OPTIONS).optional(),
@@ -92,4 +103,108 @@ export function buildField(spec: FieldSpec): FormField {
 /** Builds a full field list from an AI-authored spec, in order. */
 export function buildFields(specs: readonly FieldSpec[]): FormField[] {
 	return specs.map(buildField);
+}
+
+export class FieldTypeChangeError extends Error {
+	constructor(field: FormField, blockId: string) {
+		super(
+			`Field "${field.name}" (${field.id}) is a "${field.type}" field and can't become "${blockId}". A field can only change into a related kind (e.g. text, email, url and phone_number, or select, radio and multi_select); change anything else in the form editor.`
+		);
+	}
+}
+
+/**
+ * Converts every kept field whose blockId changed, the same way the editor's
+ * "Change type" does (options, logic and conditions on it carried over).
+ */
+function applyConversions(
+	existing: readonly FormField[],
+	specs: readonly FieldSpec[]
+): FormField[] {
+	let settings = { properties: [...existing] } as unknown as FormSettings;
+	for (const spec of specs) {
+		const field = (settings.properties as FormField[]).find(
+			(f) => f.id === spec.id
+		);
+		if (!field || blockForField(field)?.id === spec.blockId) {
+			continue;
+		}
+		if (!getBlock(spec.blockId)) {
+			throw new InvalidBlockError(spec.blockId);
+		}
+		if (!canConvertField(field, spec.blockId)) {
+			throw new FieldTypeChangeError(field, spec.blockId);
+		}
+		settings = convertFieldInForm(settings, field.id, spec.blockId);
+	}
+	return settings.properties as FormField[];
+}
+
+/** Puts back a choice field's options, reusing each existing option by name. */
+function mergeOptions(field: FormField, names: readonly string[]) {
+	let key: "multi_select" | "select" | null = null;
+	if (field.type === "multi_select") {
+		key = "multi_select";
+	} else if (field.type === "select") {
+		key = "select";
+	}
+	if (!key) {
+		return;
+	}
+	// Keep each existing option: its id is what answers and logic use.
+	const old = new Map(
+		(field[key]?.options ?? []).map((o) => [o.name, o] as const)
+	);
+	field[key] = {
+		...field[key],
+		options: names.map((name) => old.get(name) ?? { id: name, name }),
+	};
+}
+
+/** Edits an existing field with what the spec names, leaving the rest. */
+function editField(current: FormField, spec: FieldSpec): FormField {
+	const field = structuredClone(current);
+	field.name = spec.name;
+	if (spec.required !== undefined) {
+		field.required = spec.required;
+	}
+	if (spec.width) {
+		field.width = spec.width;
+	}
+	if (spec.help !== undefined) {
+		field.help = spec.help;
+	}
+	if (spec.placeholder !== undefined) {
+		field.placeholder = spec.placeholder;
+	}
+	if (spec.options && spec.options.length > 0) {
+		mergeOptions(field, spec.options);
+	}
+	return field;
+}
+
+/**
+ * Applies a spec list to a form's current fields. A spec carrying the id of
+ * an existing field edits that field in place: same id (so its answers,
+ * mentions in emails and logic keep working) and every setting the spec
+ * doesn't name. A spec without a known id is a new field.
+ */
+export function mergeFields(
+	existing: readonly FormField[],
+	specs: readonly FieldSpec[]
+): FormField[] {
+	const converted = applyConversions(existing, specs);
+	const byId = new Map(converted.map((field) => [field.id, field]));
+	const seen = new Set<string>();
+	return specs.map((spec) => {
+		const current = spec.id ? byId.get(spec.id) : undefined;
+		if (!(current && spec.id)) {
+			return buildField(spec);
+		}
+		if (seen.has(spec.id)) {
+			throw new Error(`Field id "${spec.id}" appears twice in the list.`);
+		}
+		seen.add(spec.id);
+		return editField(current, spec);
+	});
 }

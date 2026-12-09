@@ -24,6 +24,7 @@ import {
 	AtSign,
 	Bold,
 	Code,
+	Code2,
 	Eraser,
 	Heading1,
 	Heading2,
@@ -86,7 +87,33 @@ interface ToolbarProps {
 	editor: Editor;
 	mentions?: MentionItem[];
 	onImageUpload?: (file: File) => Promise<string>;
+	/** Toggles the HTML source textarea on/off — every toolbar variant shows this. */
+	onToggleSource: () => void;
+	/** Showing the raw-HTML textarea instead of the WYSIWYG view. */
+	sourceMode: boolean;
 	variant: ToolbarVariant;
+}
+
+/** "HTML" toggle — swaps the WYSIWYG view for a raw-HTML textarea. Shown on every toolbar variant. */
+function SourceToggleButton({
+	active,
+	onClick,
+}: {
+	active: boolean;
+	onClick: () => void;
+}) {
+	return (
+		<Toggle
+			aria-label="Edit HTML source"
+			onPressedChange={onClick}
+			pressed={active}
+			size="sm"
+			title="Edit HTML source"
+		>
+			<Code2 />
+			<span className="hidden sm:inline">HTML</span>
+		</Toggle>
+	);
 }
 
 function ToolButton({
@@ -802,10 +829,27 @@ export function RichTextToolbar({
 	editor,
 	mentions,
 	onImageUpload,
+	onToggleSource,
+	sourceMode,
 	variant,
 }: ToolbarProps) {
 	const s = useActiveMarks(editor);
 	const chain = () => editor.chain().focus();
+
+	// The raw-HTML textarea replaces the WYSIWYG view, so every other control
+	// (which acts on the hidden TipTap editor) is hidden too — only the
+	// toggle itself, to get back to the formatted view, stays.
+	if (sourceMode) {
+		return (
+			<div
+				className="flex flex-wrap items-center gap-0.5 border-b bg-muted/30 p-1"
+				role="toolbar"
+			>
+				<SourceToggleButton active={sourceMode} onClick={onToggleSource} />
+			</div>
+		);
+	}
+
 	return (
 		<div
 			className="flex flex-wrap items-center gap-0.5 border-b bg-muted/30 p-1"
@@ -900,6 +944,8 @@ export function RichTextToolbar({
 					<AiMenu ai={ai} editor={editor} />
 				</>
 			) : null}
+			<Divider />
+			<SourceToggleButton active={sourceMode} onClick={onToggleSource} />
 		</div>
 	);
 }

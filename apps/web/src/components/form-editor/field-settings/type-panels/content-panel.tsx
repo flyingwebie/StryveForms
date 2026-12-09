@@ -1,6 +1,8 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Field,
+	FieldContent,
 	FieldDescription,
 	FieldLabel,
 	FieldSet,
@@ -8,9 +10,86 @@ import {
 import { Input } from "@StryveForms/ui/components/input";
 import { RichTextEditor } from "@StryveForms/ui/components/rich-text-editor";
 import { Textarea } from "@StryveForms/ui/components/textarea";
+import { CopyIcon } from "lucide-react";
+import { toast } from "sonner";
 import ImagePicker from "@/components/app/media/image-picker";
 import { UploadButton } from "../../shared/upload-button";
 import { useEditor } from "../../state/editor-context";
+
+/**
+ * A text block holds no answer, so there's no "Field ID" settings box for
+ * it (see `CommonFieldSettings`'s `FieldIdSettings`, only shown for real
+ * inputs) — just its id, read-only, to copy into a merge tag or an
+ * integration elsewhere. "Show in emails"/"Show in PDFs" are
+ * `FormField.include_in_email`/`include_in_pdf`, both off by default so
+ * existing text blocks keep their current (invisible-to-email/PDF)
+ * behaviour until someone opts in.
+ */
+function TextBlockOutputSettings({ field }: { field: FormField }) {
+	const { updateField } = useEditor();
+	return (
+		<FieldSet className="flex flex-col gap-3">
+			<Field orientation="horizontal">
+				<Checkbox
+					checked={Boolean(field.include_in_email)}
+					id={`${field.id}-include-email`}
+					onCheckedChange={(checked) =>
+						updateField(field.id, { include_in_email: checked === true })
+					}
+				/>
+				<FieldContent>
+					<FieldLabel htmlFor={`${field.id}-include-email`}>
+						Show in emails
+					</FieldLabel>
+					<FieldDescription>
+						Adds this block to the "Include submission data" table of email
+						notifications.
+					</FieldDescription>
+				</FieldContent>
+			</Field>
+			<Field orientation="horizontal">
+				<Checkbox
+					checked={Boolean(field.include_in_pdf)}
+					id={`${field.id}-include-pdf`}
+					onCheckedChange={(checked) =>
+						updateField(field.id, { include_in_pdf: checked === true })
+					}
+				/>
+				<FieldContent>
+					<FieldLabel htmlFor={`${field.id}-include-pdf`}>
+						Show in PDFs
+					</FieldLabel>
+					<FieldDescription>
+						Adds this block to an auto-generated PDF template's zones.
+					</FieldDescription>
+				</FieldContent>
+			</Field>
+			<Field>
+				<FieldLabel htmlFor={`${field.id}-block-id`}>Block ID</FieldLabel>
+				<div className="flex gap-2">
+					<Input
+						className="font-mono"
+						id={`${field.id}-block-id`}
+						readOnly
+						value={field.id}
+					/>
+					<button
+						aria-label="Copy block ID"
+						className="shrink-0 rounded-md border px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground"
+						onClick={() => {
+							navigator.clipboard.writeText(field.id);
+							toast.success("Block ID copied");
+						}}
+						title="Copy block ID"
+						type="button"
+					>
+						<CopyIcon className="size-3.5" />
+					</button>
+				</div>
+			</Field>
+		</FieldSet>
+	);
+}
 
 function MediaBlockPanel({
 	accept,
@@ -101,9 +180,12 @@ export function ContentPanel({ field }: { field: FormField }) {
 						value={field.content ?? ""}
 					/>
 					<FieldDescription>
-						Shown as-is on the form; not an input, so it has no answer.
+						Shown as-is on the form; not an input, so it has no answer. Type "/"
+						for a quick menu of headings, lists, a quote, code, a divider, an
+						image or a table.
 					</FieldDescription>
 				</Field>
+				<TextBlockOutputSettings field={field} />
 			</FieldSet>
 		);
 	}

@@ -266,6 +266,24 @@ export const BLOCKS: readonly BlockDefinition[] = [
 		defaultValues: { use_toggle_switch: true },
 	},
 	{
+		id: "privacy_policy",
+		description: "A required checkbox linking to your privacy policy.",
+		type: "checkbox",
+		title: "Privacy policy",
+		icon: "ShieldCheck",
+		category: "choice",
+		defaultName: "Privacy policy",
+		isInput: true,
+		availableIn: BOTH,
+		summaryType: "boolean",
+		defaultValues: {
+			required: true,
+			privacy_policy_link_text: "Privacy Policy",
+			privacy_policy_text: "I have read and accept the {{link}}.",
+			privacy_policy_url: "",
+		},
+	},
+	{
 		id: "rating",
 		description: "A star rating out of a chosen maximum.",
 		type: "rating",
@@ -425,7 +443,7 @@ export const BLOCKS: readonly BlockDefinition[] = [
 		type: "nf-image",
 		title: "Image",
 		icon: "Image",
-		category: "media",
+		category: "layout",
 		defaultName: "Image",
 		isInput: false,
 		availableIn: CLASSIC,
@@ -490,12 +508,16 @@ export function blockForField(field: {
 	use_toggle_switch?: unknown;
 	without_dropdown?: unknown;
 	decoders?: unknown;
+	privacy_policy_text?: unknown;
 }): BlockDefinition | undefined {
 	if (field.type === "select" && field.without_dropdown) {
 		return getBlock("radio");
 	}
 	if (field.type === "text" && field.secret_input) {
 		return getBlock("password");
+	}
+	if (field.type === "checkbox" && field.privacy_policy_text !== undefined) {
+		return getBlock("privacy_policy");
 	}
 	if (field.type === "checkbox" && field.use_toggle_switch) {
 		return getBlock("toggle_switch");

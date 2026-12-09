@@ -10,7 +10,7 @@ import {
 	splitIntoPagesWithKeys,
 } from "./types";
 import { matchesInputMask, validateSubmission } from "./validation";
-import { displayFileName, formatFieldValue } from "./values";
+import { displayFileName, formatFieldValue, textBlockFields } from "./values";
 
 const DATE_DISPLAY = /2[12]\/10\/2026/;
 
@@ -117,6 +117,26 @@ describe("validation", () => {
 		);
 		expect(validateSubmission([phone], { p: "123" }).valid).toBe(false);
 	});
+
+	test("a required privacy policy checkbox is just a required checkbox", () => {
+		const privacyPolicy: FormField = {
+			id: "privacy_policy",
+			name: "Privacy policy",
+			type: "checkbox",
+			required: true,
+			privacy_policy_url: "https://example.com/privacy",
+			privacy_policy_text: "I have read and accept the {{link}}.",
+			privacy_policy_link_text: "Privacy Policy",
+		};
+		const unchecked = validateSubmission([privacyPolicy], {});
+		expect(unchecked.valid).toBe(false);
+		expect(unchecked.errors.privacy_policy).toBeDefined();
+		const checked = validateSubmission([privacyPolicy], {
+			privacy_policy: true,
+		});
+		expect(checked.valid).toBe(true);
+		expect(checked.data.privacy_policy).toBe(true);
+	});
 });
 
 describe("mentions", () => {
@@ -203,5 +223,36 @@ describe("values", () => {
 			date_format: "dd/MM/yyyy",
 		};
 		expect(formatFieldValue(date, "2026-10-22")).toMatch(DATE_DISPLAY);
+	});
+
+	test("textBlockFields picks only nf-text blocks flagged for the given channel", () => {
+		const fields: FormField[] = [
+			nameField,
+			{
+				id: "t1",
+				name: "Text 1",
+				type: "nf-text",
+				content: "<p>Email only</p>",
+				include_in_email: true,
+			},
+			{
+				id: "t2",
+				name: "Text 2",
+				type: "nf-text",
+				content: "<p>PDF only</p>",
+				include_in_pdf: true,
+			},
+			{
+				id: "t3",
+				name: "Text 3",
+				type: "nf-text",
+				content: "<p>Neither</p>",
+			},
+		];
+		expect(textBlockFields(fields, "email").map((f) => f.id)).toEqual(["t1"]);
+		expect(textBlockFields(fields, "pdf").map((f) => f.id)).toEqual(["t2"]);
+		expect(textBlockFields(fields, "email")).not.toContainEqual(
+			expect.objectContaining({ id: "name" })
+		);
 	});
 });

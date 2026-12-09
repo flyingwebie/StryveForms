@@ -1,15 +1,18 @@
 import type { formSubmission } from "@StryveForms/db/schema/forms";
+import { resolveMentions, stripHtml } from "@StryveForms/forms/mentions";
 import { SYSTEM_VARIABLE_IDS } from "@StryveForms/forms/system-variables";
 import type { FormField } from "@StryveForms/forms/types";
 import {
 	answerFields,
 	type DisplayValue,
 	formatFieldValue,
+	textBlockFields,
 } from "@StryveForms/forms/values";
 
 import type { AppConfig } from "../../context";
 import { shareUrl, submissionFileUrl } from "../../lib/files";
 import type { FormRow } from "../../lib/serialize";
+import { sanitizeRichText } from "../sanitize";
 
 export type SubmissionRow = typeof formSubmission.$inferSelect;
 
@@ -49,6 +52,55 @@ export function formatSubmissionFields(
 				type: field.type,
 			};
 		});
+}
+
+/**
+ * Adds `nf-text` blocks flagged `include_in_email` (see `textBlockFields`)
+ * to an email's answer rows, resolving @mentions inside their content
+ * against the already-computed `values`/`computed` (the real answers) and
+ * sanitizing the result the same way every other rich-text HTML is
+ * sanitized before an email goes out. Merged back into the form's own
+ * field order — not just appended — so a text block interleaved between
+ * two questions shows between them in the "Include submission data" table
+ * too. A no-op (returns `fields` unchanged) when the form has no such
+ * block, so callers can call this unconditionally.
+ */
+export function withTextBlocks(
+	form: FormRow,
+	fields: FormattedField[],
+	channel: "email",
+	values: Record<string, unknown>,
+	computed: Record<string, unknown>,
+	options: { includeHidden?: boolean; keepHtml?: boolean } = {}
+): FormattedField[] {
+	const properties = form.properties as FormField[];
+	const blocks = textBlockFields(properties, channel).filter(
+		(field) => options.includeHidden || !field.hidden
+	);
+	if (blocks.length === 0) {
+		return fields;
+	}
+	const order = new Map(properties.map((field, index) => [field.id, index]));
+	const blockRows: FormattedField[] = blocks.map((field) => {
+		const resolved = resolveMentions(field.content ?? "", values, {
+			computed,
+		});
+		return {
+			display: options.keepHtml
+				? sanitizeRichText(resolved)
+				: stripHtml(resolved),
+			hidden: Boolean(field.hidden),
+			id: field.id,
+			name: field.name,
+			raw: field.content ?? "",
+			type: field.type,
+		};
+	});
+	return [...fields, ...blockRows].sort(
+		(a, b) =>
+			(order.get(a.id) ?? Number.POSITIVE_INFINITY) -
+			(order.get(b.id) ?? Number.POSITIVE_INFINITY)
+	);
 }
 
 /** Values for mention resolution: answers with files turned into links. */

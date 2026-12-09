@@ -96,6 +96,10 @@ export interface FormField {
 	id: string;
 	image?: BlockImage;
 	image_block?: string;
+	/** `nf-text`: also show this block's content in the email notification's answers table. Default off. */
+	include_in_email?: boolean;
+	/** `nf-text`: also show this block's content in generated PDFs (auto-generated zones). Default off. */
+	include_in_pdf?: boolean;
 	input_mask?: string;
 	logic?: FieldLogic | null;
 	max_char_limit?: number;
@@ -123,6 +127,12 @@ export interface FormField {
 	prefill?: unknown;
 	prefill_today?: boolean;
 	previous_btn_text?: string | null;
+	/** Privacy policy checkbox: the link text within `privacy_policy_text`'s `{{link}}` placeholder. */
+	privacy_policy_link_text?: string;
+	/** Privacy policy checkbox: the consent sentence, with a `{{link}}` placeholder for the policy link. */
+	privacy_policy_text?: string;
+	/** Privacy policy checkbox: the policy page opened by the link, in a new tab. */
+	privacy_policy_url?: string;
 	rating_max_value?: number;
 	required?: boolean;
 	rows?: string[];
