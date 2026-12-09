@@ -207,9 +207,12 @@ function PasskeySignIn({ redirectTo }: { redirectTo: string }) {
 }
 
 export default function SignInForm({
+	email,
 	onTwoFactorActiveChange,
 	redirectTo = "/dashboard",
 }: {
+	/** Pre-fills the email field, e.g. with the address an invite was sent to. */
+	email?: string;
 	onTwoFactorActiveChange?: (active: boolean) => void;
 	redirectTo?: string;
 }) {
@@ -225,7 +228,7 @@ export default function SignInForm({
 
 	const form = useForm({
 		defaultValues: {
-			email: "",
+			email: email ?? "",
 			password: "",
 		},
 		onSubmit: async ({ value }) => {

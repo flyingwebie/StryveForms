@@ -1,23 +1,19 @@
 import { Button } from "@StryveForms/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, redirect } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRightIcon, CheckIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
+import AuthCard from "@/components/app/auth/auth-card";
 import AuthShell from "@/components/app/auth/auth-shell";
 import { authClient } from "@/lib/auth-client";
+import { useInstance } from "@/lib/instance";
 import { useTRPC } from "@/utils/trpc";
 
 export const Route = createFileRoute("/invites/$token")({
 	ssr: false,
 	component: RouteComponent,
-	beforeLoad: async ({ location }) => {
-		const session = await authClient.getSession();
-		if (!session.data) {
-			throw redirect({ to: "/login", search: { redirect: location.href } });
-		}
-	},
 });
 
 function WorkspaceCard({
@@ -89,8 +85,78 @@ function JoinedState({
 	);
 }
 
+function LoadingInvite() {
+	return (
+		<AuthShell showHero={false}>
+			<div className="w-full rounded-2xl border bg-card p-6 text-card-foreground shadow-black/5 shadow-xl sm:p-8 dark:shadow-black/40">
+				<JoiningState workspaceName="your workspace" />
+			</div>
+		</AuthShell>
+	);
+}
+
+function UnusableInvite() {
+	return (
+		<AuthShell showHero={false}>
+			<div className="w-full space-y-4 rounded-2xl border bg-card p-6 text-center text-card-foreground shadow-black/5 shadow-xl sm:p-8 dark:shadow-black/40">
+				<h1 className="font-semibold text-xl tracking-tight">
+					This invite can't be used
+				</h1>
+				<p className="text-muted-foreground text-sm">
+					It has expired, was cancelled, or was already accepted. Ask the person
+					who invited you to send a new one.
+				</p>
+				<Button render={<Link to="/login" />}>Go to sign in</Button>
+			</div>
+		</AuthShell>
+	);
+}
+
+/**
+ * A signed-out visitor stays on the invite link: they sign in, or create the
+ * invited account (allowed even when registration is closed). Once the session
+ * appears this page accepts the invite.
+ */
 function RouteComponent() {
 	const { token } = Route.useParams();
+	const session = authClient.useSession();
+
+	if (session.isPending) {
+		return <LoadingInvite />;
+	}
+	if (!session.data) {
+		return <SignedOutInvite token={token} />;
+	}
+	return <AcceptInvite token={token} />;
+}
+
+function SignedOutInvite({ token }: { token: string }) {
+	const trpc = useTRPC();
+	const instance = useInstance();
+	const preview = useQuery(
+		trpc.workspace.invitePreview.queryOptions({ token })
+	);
+
+	if (preview.status === "pending") {
+		return <LoadingInvite />;
+	}
+	const invite = preview.status === "success" ? preview.data : null;
+	if (invite === null) {
+		return <UnusableInvite />;
+	}
+	return (
+		<AuthShell>
+			<AuthCard
+				defaultTab={invite.hasAccount ? "sign-in" : "sign-up"}
+				invite={invite}
+				redirectTo={`/invites/${token}`}
+				registrationOpen={instance?.registrationOpen ?? true}
+			/>
+		</AuthShell>
+	);
+}
+
+function AcceptInvite({ token }: { token: string }) {
 	const trpc = useTRPC();
 	const [workspaceId, setWorkspaceId] = useState<string | null>(null);
 

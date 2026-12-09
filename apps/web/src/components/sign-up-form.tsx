@@ -11,15 +11,18 @@ import PasswordStrengthMeter from "@/components/app/auth/password-strength-meter
 import { authClient } from "@/lib/auth-client";
 
 export default function SignUpForm({
+	email,
 	redirectTo = "/dashboard",
 }: {
+	/** An invited address: pre-filled and read-only, since only it may register. */
+	email?: string;
 	redirectTo?: string;
 }) {
 	const navigate = useNavigate();
 
 	const form = useForm({
 		defaultValues: {
-			email: "",
+			email: email ?? "",
 			password: "",
 			name: "",
 		},
@@ -90,6 +93,7 @@ export default function SignUpForm({
 							name={field.name}
 							onBlur={field.handleBlur}
 							onChange={(e) => field.handleChange(e.target.value)}
+							readOnly={Boolean(email)}
 							type="email"
 							value={field.state.value}
 						/>
