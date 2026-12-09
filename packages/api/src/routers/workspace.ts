@@ -10,7 +10,7 @@ import { TRPCError } from "@trpc/server";
 import { and, count, desc, eq, gt, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 
-import { protectedProcedure, router } from "../index";
+import { protectedProcedure, publicProcedure, router } from "../index";
 import {
 	CAPABILITIES,
 	effectiveCapabilityMatrix,
@@ -377,6 +377,49 @@ export const workspaceRouter = router({
 					)
 				);
 			return { ok: true };
+		}),
+
+	/**
+	 * What a signed-out visitor needs to see on an invite link: who it was sent
+	 * to and which workspace it joins, so they can create that account even when
+	 * the instance's registration is closed. The token itself is the secret, so
+	 * only its holder learns the address. `null` when it is unknown, used,
+	 * cancelled or expired.
+	 */
+	invitePreview: publicProcedure
+		.input(z.object({ token: z.string().min(1) }))
+		.query(async ({ ctx, input }) => {
+			const [row] = await ctx.db
+				.select({
+					email: workspaceInvite.email,
+					inviterName: user.name,
+					workspaceName: workspace.name,
+				})
+				.from(workspaceInvite)
+				.innerJoin(workspace, eq(workspace.id, workspaceInvite.workspaceId))
+				.leftJoin(user, eq(user.id, workspaceInvite.invitedById))
+				.where(
+					and(
+						eq(workspaceInvite.token, input.token),
+						eq(workspaceInvite.status, "pending"),
+						gt(workspaceInvite.expiresAt, new Date())
+					)
+				)
+				.limit(1);
+			if (!row) {
+				return null;
+			}
+			const [existing] = await ctx.db
+				.select({ id: user.id })
+				.from(user)
+				.where(eq(user.email, row.email))
+				.limit(1);
+			return {
+				email: row.email,
+				hasAccount: Boolean(existing),
+				inviterName: row.inviterName || null,
+				workspaceName: row.workspaceName,
+			};
 		}),
 
 	/** Joins the workspace of an invite link. The signed-in email must match the invite. */
