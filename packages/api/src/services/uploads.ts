@@ -4,11 +4,13 @@ import {
 	formAvailability,
 	showsFormFields,
 } from "@StryveForms/forms/availability";
+import { getDictionary } from "@StryveForms/forms/dictionaries";
 import {
 	allowedExtensions,
 	fileMessage,
 } from "@StryveForms/forms/file-messages";
 import { convertedFileName } from "@StryveForms/forms/file-names";
+import { localizeFields } from "@StryveForms/forms/localization";
 import type { FormField } from "@StryveForms/forms/types";
 import { and, eq, isNull, or } from "drizzle-orm";
 import type { Services } from "../context";
@@ -21,6 +23,7 @@ import {
 } from "../lib/files";
 import { checkFormPassword } from "../lib/form-password";
 import { newId } from "../lib/ids";
+import { rowLanguage, rowLanguages } from "../lib/public-language";
 import { getImageOptimization, optimizeImage } from "./media/optimize";
 import { completedCount } from "./submissions";
 
@@ -129,6 +132,8 @@ export async function uploadSubmissionFile(
 		file: File;
 		/** The uploader's IP, so wrong password guesses can be limited. */
 		ip?: string | null;
+		/** The language the respondent reads the form in, for the error messages. */
+		language?: string | undefined;
 		/** The form's password, required from respondents when the form has one. */
 		password?: string | null;
 		slug: string;
@@ -151,9 +156,13 @@ export async function uploadSubmissionFile(
 		throw new UploadError("Form not found", 404);
 	}
 	await requireUploadAccess(db, row.form, input);
-	const field = (row.form.properties as FormField[]).find(
-		(f) => f.id === input.fieldId
-	);
+	const language = rowLanguage(row.form, input.language);
+	const dictionary = getDictionary(language);
+	const field = localizeFields(
+		rowLanguages(row.form),
+		row.form.properties as FormField[],
+		language
+	).find((f) => f.id === input.fieldId);
 	if (
 		!(
 			field &&
@@ -170,10 +179,12 @@ export async function uploadSubmissionFile(
 	);
 	if (input.file.size > limitMb * MB) {
 		throw new UploadError(
-			fileMessage(field, "too_large", {
-				file: input.file.name,
-				size: limitMb,
-			}),
+			fileMessage(
+				field,
+				"too_large",
+				{ file: input.file.name, size: limitMb },
+				dictionary
+			),
 			413
 		);
 	}
@@ -185,10 +196,12 @@ export async function uploadSubmissionFile(
 		allowed.length > 0 ? !allowed.includes(ext) : DANGEROUS_EXTENSIONS.has(ext)
 	) {
 		throw new UploadError(
-			fileMessage(field, "wrong_type", {
-				file: input.file.name,
-				types: field.allowed_file_types ?? "",
-			})
+			fileMessage(
+				field,
+				"wrong_type",
+				{ file: input.file.name, types: field.allowed_file_types ?? "" },
+				dictionary
+			)
 		);
 	}
 	const name = canonicalFileName(input.file.name);

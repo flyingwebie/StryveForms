@@ -1,5 +1,7 @@
 import { aiChat, aiCredential } from "@StryveForms/db/schema/features";
 import { form as formTable } from "@StryveForms/db/schema/forms";
+import { languageName } from "@StryveForms/forms/localization";
+import { LANGUAGES } from "@StryveForms/forms/settings";
 import { chat as runChat } from "@tanstack/ai";
 import { TRPCError } from "@trpc/server";
 import { and, desc, eq } from "drizzle-orm";
@@ -8,6 +10,7 @@ import { z } from "zod";
 import { protectedProcedure, router } from "../index";
 import { requireForm, requireWorkspace } from "../lib/access";
 import { newId } from "../lib/ids";
+import { workspaceTextAdapter } from "../services/ai/adapter";
 import {
 	decryptApiKey,
 	encryptApiKey,
@@ -19,6 +22,7 @@ import {
 	buildTextAdapter,
 	DEFAULT_MODELS,
 } from "../services/ai/providers";
+import { askWith, translateItems } from "../services/ai/translate";
 
 const providerSchema = z.enum(AI_PROVIDERS);
 const TEST_TIMEOUT_MS = 20_000;
@@ -46,7 +50,71 @@ async function requireChat(
 	return row;
 }
 
+const TRANSLATE_MAX_ITEMS = 60;
+const TRANSLATE_MAX_TEXT = 100_000;
+
 export const aiRouter = router({
+	/**
+	 * Translates some of a form's texts with the workspace's AI provider. The
+	 * texts come from the editor, so unsaved changes are translated too, and
+	 * the result goes back to the editor: nothing is stored here. The editor
+	 * sends a long form in several calls (`translationBatches`).
+	 */
+	translateForm: protectedProcedure
+		.input(
+			z.object({
+				formId: z.string(),
+				formTitle: z.string().max(255),
+				from: z.enum(LANGUAGES),
+				items: z
+					.array(
+						z.object({
+							html: z.boolean(),
+							key: z.string().max(600),
+							label: z.string().max(100),
+							source: z.string().max(TRANSLATE_MAX_TEXT),
+						})
+					)
+					.min(1)
+					.max(TRANSLATE_MAX_ITEMS),
+				to: z.enum(LANGUAGES),
+			})
+		)
+		.mutation(async ({ ctx, input }) => {
+			const userId = ctx.session.user.id;
+			const { form } = await requireForm(ctx.db, input.formId, userId, "edit");
+			await requireWorkspace(
+				ctx.db,
+				form.workspaceId,
+				userId,
+				"view",
+				"use_ai_assistant"
+			);
+			const adapter = await workspaceTextAdapter(
+				ctx.db,
+				ctx.services.config,
+				form.workspaceId
+			);
+			try {
+				return await translateItems(
+					askWith(adapter, `translate-${form.id}-${Date.now()}`),
+					input.items,
+					{
+						from: languageName(input.from, "en"),
+						to: languageName(input.to, "en"),
+					},
+					input.formTitle
+				);
+			} catch (error) {
+				// biome-ignore lint/style/useErrorCause: `cause` is passed, in the options object TRPCError takes
+				throw new TRPCError({
+					cause: error,
+					code: "BAD_GATEWAY",
+					message: `The AI provider couldn't translate this: ${error instanceof Error ? error.message : "unknown error"}`,
+				});
+			}
+		}),
+
 	chat: router({
 		create: protectedProcedure
 			.input(

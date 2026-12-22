@@ -159,6 +159,19 @@ export const computedVariableSchema = z.object({
  */
 const formBrandOverridesSchema = z.array(z.string().max(50)).max(20);
 
+/** One language of a form. What the keys mean is up to `./localization`. */
+export const formLocaleSchema = z.object({
+	enabled: z.boolean(),
+	strings: z.record(
+		z.string().max(600),
+		z.object({
+			edited: z.boolean().optional(),
+			source: z.string().max(20),
+			text: z.string().max(RICH_TEXT_MAX),
+		})
+	),
+});
+
 /** Every editable setting of a form (everything except identity and ownership). */
 export const formSettingsSchema = z.object({
 	title: z.string().min(1).max(255),
@@ -200,7 +213,15 @@ export const formSettingsSchema = z.object({
 	noBranding: z.boolean(),
 	transparentBackground: z.boolean(),
 	translations: z
-		.object({ focused_next_button_text: z.string().max(50).optional() })
+		.object({
+			/** Show visitors the form in their device's language when it's available. On unless false. */
+			auto_detect: z.boolean().optional(),
+			focused_next_button_text: z.string().max(50).optional(),
+			/** Translations of the form's texts, by language code. See `./localization`. */
+			locales: z.record(z.string().max(10), formLocaleSchema).optional(),
+			/** Let visitors switch language on the form itself. On unless false. */
+			show_switcher: z.boolean().optional(),
+		})
 		.passthrough(),
 	/**
 	 * Grab-bag jsonb column. `auto_next`/`navigation_arrows` are focused-mode

@@ -3,6 +3,7 @@ import { Input } from "@StryveForms/ui/components/input";
 import { BrowserMultiFormatReader } from "@zxing/browser";
 import { Camera, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useFormLocale } from "../form-locale";
 import { inputTheme } from "../theme";
 import type { FieldComponentProps } from "../types";
 import { toText } from "../value-utils";
@@ -20,6 +21,7 @@ export function BarcodeField({
 	theme,
 	value,
 }: FieldComponentProps) {
+	const { dict } = useFormLocale();
 	const [scanning, setScanning] = useState(false);
 	const videoRef = useRef<HTMLVideoElement>(null);
 	const zxingControlsRef = useRef<{ stop: () => void } | null>(null);
@@ -120,11 +122,13 @@ export function BarcodeField({
 					disabled={disabled}
 					id={id}
 					onChange={(e) => onChange(e.target.value)}
-					placeholder={field.placeholder || "Scan or type a code"}
+					placeholder={field.placeholder || dict.scanOrType}
 					required={required}
 					value={toText(value)}
 				/>
 				<Button
+					aria-label={dict.scanCode}
+					aria-pressed={scanning}
 					disabled={disabled}
 					onClick={() => setScanning((s) => !s)}
 					type="button"

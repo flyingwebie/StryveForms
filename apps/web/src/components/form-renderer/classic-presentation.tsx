@@ -1,9 +1,12 @@
 import type { PublicFormDto } from "@StryveForms/api/lib/serialize";
+import {
+	type FormDictionary,
+	formatString,
+} from "@StryveForms/forms/dictionary";
 import { resolveMentions } from "@StryveForms/forms/mentions";
 import { Progress } from "@StryveForms/ui/components/progress";
 import { AlertCircle, ArrowRight } from "lucide-react";
 import { FieldRenderer } from "./field-renderer";
-import { type FormDictionary, formatString } from "./i18n";
 import { outlineButtonTheme, submitButtonTheme } from "./theme";
 import type { FormEngine } from "./use-form-engine";
 
@@ -66,10 +69,10 @@ export function ClassicPresentation({
 }: ClassicPresentationProps) {
 	const {
 		currentPage,
+		displayContext,
 		errors,
 		goNext,
 		goPrevious,
-		mergedContext,
 		pageIndex,
 		pages,
 		setValue,
@@ -111,7 +114,7 @@ export function ClassicPresentation({
 							formSlug={formSlug}
 							hidden={state.hidden}
 							key={field.id}
-							mentionValues={mergedContext}
+							mentionValues={displayContext}
 							onChange={(value) => setValue(field.id, value)}
 							presentation="classic"
 							required={state.required}
@@ -132,7 +135,7 @@ export function ClassicPresentation({
 						onClick={goPrevious}
 						type="button"
 					>
-						{resolveMentions(previousLabel, mergedContext) || previousLabel}
+						{resolveMentions(previousLabel, displayContext) || previousLabel}
 					</button>
 				) : (
 					<span />
@@ -155,8 +158,8 @@ export function ClassicPresentation({
 						onClick={goNext}
 						type="button"
 					>
-						{resolveMentions(nextLabel, mergedContext) || nextLabel}
-						<ArrowRight aria-hidden="true" className="size-4" />
+						{resolveMentions(nextLabel, displayContext) || nextLabel}
+						<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />
 					</button>
 				)}
 			</div>

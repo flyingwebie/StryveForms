@@ -10,6 +10,7 @@ import {
 	isPastClosing,
 } from "@StryveForms/forms/availability";
 import type { WorkspaceBrand } from "@StryveForms/forms/brand";
+import { getDictionary } from "@StryveForms/forms/dictionaries";
 import type { FormField } from "@StryveForms/forms/types";
 import { fileList, isFileField } from "@StryveForms/forms/values";
 import { TRPCError } from "@trpc/server";
@@ -21,12 +22,16 @@ import { getMembership } from "../lib/access";
 import { submissionFileUrl } from "../lib/files";
 import { checkFormPassword } from "../lib/form-password";
 import { findPublicForm } from "../lib/public-form";
+import { localizePublicForm } from "../lib/public-language";
 import { type FormRow, toPublicFormDto } from "../lib/serialize";
 import { verifyCaptcha } from "../services/captcha";
 import { completedCount, submitForm } from "../services/submissions";
 
 const BOT_AGENTS = /bot|crawler|spider|preview|facebookexternalhit|slurp/i;
 const WWW_PREFIX = /^www\./;
+
+/** A language tag from a visitor: a `?lang=` value or one of their device's languages. */
+const languageTag = z.string().max(35);
 
 /** The workspace's brand guideline, used to apply effective design to a public form. */
 async function loadWorkspaceBrand(
@@ -122,6 +127,10 @@ export const publicRouter = router({
 			z.object({
 				slug: z.string().max(200),
 				password: z.string().max(200).optional(),
+				/** The visitor's device languages, most wanted first. */
+				languages: z.array(languageTag).max(20).optional(),
+				/** A language asked for by name (link, embed code or the visitor's pick). */
+				requestedLanguage: languageTag.optional(),
 			})
 		)
 		.query(async ({ ctx, input }) => {
@@ -136,7 +145,10 @@ export const publicRouter = router({
 			const brand = row.useWorkspaceBrand
 				? await loadWorkspaceBrand(ctx.db, row.workspaceId)
 				: null;
-			const dto = toPublicFormDto(row, ctx.services.config, brand);
+			const { form: dto, ...language } = localizePublicForm(
+				toPublicFormDto(row, ctx.services.config, brand),
+				{ preferred: input.languages, requested: input.requestedLanguage }
+			);
 			const completed =
 				row.maxSubmissionsCount === null
 					? 0
@@ -147,6 +159,7 @@ export const publicRouter = router({
 				form: unlocked
 					? dto
 					: { ...dto, properties: [], computedVariables: [] },
+				...language,
 				isClosed: isPastClosing(row),
 				isOwner: isMember,
 				maxSubmissionsReached: isAtSubmissionLimit(
@@ -159,6 +172,11 @@ export const publicRouter = router({
 				wrongPassword: passwordCheck === "wrong" && Boolean(input.password),
 			};
 		}),
+
+	/** The built-in form texts in one language, for previews inside the app. */
+	dictionary: publicProcedure
+		.input(z.object({ language: languageTag }))
+		.query(({ input }) => getDictionary(input.language)),
 
 	/** Counts one page view (owners previewing their form are not counted). */
 	view: publicProcedure
@@ -208,6 +226,8 @@ export const publicRouter = router({
 					.optional(),
 				captchaToken: z.string().max(5000).optional(),
 				tracking: z.record(z.string(), z.unknown()).optional(),
+				/** The language the respondent is reading the form in. */
+				language: languageTag.optional(),
 			})
 		)
 		.mutation(async ({ ctx, input }) => {
@@ -239,6 +259,7 @@ export const publicRouter = router({
 				data: input.data,
 				ip: ctx.request.ip,
 				isPartial: input.isPartial,
+				language: input.language,
 				// Captured for the submission detail view's "device/browser" and
 				// "source" info (services/submissions.ts buildMeta).
 				referrer: ctx.request.headers.get("referer") ?? undefined,

@@ -13,6 +13,7 @@ import {
 	resolveTopImage,
 	type WorkspaceBrand,
 } from "@StryveForms/forms/brand";
+import { languageName } from "@StryveForms/forms/localization";
 import type {
 	ClassicLayout,
 	FieldLayout,
@@ -1221,7 +1222,7 @@ export function DesignTab() {
 							>
 								{LANGUAGES.map((lang) => (
 									<NativeSelectOption key={lang} value={lang}>
-										{lang}
+										{languageName(lang, "en")}
 									</NativeSelectOption>
 								))}
 							</NativeSelect>

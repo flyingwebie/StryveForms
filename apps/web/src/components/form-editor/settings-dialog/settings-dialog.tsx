@@ -15,6 +15,7 @@ import {
 	CodeIcon,
 	GlobeIcon,
 	InboxIcon,
+	LanguagesIcon,
 	LineChartIcon,
 	LockIcon,
 	SettingsIcon,
@@ -28,8 +29,10 @@ import { AccessSection } from "./access-section";
 import { AnalyticsSection } from "./analytics-section";
 import { CustomCodeSection } from "./custom-code-section";
 import { GeneralSection } from "./general-section";
+import { LanguagesSection } from "./languages-section";
 import { SeoSection } from "./seo-section";
 import { SubmissionsSection } from "./submissions-section";
+import { TranslatorProvider } from "./translator-context";
 import { VariablesSection } from "./variables-section";
 
 const SECTIONS: {
@@ -43,6 +46,12 @@ const SECTIONS: {
 		icon: SettingsIcon,
 		label: "General",
 		value: "general",
+	},
+	{
+		component: LanguagesSection,
+		icon: LanguagesIcon,
+		label: "Languages",
+		value: "languages",
 	},
 	{
 		component: SubmissionsSection,
@@ -98,64 +107,66 @@ export function SettingsDialog({
 	}
 
 	return (
-		<Dialog onOpenChange={onOpenChange} open={open}>
-			<DialogContent
-				className="top-[3vh] left-1/2 h-[94vh] max-h-[94vh] w-[96vw] max-w-6xl -translate-x-1/2 translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-6xl"
-				showCloseButton={false}
-			>
-				<Tabs
-					className="flex h-full min-h-0 flex-col gap-0"
-					defaultValue="general"
-					orientation="vertical"
+		<TranslatorProvider>
+			<Dialog onOpenChange={onOpenChange} open={open}>
+				<DialogContent
+					className="top-[3vh] left-1/2 h-[94vh] max-h-[94vh] w-[96vw] max-w-6xl -translate-x-1/2 translate-y-0 gap-0 overflow-hidden p-0 sm:max-w-6xl"
+					showCloseButton={false}
 				>
-					{/* Sticky header: title, live save state, close. */}
-					<div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-						<DialogTitle className="text-base">Form settings</DialogTitle>
-						<span
-							aria-live="polite"
-							className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground text-xs"
-						>
-							{saveState}
-						</span>
-						<div className="flex-1" />
-						<DialogClose render={<Button size="icon-sm" variant="ghost" />}>
-							<XIcon />
-							<span className="sr-only">Close settings</span>
-						</DialogClose>
-					</div>
-					<div className="flex min-h-0 flex-1">
-						{/* Icon + label nav, arrow-key navigable (Base UI tablist). */}
-						<TabsList className="h-full w-52 shrink-0 flex-col items-stretch justify-start gap-0.5 overflow-y-auto rounded-none border-r bg-muted/20 p-2">
-							{SECTIONS.map((section) => {
-								const Icon = section.icon;
-								return (
-									<TabsTrigger
-										className="h-auto justify-start gap-2 whitespace-normal px-2.5 py-2 text-left font-medium"
-										key={section.value}
-										value={section.value}
-									>
-										<Icon className="size-4 shrink-0" />
-										{section.label}
-									</TabsTrigger>
-								);
-							})}
-						</TabsList>
-						{/* Scrolls independently of the nav; capped to a readable width. */}
-						<div className="min-h-0 flex-1 overflow-y-auto">
-							<div className="mx-auto max-w-2xl px-8 py-7">
+					<Tabs
+						className="flex h-full min-h-0 flex-col gap-0"
+						defaultValue="general"
+						orientation="vertical"
+					>
+						{/* Sticky header: title, live save state, close. */}
+						<div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
+							<DialogTitle className="text-base">Form settings</DialogTitle>
+							<span
+								aria-live="polite"
+								className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground text-xs"
+							>
+								{saveState}
+							</span>
+							<div className="flex-1" />
+							<DialogClose render={<Button size="icon-sm" variant="ghost" />}>
+								<XIcon />
+								<span className="sr-only">Close settings</span>
+							</DialogClose>
+						</div>
+						<div className="flex min-h-0 flex-1">
+							{/* Icon + label nav, arrow-key navigable (Base UI tablist). */}
+							<TabsList className="h-full w-52 shrink-0 flex-col items-stretch justify-start gap-0.5 overflow-y-auto rounded-none border-r bg-muted/20 p-2">
 								{SECTIONS.map((section) => {
-									const SectionComponent = section.component;
+									const Icon = section.icon;
 									return (
-										<TabsContent key={section.value} value={section.value}>
-											<SectionComponent />
-										</TabsContent>
+										<TabsTrigger
+											className="h-auto justify-start gap-2 whitespace-normal px-2.5 py-2 text-left font-medium"
+											key={section.value}
+											value={section.value}
+										>
+											<Icon className="size-4 shrink-0" />
+											{section.label}
+										</TabsTrigger>
 									);
 								})}
+							</TabsList>
+							{/* Scrolls independently of the nav; capped to a readable width. */}
+							<div className="min-h-0 flex-1 overflow-y-auto">
+								<div className="mx-auto max-w-2xl px-8 py-7">
+									{SECTIONS.map((section) => {
+										const SectionComponent = section.component;
+										return (
+											<TabsContent key={section.value} value={section.value}>
+												<SectionComponent />
+											</TabsContent>
+										);
+									})}
+								</div>
 							</div>
 						</div>
-					</div>
-				</Tabs>
-			</DialogContent>
-		</Dialog>
+					</Tabs>
+				</DialogContent>
+			</Dialog>
+		</TranslatorProvider>
 	);
 }

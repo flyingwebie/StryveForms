@@ -5,6 +5,7 @@
  * formulas, page-break button text, and other free-text settings).
  */
 
+import { renameFieldInTranslations } from "./localization";
 import type { ConditionNode, FieldLogic } from "./logic";
 import type { FormSettings } from "./settings";
 import type { ComputedVariable, FormField } from "./types";
@@ -216,7 +217,7 @@ const MENTION_SETTINGS_KEYS = [
  * Propagates a field id rename to every reference in the form: other
  * fields' logic/validation conditions, mention spans (help text, rich
  * text/content blocks, page-break button text), computed-variable
- * formulas, and form-level free-text settings. Does *not* rename the
+ * formulas, form-level free-text settings and translations. Does *not* rename the
  * field's own `id` — the caller already did that.
  */
 export function renameFieldIdReferences(
@@ -233,7 +234,18 @@ export function renameFieldIdReferences(
 	const computedVariables = settings.computedVariables.map((variable) =>
 		renameComputedVariable(variable, oldId, newId)
 	);
-	const next: FormSettings = { ...settings, properties, computedVariables };
+	const translations = renameFieldInTranslations(
+		settings.translations,
+		oldId,
+		newId,
+		(text) => renameMentionsInText(text, oldId, newId)
+	);
+	const next: FormSettings = {
+		...settings,
+		computedVariables,
+		properties,
+		translations,
+	};
 	for (const key of MENTION_SETTINGS_KEYS) {
 		const value = next[key];
 		if (typeof value === "string") {

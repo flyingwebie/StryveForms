@@ -1,4 +1,5 @@
 import type { PublicFormDto } from "@StryveForms/api/lib/serialize";
+import type { FormDictionary } from "@StryveForms/forms/dictionary";
 import type { EmbedStyle } from "@StryveForms/forms/embed-style";
 import type { FormField } from "@StryveForms/forms/types";
 
@@ -18,6 +19,8 @@ export interface FormRendererProps {
 	/** Auto-submits the form once prefilled values pass validation (`?auto_submit=true`). */
 	autoSubmit?: boolean;
 	className?: string;
+	/** Built-in texts in the form's language, when the server sent them along. Loaded otherwise. */
+	dictionary?: FormDictionary | undefined;
 	/** Rendering inside an iframe/popup embed (`?embed=1`): drops the full-viewport
 	 * min-height so the host page's auto-resize can shrink the iframe down to fit. */
 	embed?: boolean;
@@ -27,7 +30,10 @@ export interface FormRendererProps {
 	form: PublicFormDto;
 	/** Extra values applied once on mount, before any answer (URL prefill, edit-submission data). */
 	initialValues?: FormValues;
+	/** Languages the respondent can switch to. No switcher with fewer than two. */
+	languages?: readonly string[];
 	mode: RendererMode;
+	onLanguageChange?: (language: string) => void;
 	/** Called after every successful partial submission (autosave to the server). */
 	onPartialSaved?: (submissionId: string) => void;
 	/** Called after a successful final (non-partial) submission. */

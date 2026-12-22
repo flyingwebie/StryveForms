@@ -2,13 +2,25 @@ import {
 	type FormAvailability,
 	showsFormFields,
 } from "@StryveForms/forms/availability";
+import { ENGLISH } from "@StryveForms/forms/dictionary";
 import {
 	isEmbedStyleParam,
 	parseEmbedStyle,
 } from "@StryveForms/forms/embed-style";
+import {
+	parseAcceptLanguage,
+	toLanguage,
+} from "@StryveForms/forms/localization";
 import { resolveMentions } from "@StryveForms/forms/mentions";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	keepPreviousData,
+	useMutation,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 import { createFileRoute, notFound, useRouter } from "@tanstack/react-router";
+import { createIsomorphicFn } from "@tanstack/react-start";
+import { getRequestHeader } from "@tanstack/react-start/server";
 import {
 	CalendarClockIcon,
 	EyeOffIcon,
@@ -19,18 +31,40 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
 import { FormRenderer } from "@/components/form-renderer/form-renderer";
-import { getDictionary } from "@/components/form-renderer/i18n";
 import { PasswordGate } from "@/components/form-renderer/password-gate";
 import Loader from "@/components/loader";
 import { googleFontCssUrl } from "@/lib/google-fonts";
 import type { RouterAppContext } from "@/routes/__root";
 import { useTRPC, useTRPCClient } from "@/utils/trpc";
 
+const MAX_LANGUAGES = 10;
+
+/**
+ * The visitor's device languages, most wanted first. The browser sends the
+ * same list with the first request, so the form is already in the right
+ * language in the HTML the server returns.
+ */
+const deviceLanguages = createIsomorphicFn()
+	.server((): string[] =>
+		parseAcceptLanguage(getRequestHeader("accept-language"))
+	)
+	.client((): string[] => [...navigator.languages].slice(0, MAX_LANGUAGES));
+
 /** Named + explicitly-typed so `head` can cast `loaderData` without relying on this router version's broken inference. */
-async function fetchPublicForm(context: RouterAppContext, slug: string) {
-	return await context.queryClient.ensureQueryData(
-		context.trpc.public.form.queryOptions({ slug })
+async function fetchPublicForm(
+	context: RouterAppContext,
+	slug: string,
+	lang: string | undefined
+) {
+	const languages = deviceLanguages();
+	const data = await context.queryClient.ensureQueryData(
+		context.trpc.public.form.queryOptions({
+			languages,
+			requestedLanguage: lang,
+			slug,
+		})
 	);
+	return { data, languages };
 }
 type LoaderData = Awaited<ReturnType<typeof fetchPublicForm>>;
 
@@ -63,6 +97,9 @@ interface UrlPrefillResult {
 	tracking: Record<string, unknown>;
 }
 
+/** `?lang=page` in an embed code; `embed.js` swaps it for the website's own language. */
+const FOLLOW_PAGE = "page";
+
 /** Parses `?<fieldId>=value`, `?<fieldId>[]=a&<fieldId>[]=b`, JSON objects, tracking, and editor flags from the URL. */
 function parseUrlParams(search: string): UrlPrefillResult {
 	const params = new URLSearchParams(search);
@@ -84,7 +121,8 @@ function parseUrlParams(search: string): UrlPrefillResult {
 			key === "submission_id" ||
 			key === "auto_submit" ||
 			key === "embed" ||
-			isEmbedStyleParam(key)
+			isEmbedStyleParam(key) ||
+			(key === "lang" && (value === FOLLOW_PAGE || toLanguage(value) !== null))
 		) {
 			continue;
 		}
@@ -108,7 +146,7 @@ function parseUrlParams(search: string): UrlPrefillResult {
 }
 
 /**
- * Only `embed` is validated here — everything else on this route's query
+ * Only `embed` and `lang` are validated here — everything else on this route's query
  * string is either a dynamic `?<fieldId>=value` prefill (parsed separately
  * by `parseUrlParams`, below) or one of a few fixed flags
  * (`auto_submit`/`submission_id`) that don't need SSR-safe access. `embed`
@@ -123,6 +161,10 @@ const searchSchema = z
 		// *number* 1, not the string "1" — coerce so both `?embed=1` and
 		// `?embed=true` keep working regardless of how a value lands here.
 		embed: z.coerce.string().optional(),
+		// Shows the form in this language instead of the device's. Anything that
+		// isn't one of our languages is left alone: it may be a prefill for a
+		// question with the id "lang".
+		lang: z.string().optional().catch(undefined),
 	})
 	.passthrough();
 
@@ -143,6 +185,29 @@ function formFontLinks(fontFamily: string | null | undefined) {
 	];
 }
 
+/** The `?lang=` value when it's a language we know. */
+function requestedLanguage(lang: unknown): string | undefined {
+	return typeof lang === "string" ? (toLanguage(lang) ?? undefined) : undefined;
+}
+
+/** Tells search engines about the form's other languages. */
+function languageLinks(
+	form: Pick<LoaderData["data"]["form"], "canBeIndexed" | "shareUrl">,
+	languages: string[]
+) {
+	if (!form.canBeIndexed || languages.length < 2) {
+		return [];
+	}
+	return [
+		{ href: form.shareUrl, hrefLang: "x-default", rel: "alternate" },
+		...languages.map((language) => {
+			const url = new URL(form.shareUrl);
+			url.searchParams.set("lang", language);
+			return { href: url.toString(), hrefLang: language, rel: "alternate" };
+		}),
+	];
+}
+
 export const Route = createFileRoute("/forms/$slug")({
 	component: PublicFormPage,
 	validateSearch: searchSchema,
@@ -151,7 +216,7 @@ export const Route = createFileRoute("/forms/$slug")({
 	// `component` is a named function referencing `Route`), so `loaderData` is
 	// cast to the loader's own named-function return type instead of relying on it.
 	head: ({ loaderData }) => {
-		const data = loaderData as LoaderData | undefined;
+		const data = (loaderData as LoaderData | undefined)?.data;
 		const dto = data?.form;
 		if (!dto) {
 			return { meta: [{ title: "StryveForms" }] };
@@ -168,6 +233,7 @@ export const Route = createFileRoute("/forms/$slug")({
 			links: [
 				...(seo.page_favicon ? [{ href: seo.page_favicon, rel: "icon" }] : []),
 				...formFontLinks(dto.fontFamily),
+				...languageLinks(dto, data.languages),
 			],
 			meta: [
 				{ title: seo.page_title || dto.title },
@@ -181,10 +247,20 @@ export const Route = createFileRoute("/forms/$slug")({
 			].filter((entry): entry is NonNullable<typeof entry> => Boolean(entry)),
 		};
 	},
+	// The same address answers in different languages, so caches must keep them apart.
+	headers: () => ({ Vary: "Accept-Language" }),
 	notFoundComponent: FormNotFound,
-	loader: async ({ context, params }) => {
+	loaderDeps: ({ search }) => ({
+		lang: requestedLanguage((search as { lang?: unknown }).lang),
+	}),
+	loader: async ({ context, deps, params }) => {
 		try {
-			return await fetchPublicForm(context, params.slug);
+			return await fetchPublicForm(
+				context,
+				params.slug,
+				// Same broken inference as `loaderData` above.
+				(deps as { lang?: string }).lang
+			);
 		} catch (error) {
 			throw notFound({ data: error });
 		}
@@ -199,6 +275,7 @@ export const Route = createFileRoute("/forms/$slug")({
  */
 function FormNotFound() {
 	const { slug } = Route.useParams();
+	const search = Route.useSearch();
 	const trpc = useTRPC();
 	const client = useTRPCClient();
 	const queryClient = useQueryClient();
@@ -207,13 +284,19 @@ function FormNotFound() {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: one attempt per form; the clients are stable for the page's lifetime
 	useEffect(() => {
 		let stale = false;
+		// Exactly what the loader asks for, so it finds this answer.
+		const input = {
+			languages: deviceLanguages(),
+			requestedLanguage: requestedLanguage(search.lang),
+			slug,
+		};
 		client.public.form
-			.query({ slug })
+			.query(input)
 			.then(async (data) => {
 				if (stale) {
 					return;
 				}
-				queryClient.setQueryData(trpc.public.form.queryKey({ slug }), data);
+				queryClient.setQueryData(trpc.public.form.queryKey(input), data);
 				await router.invalidate();
 			})
 			// Still not found for this viewer: keep showing this page.
@@ -227,7 +310,7 @@ function FormNotFound() {
 		<main className="flex min-h-svh items-center justify-center bg-app">
 			<ClosedOrFullScreen
 				eyebrow="404"
-				html="<p>This form could not be found. The link may be broken, or the form may have been moved or deleted.</p>"
+				html={`<p>${ENGLISH.formNotFound}</p>`}
 				icon={SearchXIcon}
 			/>
 		</main>
@@ -347,6 +430,50 @@ function useEmbedTransparentPage(isEmbed: boolean) {
 	}, [isEmbed]);
 }
 
+/**
+ * The page around the form is the app's own, in its own language. Screen
+ * readers and browser translation look at the document, so it follows the form.
+ */
+function useDocumentLanguage(language: string | undefined) {
+	useEffect(() => {
+		if (language) {
+			document.documentElement.lang = language;
+		}
+	}, [language]);
+}
+
+/** What visitors read instead of the questions when the form isn't taking answers. */
+function unavailableMessage({
+	availability,
+	dictionary,
+	form,
+}: LoaderData["data"]): { html: string; icon: LucideIcon } | null {
+	if (availability === "closed") {
+		return {
+			html:
+				resolveMentions(form.closedText, {}) ||
+				`<p>${dictionary.formClosed}</p>`,
+			icon: CalendarClockIcon,
+		};
+	}
+	if (availability === "full") {
+		return {
+			html:
+				resolveMentions(form.maxSubmissionsReachedText, {}) ||
+				`<p>${dictionary.maxReached}</p>`,
+			icon: UsersIcon,
+		};
+	}
+	return null;
+}
+
+/** Languages for the menu above the form; none when the owner turned it off. */
+function menuLanguages(data: LoaderData["data"]): string[] {
+	return data.form.translations.show_switcher === false ? [] : data.languages;
+}
+
+const EMBED_ON = new Set(["1", "true"]);
+
 function PublicFormPage() {
 	const { slug } = Route.useParams();
 	const trpc = useTRPC();
@@ -355,7 +482,7 @@ function PublicFormPage() {
 	const viewedRef = useRef(false);
 	const embedRef = useRef<HTMLElement>(null);
 	const search = Route.useSearch();
-	const isEmbed = search.embed === "1" || search.embed === "true";
+	const isEmbed = EMBED_ON.has(search.embed ?? "");
 	// Read from the router (not `window.location`) so SSR renders the same look.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: parsed once per URL
 	const embedStyle = useMemo(
@@ -381,7 +508,20 @@ function PublicFormPage() {
 
 	useEmbedTransparentPage(isEmbed);
 
-	const query = useQuery(trpc.public.form.queryOptions({ password, slug }));
+	const { languages } = Route.useLoaderData() as LoaderData;
+	const [language, setLanguage] = useState(() =>
+		requestedLanguage(search.lang)
+	);
+	const query = useQuery({
+		...trpc.public.form.queryOptions({
+			languages,
+			password,
+			requestedLanguage: language,
+			slug,
+		}),
+		// Keep the form (and the answers in it) on screen while another language loads.
+		placeholderData: keepPreviousData,
+	});
 	const viewMutation = useMutation(trpc.public.view.mutationOptions());
 
 	const urlState = useMemo(() => {
@@ -428,7 +568,9 @@ function PublicFormPage() {
 	}, [query.data]);
 
 	const { data } = query;
-	const dict = getDictionary(data?.form.language);
+	const dict = data?.dictionary ?? ENGLISH;
+	const shownLanguage = data?.form.language;
+	useDocumentLanguage(shownLanguage);
 
 	const analytics = data?.form.analytics as
 		| { provider?: string | null; tracking_id?: string | null }
@@ -450,16 +592,22 @@ function PublicFormPage() {
 			<main className="flex min-h-svh items-center justify-center bg-app">
 				<ClosedOrFullScreen
 					eyebrow="404"
-					html="<p>This form could not be found.</p>"
+					html={`<p>${ENGLISH.formNotFound}</p>`}
 					icon={SearchXIcon}
 				/>
 			</main>
 		);
 	}
 
+	const languageProps = {
+		dir: data.form.layoutRtl ? ("rtl" as const) : undefined,
+		lang: data.form.language,
+	};
+
 	if (data.passwordRequired) {
 		return (
 			<main
+				{...languageProps}
 				className={embedAwareMainClass(
 					isEmbed,
 					"flex items-center justify-center bg-app p-6"
@@ -488,39 +636,17 @@ function PublicFormPage() {
 	}
 
 	const showFields = showsFormFields(data.availability, data.isOwner);
-	if (data.availability === "closed" && !showFields) {
+	const message = showFields ? null : unavailableMessage(data);
+	if (message) {
 		return (
 			<main
+				{...languageProps}
 				className={embedAwareMainClass(
 					isEmbed,
 					"flex items-center justify-center bg-app p-6"
 				)}
 			>
-				<ClosedOrFullScreen
-					html={
-						resolveMentions(data.form.closedText, {}) ||
-						`<p>${dict.formClosed}</p>`
-					}
-					icon={CalendarClockIcon}
-				/>
-			</main>
-		);
-	}
-	if (data.availability === "full" && !showFields) {
-		return (
-			<main
-				className={embedAwareMainClass(
-					isEmbed,
-					"flex items-center justify-center bg-app p-6"
-				)}
-			>
-				<ClosedOrFullScreen
-					html={
-						resolveMentions(data.form.maxSubmissionsReachedText, {}) ||
-						`<p>${dict.maxReached}</p>`
-					}
-					icon={UsersIcon}
-				/>
+				<ClosedOrFullScreen html={message.html} icon={message.icon} />
 			</main>
 		);
 	}
@@ -531,7 +657,7 @@ function PublicFormPage() {
 			: urlState.initialValues;
 
 	return (
-		<main ref={embedRef}>
+		<main lang={data.form.language} ref={embedRef}>
 			{data.isOwner && data.availability !== "open" ? (
 				<div className="flex items-center justify-center gap-2 border-warning/30 border-b bg-warning-soft px-4 py-2 text-center font-medium text-sm text-warning">
 					<EyeOffIcon aria-hidden="true" className="size-4 shrink-0" />
@@ -540,11 +666,14 @@ function PublicFormPage() {
 			) : null}
 			<FormRenderer
 				autoSubmit={urlState.autoSubmit}
+				dictionary={data.dictionary}
 				embed={isEmbed}
 				embedStyle={embedStyle}
 				form={data.form}
 				initialValues={initialValues}
+				languages={menuLanguages(data)}
 				mode="live"
+				onLanguageChange={setLanguage}
 				onSubmitted={(outcome) => {
 					if (window.parent !== window) {
 						window.parent.postMessage(

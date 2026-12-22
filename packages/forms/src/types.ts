@@ -13,6 +13,8 @@ export type FieldAlign = "left" | "center" | "right" | "justify";
 export interface SelectOption {
 	id: string;
 	image?: string | null;
+	/** `name` in the respondent's language. Shown instead of `name`; answers always store `name`. */
+	label?: string;
 	name: string;
 }
 
@@ -62,6 +64,8 @@ export interface FormField {
 	allowed_file_types?: string;
 	audio_block?: string;
 	camera_upload?: boolean;
+	/** Matrix column texts in the respondent's language, keyed by the original column. Display only. */
+	column_labels?: Record<string, string>;
 	columns?: (string | number)[];
 	/** HTML for nf-text / nf-code blocks. */
 	content?: string;
@@ -135,6 +139,8 @@ export interface FormField {
 	privacy_policy_url?: string;
 	rating_max_value?: number;
 	required?: boolean;
+	/** Matrix row texts in the respondent's language, keyed by the original row. Display only. */
+	row_labels?: Record<string, string>;
 	rows?: string[];
 	scale_max_value?: number;
 	scale_min_value?: number;
@@ -148,6 +154,8 @@ export interface FormField {
 	slider_min_value?: number;
 	slider_step_value?: number;
 	slot_char?: string;
+	/** The original `name` of a translated question, so CSS and scripts that look a question up by name keep working. */
+	source_name?: string;
 	time_format?: "24" | "12";
 	timezone?: string;
 	type: FieldType | (string & {});
@@ -177,6 +185,27 @@ export function fieldOptions(field: FormField): SelectOption[] {
 		return field.multi_select?.options ?? [];
 	}
 	return field.select?.options ?? [];
+}
+
+/** What a respondent reads for an option. The answer that gets stored is still `option.name`. */
+export function optionLabel(option: Pick<SelectOption, "label" | "name">) {
+	return option.label || option.name;
+}
+
+/** What a respondent reads for a matrix row. */
+export function rowLabel(
+	field: Pick<FormField, "row_labels">,
+	row: string
+): string {
+	return field.row_labels?.[row] || row;
+}
+
+/** What a respondent reads for a matrix column. */
+export function columnLabel(
+	field: Pick<FormField, "column_labels">,
+	column: number | string
+): string {
+	return field.column_labels?.[String(column)] || String(column);
 }
 
 /** Splits classic forms into pages on visible page breaks. */

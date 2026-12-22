@@ -1,5 +1,9 @@
 import type { PublicFormDto } from "@StryveForms/api/lib/serialize";
 import { isInputType } from "@StryveForms/forms/blocks";
+import {
+	type FormDictionary,
+	formatString,
+} from "@StryveForms/forms/dictionary";
 import { resolveMentions } from "@StryveForms/forms/mentions";
 import type { BlockImage, FormField } from "@StryveForms/forms/types";
 import {
@@ -11,7 +15,6 @@ import { Button } from "@StryveForms/ui/components/button";
 import { ArrowRight, ChevronDown, ChevronUp } from "lucide-react";
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { FieldRenderer } from "./field-renderer";
-import { type FormDictionary, formatString } from "./i18n";
 import { ImageCredit } from "./image-credit";
 import { normalizeImageLayout } from "./image-layout";
 import { kbdHintTheme, outlineButtonTheme, submitButtonTheme } from "./theme";
@@ -281,8 +284,15 @@ export function FocusedPresentation({
 	onSubmit,
 	submitting,
 }: FocusedPresentationProps) {
-	const { errors, mergedContext, setError, setValue, stateFor, values } =
-		engine;
+	const {
+		displayContext,
+		errors,
+		mergedContext,
+		setError,
+		setValue,
+		stateFor,
+		values,
+	} = engine;
 	const [stepIndex, setStepIndex] = useState(0);
 
 	const pageImages = (form.settings as Record<string, unknown> | undefined)
@@ -341,7 +351,7 @@ export function FocusedPresentation({
 		const result = validateSubmission(
 			fields,
 			{ ...values, ...mergedContext },
-			{ onlyFieldIds: step.validateIds }
+			{ dictionary: dict, onlyFieldIds: step.validateIds }
 		);
 		const relevant = Object.entries(result.errors).filter(([id]) =>
 			step.validateIds.includes(id)
@@ -379,7 +389,7 @@ export function FocusedPresentation({
 			formSlug={formSlug}
 			image={image}
 			index={index}
-			mergedContext={mergedContext}
+			mergedContext={displayContext}
 			onChange={handleChange}
 			size={form.size}
 			stateFor={stateFor}
@@ -407,6 +417,7 @@ export function FocusedPresentation({
 				{showArrows ? (
 					<div className="flex flex-col gap-1">
 						<Button
+							aria-label={dict.previous}
 							disabled={index === 0}
 							onClick={back}
 							size="icon-sm"
@@ -416,6 +427,7 @@ export function FocusedPresentation({
 							<ChevronUp className="size-4" />
 						</Button>
 						<Button
+							aria-label={dict.next}
 							disabled={isLast}
 							onClick={advance}
 							size="icon-sm"
@@ -443,8 +455,8 @@ export function FocusedPresentation({
 					onClick={advance}
 					type="button"
 				>
-					{resolveMentions(nextLabel, mergedContext) || nextLabel}
-					<ArrowRight aria-hidden="true" className="size-4" />
+					{resolveMentions(nextLabel, displayContext) || nextLabel}
+					<ArrowRight aria-hidden="true" className="size-4 rtl:rotate-180" />
 				</button>
 			)}
 		</div>

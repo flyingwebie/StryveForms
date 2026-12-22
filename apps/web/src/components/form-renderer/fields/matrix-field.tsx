@@ -1,3 +1,4 @@
+import { columnLabel, rowLabel } from "@StryveForms/forms/types";
 import {
 	RadioGroup,
 	RadioGroupItem,
@@ -32,7 +33,7 @@ export function MatrixField({
 						<th className="p-2 text-left font-normal" />
 						{columns.map((column) => (
 							<th className="p-2 text-center font-medium" key={String(column)}>
-								{column}
+								{columnLabel(field, column)}
 							</th>
 						))}
 					</tr>
@@ -40,7 +41,7 @@ export function MatrixField({
 				<tbody>
 					{rows.map((row) => (
 						<tr key={row}>
-							<td className="p-2 font-medium">{row}</td>
+							<td className="p-2 font-medium">{rowLabel(field, row)}</td>
 							{columns.map((column) => (
 								<td className="p-2 text-center" key={String(column)}>
 									<RadioGroup
@@ -51,7 +52,7 @@ export function MatrixField({
 										value={String(answers[row] ?? "")}
 									>
 										<RadioGroupItem
-											aria-label={`${row} – ${column}`}
+											aria-label={`${rowLabel(field, row)} – ${columnLabel(field, column)}`}
 											className="mx-auto"
 											value={String(column)}
 										/>

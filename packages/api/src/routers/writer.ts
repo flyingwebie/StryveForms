@@ -1,15 +1,11 @@
 import type { Database } from "@StryveForms/db";
-import { aiCredential } from "@StryveForms/db/schema/features";
 import { chat as runChat } from "@tanstack/ai";
-import { TRPCError } from "@trpc/server";
-import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import type { AppConfig } from "../context";
 import { protectedProcedure, router } from "../index";
 import { requireForm } from "../lib/access";
-import { decryptApiKey } from "../services/ai/crypto";
-import { buildTextAdapter, isAiProvider } from "../services/ai/providers";
+import { stripCodeFence, workspaceTextAdapter } from "../services/ai/adapter";
 import {
 	notificationDataSchema,
 	previewEmailNotification,
@@ -104,29 +100,12 @@ export const writerRouter = router({
 	}),
 });
 
-async function requireAiCredential(db: Database, workspaceId: string) {
-	const [row] = await db
-		.select()
-		.from(aiCredential)
-		.where(eq(aiCredential.workspaceId, workspaceId))
-		.limit(1);
-	if (!row?.encryptedKey) {
-		throw new TRPCError({
-			code: "BAD_REQUEST",
-			message:
-				"No AI provider is configured for this workspace yet. Set one up in Settings → AI assistant.",
-		});
-	}
-	return row;
-}
-
 const SYSTEM_PROMPT = `You write and edit HTML email content for a form-builder's "email notifications" feature.
 Only use these HTML tags: p, br, strong, b, em, i, u, s, mark, h1, h2, h3, ul, ol, li, a, img, hr, table, thead, tbody, tr, th, td, span.
 The content may contain field-mention placeholders like <span mention="true" mention-field-id="..." mention-field-name="Name" ...>Name</span> — these are opaque tokens that get replaced with a real answer when the email is sent. Never translate, reword, remove, or alter their attributes or inner text; copy each one through exactly as it appears.
 Reply with ONLY the resulting HTML fragment. No markdown, no code fences, no explanation, no surrounding <html>/<body> tags.`;
 
 const TIMEOUT_MS = 30_000;
-const CODE_FENCE = /^```(?:html)?\n([\s\S]*)\n```$/;
 
 type WriterAiAction =
 	| "write"
@@ -147,20 +126,7 @@ async function generateEmailHtml(
 		workspaceId: string;
 	}
 ): Promise<string> {
-	const credential = await requireAiCredential(db, input.workspaceId);
-	const provider = isAiProvider(credential.provider)
-		? credential.provider
-		: "openai_compatible";
-	const apiKey = decryptApiKey(
-		config.signingSecret,
-		credential.encryptedKey as string
-	);
-	const adapter = buildTextAdapter({
-		apiKey,
-		baseUrl: credential.baseUrl,
-		model: credential.model,
-		provider,
-	});
+	const adapter = await workspaceTextAdapter(db, config, input.workspaceId);
 	const prompt = buildPrompt(input);
 	const abortController = new AbortController();
 	const timeout = setTimeout(() => abortController.abort(), TIMEOUT_MS);
@@ -179,11 +145,6 @@ async function generateEmailHtml(
 	} finally {
 		clearTimeout(timeout);
 	}
-}
-
-function stripCodeFence(text: string): string {
-	const match = text.match(CODE_FENCE);
-	return match?.[1] ?? text;
 }
 
 const ACTION_VERBS: Record<string, string> = {

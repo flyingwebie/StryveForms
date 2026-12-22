@@ -1,5 +1,7 @@
 import { Input } from "@StryveForms/ui/components/input";
 import { PhoneInput } from "@StryveForms/ui/components/phone-input";
+import { useCountryNames } from "../country-names";
+import { useFormLocale } from "../form-locale";
 import { compositeInputClass, inputTheme } from "../theme";
 import type { FieldComponentProps } from "../types";
 import { toText } from "../value-utils";
@@ -16,6 +18,8 @@ export function PhoneField({
 	theme,
 	value,
 }: FieldComponentProps) {
+	const { dict } = useFormLocale();
+	const countryNames = useCountryNames();
 	if (field.use_simple_text_input) {
 		return (
 			<Input
@@ -39,6 +43,8 @@ export function PhoneField({
 	return (
 		<PhoneInput
 			className={compositeInputClass(size, borderRadius)}
+			countryLabel={dict.country}
+			countryNames={countryNames}
 			disabled={disabled}
 			id={id}
 			invalid={Boolean(error)}

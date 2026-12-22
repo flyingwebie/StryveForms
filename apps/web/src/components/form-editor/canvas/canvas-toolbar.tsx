@@ -1,4 +1,9 @@
+import { languageName } from "@StryveForms/forms/localization";
 import { Button } from "@StryveForms/ui/components/button";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@StryveForms/ui/components/native-select";
 import {
 	MonitorIcon,
 	MoonIcon,
@@ -15,9 +20,19 @@ import type { PreviewScheme } from "../types";
  * canvas mode and preview width it drives are canvas concerns.
  */
 export function CanvasToolbar() {
-	const { setCanvasMode, setPreviewScheme, setPreviewWidth, state } =
-		useEditor();
+	const {
+		setCanvasMode,
+		setPreviewLanguage,
+		setPreviewScheme,
+		setPreviewWidth,
+		state,
+	} = useEditor();
 	const { canvasMode, previewScheme, previewWidth } = state;
+
+	const { language, translations } = state.settings;
+	const translated = Object.keys(translations.locales ?? {}).filter(
+		(code) => code !== language
+	);
 
 	return (
 		<div className="flex items-center gap-2">
@@ -81,6 +96,20 @@ export function CanvasToolbar() {
 						</Button>
 					))}
 				</div>
+			) : null}
+			{canvasMode === "preview" && translated.length > 0 ? (
+				<NativeSelect
+					aria-label="Preview language"
+					onChange={(event) => setPreviewLanguage(event.target.value)}
+					size="sm"
+					value={state.previewLanguage ?? language}
+				>
+					{[language, ...translated].map((code) => (
+						<NativeSelectOption key={code} value={code}>
+							{languageName(code, "en")}
+						</NativeSelectOption>
+					))}
+				</NativeSelect>
 			) : null}
 		</div>
 	);

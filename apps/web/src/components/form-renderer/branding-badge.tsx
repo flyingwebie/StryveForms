@@ -1,4 +1,4 @@
-import type { FormDictionary } from "./i18n";
+import type { FormDictionary } from "@StryveForms/forms/dictionary";
 
 /**
  * The "Powered by StryveForms" credit under a form. Always the StryveForms

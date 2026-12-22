@@ -1,9 +1,9 @@
+import type { FormDictionary } from "@StryveForms/forms/dictionary";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
 import { LockIcon } from "lucide-react";
 import { useState } from "react";
-import type { FormDictionary } from "./i18n";
 
 export interface PasswordGateProps {
 	dict: FormDictionary;
@@ -42,13 +42,11 @@ export function PasswordGate({
 			</div>
 			<div className="flex flex-col gap-1">
 				<h1 className="font-semibold text-lg">{title}</h1>
-				<p className="text-muted-foreground text-sm">
-					Enter the password shared with you to continue.
-				</p>
+				<p className="text-muted-foreground text-sm">{dict.passwordPrompt}</p>
 			</div>
-			<div className="flex w-full flex-col gap-1.5 text-left">
+			<div className="flex w-full flex-col gap-1.5 text-start">
 				<Label className="sr-only" htmlFor="form-password">
-					Password
+					{dict.password}
 				</Label>
 				<Input
 					autoFocus

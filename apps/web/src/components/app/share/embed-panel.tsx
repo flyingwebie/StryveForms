@@ -3,9 +3,18 @@ import {
 	type EmbedStyle,
 	embedStyleQuery,
 } from "@StryveForms/forms/embed-style";
+import {
+	availableLanguages,
+	type FormTranslations,
+	languageName,
+} from "@StryveForms/forms/localization";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
+import {
+	NativeSelect,
+	NativeSelectOption,
+} from "@StryveForms/ui/components/native-select";
 import { Switch } from "@StryveForms/ui/components/switch";
 import {
 	Tabs,
@@ -64,17 +73,69 @@ function contrastingPreviewText(background: string): string {
  * never needs embed.js just for that: the public page itself drops its
  * full-viewport min-height and (with "Transparent background" on) shows
  * through to the host page whenever this param is present. */
-function withEmbedParam(url: string, style: EmbedStyle = {}): string {
+function withEmbedParam(
+	url: string,
+	style: EmbedStyle = {},
+	language = ""
+): string {
 	try {
 		const parsed = new URL(url);
 		parsed.searchParams.set("embed", "1");
 		for (const [key, value] of embedStyleQuery(style)) {
 			parsed.searchParams.set(key, value);
 		}
+		if (language) {
+			parsed.searchParams.set("lang", language);
+		}
 		return parsed.toString();
 	} catch {
 		return url;
 	}
+}
+
+/** `lang=page` in the embed code: `embed.js` swaps it for the website's `<html lang>`. */
+const FOLLOW_PAGE = "page";
+
+/** Which language the form opens in on this website. */
+function EmbedLanguageSelect({
+	languages,
+	onChange,
+	value,
+}: {
+	languages: string[];
+	onChange: (value: string) => void;
+	value: string;
+}) {
+	return (
+		<div className="space-y-1.5">
+			<Label htmlFor="embed-language">Language</Label>
+			<NativeSelect
+				className="w-full"
+				id="embed-language"
+				onChange={(event) => onChange(event.target.value)}
+				value={value}
+			>
+				<NativeSelectOption value="">
+					Visitor's device language
+				</NativeSelectOption>
+				<NativeSelectOption value={FOLLOW_PAGE}>
+					Same as the website
+				</NativeSelectOption>
+				{languages.map((code) => (
+					<NativeSelectOption key={code} value={code}>
+						Always {languageName(code, "en")}
+					</NativeSelectOption>
+				))}
+			</NativeSelect>
+			{value === FOLLOW_PAGE ? (
+				<p className="text-muted-foreground text-xs">
+					Uses the language set on the page (<code>&lt;html lang&gt;</code>).
+					Pages in a language the form doesn't have show it in{" "}
+					{languageName(languages[0] ?? "en", "en")}.
+				</p>
+			) : null}
+		</div>
+	);
 }
 
 const CURATED_ICONS = [
@@ -627,6 +688,8 @@ export function EmbedPanel({
 	const queryClient = useQueryClient();
 	const [fixedHeight, setFixedHeight] = useState(false);
 	const [height, setHeight] = useState(DEFAULT_HEIGHT);
+	/** "" follows the visitor's device, "page" the website; otherwise a language code. */
+	const [language, setLanguage] = useState("");
 	const [embedStyle, setEmbedStyle] = useState<EmbedStyle>({});
 	const [previewBackground, setPreviewBackground] =
 		useState(PREVIEW_BACKGROUND);
@@ -650,19 +713,32 @@ export function EmbedPanel({
 		})
 	);
 
-	const embedShareUrl = withEmbedParam(form.shareUrl, embedStyle);
+	const embedShareUrl = withEmbedParam(form.shareUrl, embedStyle, language);
+	const languages = availableLanguages({
+		language: form.language,
+		translations: form.translations as FormTranslations,
+	});
 	const iframeStyle = fixedHeight
 		? `border:none;width:100%;height:${height}px`
 		: "border:none;width:100%";
-	const iframeCode = fixedHeight
-		? `<iframe data-stryveforms src="${embedShareUrl}" style="${iframeStyle}"></iframe>`
-		: `<iframe data-stryveforms src="${embedShareUrl}" style="${iframeStyle}"></iframe>\n<script src="${appOrigin}/widgets/embed.js"></script>`;
+	// The widget script also reads the website's language, so "page" needs it.
+	const needsScript = !fixedHeight || language === FOLLOW_PAGE;
+	const iframeCode = needsScript
+		? `<iframe data-stryveforms src="${embedShareUrl}" style="${iframeStyle}"></iframe>\n<script src="${appOrigin}/widgets/embed.js"></script>`
+		: `<iframe data-stryveforms src="${embedShareUrl}" style="${iframeStyle}"></iframe>`;
 
 	const popupConfig = buildPopupSnippetConfig(draft, brandColor, embedShareUrl);
 	const popupCode = `<script data-sf='${JSON.stringify(popupConfig)}' src="${appOrigin}/widgets/embed.js"></script>`;
 
 	const styleControls = (
 		<>
+			{languages.length > 1 ? (
+				<EmbedLanguageSelect
+					languages={languages}
+					onChange={setLanguage}
+					value={language}
+				/>
+			) : null}
 			<EmbedStyleOptions
 				form={form}
 				onChange={setEmbedStyle}

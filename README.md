@@ -94,6 +94,8 @@ Settings → Brand and apply it to every form.
 Every form can present as **Classic** (every question laid out on the page, like a document) or
 **Focused** (one question at a time, Typeform-style, with split, stacked or wallpaper images and
 keyboard navigation). Either way: dark mode, right-to-left layouts, 30+ languages and custom CSS.
+**Translate a form with AI** in Settings → Languages, correct any text you like, and visitors get it
+in the language of their phone or computer, on the form's own page and wherever it's embedded.
 Password protection, closing dates, submission limits, captcha (hCaptcha, reCAPTCHA, Turnstile),
 autosave, partial and editable submissions, confetti and redirects are all built in.
 
@@ -106,7 +108,8 @@ autosave, partial and editable submissions, confetti and redirects are all built
 
 Copy the link, post it to social networks, download a QR code (PNG or SVG), build prefilled links,
 or embed the form as an auto-resizing iframe or a fully customisable popup launcher — with a live
-preview and a copy-paste snippet.
+preview and a copy-paste snippet. A translated form follows the visitor's device by default; the
+embed code can also follow the website's language (`?lang=page`) or fix one (`?lang=it`).
 
 ### Or keep your own form
 

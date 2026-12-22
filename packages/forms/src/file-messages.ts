@@ -1,3 +1,4 @@
+import { ENGLISH, type FormDictionary } from "./dictionary";
 import type { FormField } from "./types";
 
 /** Every message a file upload question can show, so form owners can reword each one. */
@@ -14,15 +15,22 @@ export type FileMessageKey = (typeof FILE_MESSAGE_KEYS)[number];
 
 export type FileMessages = Partial<Record<FileMessageKey, string>>;
 
-/** The built-in wording. `{min}`, `{max}`, `{size}`, `{types}` and `{file}` are filled in. */
-export const DEFAULT_FILE_MESSAGES: Record<FileMessageKey, string> = {
-	required: "Please upload a file.",
-	too_few: "Please upload at least {min} files.",
-	too_large: "{file} is too large. Files must be {size} MB or smaller.",
-	too_many: "You can upload up to {max} files.",
-	upload_failed: "{file} couldn't be uploaded. Please try again.",
-	wrong_type: "{file} isn't an accepted file type ({types}).",
-};
+/** The built-in wording in one language. `{min}`, `{max}`, `{size}`, `{types}` and `{file}` are filled in. */
+export function defaultFileMessages(
+	dictionary: FormDictionary
+): Record<FileMessageKey, string> {
+	return {
+		required: dictionary.fileRequired,
+		too_few: dictionary.fileTooFew,
+		too_large: dictionary.fileTooLarge,
+		too_many: dictionary.fileTooMany,
+		upload_failed: dictionary.fileUploadFailed,
+		wrong_type: dictionary.fileWrongType,
+	};
+}
+
+export const DEFAULT_FILE_MESSAGES: Record<FileMessageKey, string> =
+	defaultFileMessages(ENGLISH);
 
 export const FILE_MESSAGE_LABELS: Record<FileMessageKey, string> = {
 	required: "No file uploaded (required)",
@@ -43,10 +51,13 @@ const PLACEHOLDER = /\{(file|max|min|size|types)\}/g;
 export function fileMessage(
 	field: Pick<FormField, "file_messages">,
 	key: FileMessageKey,
-	vars: FileMessageVars = {}
+	vars: FileMessageVars = {},
+	dictionary: FormDictionary = ENGLISH
 ): string {
 	const custom = (field.file_messages as FileMessages | undefined)?.[key];
-	const template = custom?.trim() ? custom : DEFAULT_FILE_MESSAGES[key];
+	const template = custom?.trim()
+		? custom
+		: defaultFileMessages(dictionary)[key];
 	return template.replace(PLACEHOLDER, (match, name: keyof FileMessageVars) => {
 		const value = vars[name];
 		return value === undefined ? match : String(value);

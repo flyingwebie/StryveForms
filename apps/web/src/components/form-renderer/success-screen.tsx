@@ -1,12 +1,12 @@
 import type { PublicFormDto } from "@StryveForms/api/lib/serialize";
+import type { FormDictionary } from "@StryveForms/forms/dictionary";
+import { displayAnswers } from "@StryveForms/forms/localization";
 import { resolveMentions } from "@StryveForms/forms/mentions";
 import { Button } from "@StryveForms/ui/components/button";
 import { CheckIcon, DownloadIcon } from "lucide-react";
 import { useEffect } from "react";
 
 import { apiBase } from "@/lib/api-url";
-
-import type { FormDictionary } from "./i18n";
 
 export interface SuccessScreenProps {
 	data: Record<string, unknown>;
@@ -28,7 +28,10 @@ export function SuccessScreen({
 	redirectUrl,
 	submissionId,
 }: SuccessScreenProps) {
-	const html = resolveMentions(form.submittedText, data);
+	const html = resolveMentions(
+		form.submittedText,
+		displayAnswers(form.properties, data, dict)
+	);
 
 	useEffect(() => {
 		if (form.confettiOnSubmission) {
@@ -100,7 +103,7 @@ export function SuccessScreen({
 						type="button"
 						variant="outline"
 					>
-						<DownloadIcon /> {form.pdfDownloadButtonText || "Download PDF"}
+						<DownloadIcon /> {form.pdfDownloadButtonText || dict.downloadPdf}
 					</Button>
 				) : null}
 			</div>

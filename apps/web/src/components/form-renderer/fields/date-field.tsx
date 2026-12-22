@@ -1,3 +1,4 @@
+import { formatString } from "@StryveForms/forms/dictionary";
 import type { FormField } from "@StryveForms/forms/types";
 import { Button } from "@StryveForms/ui/components/button";
 import { Calendar } from "@StryveForms/ui/components/calendar";
@@ -8,7 +9,9 @@ import {
 	PopoverTrigger,
 } from "@StryveForms/ui/components/popover";
 import { CalendarIcon } from "lucide-react";
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { calendarLocale } from "../calendar-locale";
+import { useFormLocale } from "../form-locale";
 import type { FieldComponentProps } from "../types";
 
 function formatDisplay(field: FormField, date: Date): string {
@@ -61,6 +64,11 @@ function SingleDate({
 	required,
 	value,
 }: FieldComponentProps) {
+	const { dict, language } = useFormLocale();
+	const locale = useMemo(
+		() => calendarLocale(language, dict),
+		[language, dict]
+	);
 	const date = parseIso(value);
 	const [open, setOpen] = useState(false);
 
@@ -93,10 +101,11 @@ function SingleDate({
 					<CalendarIcon className="size-4" />
 					{date
 						? formatDisplay(field, date)
-						: field.placeholder || "Select a date"}
+						: field.placeholder || dict.selectDate}
 				</PopoverTrigger>
 				<PopoverContent className="w-auto p-0">
 					<Calendar
+						{...locale}
 						disabled={boundsDisabled(field)}
 						mode="single"
 						onSelect={pick}
@@ -107,7 +116,7 @@ function SingleDate({
 			</Popover>
 			{field.with_time ? (
 				<Input
-					aria-label={`${field.name} time`}
+					aria-label={formatString(dict.timeFor, { name: field.name })}
 					className="w-32"
 					disabled={disabled}
 					onChange={(e) => {
@@ -130,6 +139,11 @@ function RangeDate({
 	onChange,
 	value,
 }: FieldComponentProps) {
+	const { dict, language } = useFormLocale();
+	const locale = useMemo(
+		() => calendarLocale(language, dict),
+		[language, dict]
+	);
 	const [start, end] = Array.isArray(value) ? value : [undefined, undefined];
 	const range = { from: parseIso(start), to: parseIso(end) };
 	const [open, setOpen] = useState(false);
@@ -150,10 +164,11 @@ function RangeDate({
 				<CalendarIcon className="size-4" />
 				{range.from
 					? `${formatDisplay(field, range.from)} – ${range.to ? formatDisplay(field, range.to) : "…"}`
-					: field.placeholder || "Select a date range"}
+					: field.placeholder || dict.selectDateRange}
 			</PopoverTrigger>
 			<PopoverContent className="w-auto p-0">
 				<Calendar
+					{...locale}
 					disabled={boundsDisabled(field)}
 					mode="range"
 					onSelect={(next) => {

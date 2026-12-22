@@ -5,14 +5,17 @@
 
 import { isPossiblePhoneNumber } from "libphonenumber-js";
 import { isInputType } from "./blocks";
+import { ENGLISH, type FormDictionary, formatString } from "./dictionary";
 import { fileCountLimits, fileMessage } from "./file-messages";
 import { conditionsMet, type FormValues, resolveFieldState } from "./logic";
 import { stripHtml } from "./mentions";
-import { type FormField, fieldOptions } from "./types";
+import { type FormField, fieldOptions, rowLabel } from "./types";
 
 export type ValidationErrors = Record<string, string>;
 
 export interface ValidateOptions {
+	/** Built-in error messages in the respondent's language. English by default. */
+	dictionary?: FormDictionary | undefined;
 	/** Server-side lookup for the `exists_in_submissions` operators. */
 	existsInSubmissions?: (fieldId: string, value: unknown) => boolean;
 	/** Validate only these field ids (e.g. the current page). */
@@ -123,7 +126,8 @@ export function matchesInputMask(mask: string, value: string): boolean {
 
 type Check = (
 	field: FormField,
-	value: unknown
+	value: unknown,
+	dict: FormDictionary
 ) => { error?: string; value?: unknown };
 
 function toNumber(value: unknown): number | null {
@@ -137,46 +141,54 @@ function toNumber(value: unknown): number | null {
 	return null;
 }
 
-function checkText(field: FormField, value: unknown) {
+function checkText(field: FormField, value: unknown, dict: FormDictionary) {
 	if (typeof value !== "string" && typeof value !== "number") {
-		return { error: "Please enter text." };
+		return { error: dict.errorText };
 	}
 	const text = String(value);
 	if (field.max_char_limit && text.length > field.max_char_limit) {
-		return { error: `Please use ${field.max_char_limit} characters or fewer.` };
+		return {
+			error: formatString(dict.errorMaxLength, { max: field.max_char_limit }),
+		};
 	}
 	if (field.input_mask && !matchesInputMask(field.input_mask, text)) {
-		return { error: `Please match the format ${field.input_mask}.` };
+		return {
+			error: formatString(dict.errorFormat, { format: field.input_mask }),
+		};
 	}
 	return { value: text };
 }
 
-function checkRichText(field: FormField, value: unknown) {
+function checkRichText(field: FormField, value: unknown, dict: FormDictionary) {
 	if (typeof value !== "string") {
-		return { error: "Please enter text." };
+		return { error: dict.errorText };
 	}
 	if (field.max_char_limit && stripHtml(value).length > field.max_char_limit) {
-		return { error: `Please use ${field.max_char_limit} characters or fewer.` };
+		return {
+			error: formatString(dict.errorMaxLength, { max: field.max_char_limit }),
+		};
 	}
 	return { value };
 }
 
-function checkEmail(field: FormField, value: unknown) {
+function checkEmail(field: FormField, value: unknown, dict: FormDictionary) {
 	if (typeof value !== "string" || !EMAIL_PATTERN.test(value.trim())) {
-		return { error: "Please enter a valid email address." };
+		return { error: dict.errorEmail };
 	}
 	if (field.max_char_limit && value.length > field.max_char_limit) {
-		return { error: `Please use ${field.max_char_limit} characters or fewer.` };
+		return {
+			error: formatString(dict.errorMaxLength, { max: field.max_char_limit }),
+		};
 	}
 	return { value: value.trim() };
 }
 
-function checkUrl(field: FormField, value: unknown) {
+function checkUrl(field: FormField, value: unknown, dict: FormDictionary) {
 	if (field.file_upload) {
-		return checkFiles(field, value);
+		return checkFiles(field, value, dict);
 	}
 	if (typeof value !== "string" || !URL_PATTERN.test(value.trim())) {
-		return { error: "Please enter a valid URL." };
+		return { error: dict.errorUrl };
 	}
 	return { value: value.trim() };
 }
@@ -186,34 +198,34 @@ export function normalizePhone(value: string): string {
 	return value.replace(COUNTRY_PREFIX, "").replace(/[\s()-]/g, "");
 }
 
-function checkPhone(field: FormField, value: unknown) {
+function checkPhone(field: FormField, value: unknown, dict: FormDictionary) {
 	if (typeof value !== "string") {
-		return { error: "Please enter a phone number." };
+		return { error: dict.errorPhone };
 	}
 	if (field.use_simple_text_input) {
 		return { value };
 	}
 	const phone = normalizePhone(value);
 	if (phone.length < 6 || !isPossiblePhoneNumber(phone)) {
-		return { error: "Please enter a valid phone number." };
+		return { error: dict.errorPhone };
 	}
 	return { value: phone };
 }
 
-function checkNumber(field: FormField, value: unknown) {
+function checkNumber(field: FormField, value: unknown, dict: FormDictionary) {
 	const n = toNumber(value);
 	if (n === null) {
-		return { error: "Please enter a number." };
+		return { error: dict.errorNumber };
 	}
 	const [min, max] = numericBounds(field);
 	if (min !== null && n < min) {
-		return { error: `Please enter a value of at least ${min}.` };
+		return { error: formatString(dict.errorMin, { min }) };
 	}
 	if (max !== null && n > max) {
-		return { error: `Please enter a value of at most ${max}.` };
+		return { error: formatString(dict.errorMax, { max }) };
 	}
 	if (field.type === "rating" && field.required && n < 1) {
-		return { error: "Please choose a rating." };
+		return { error: dict.errorRating };
 	}
 	return { value: n };
 }
@@ -246,21 +258,25 @@ function optionName(field: FormField, value: unknown): string | null {
 	return field.allow_creation ? text : null;
 }
 
-function checkSelect(field: FormField, value: unknown) {
+function checkSelect(field: FormField, value: unknown, dict: FormDictionary) {
 	const name = optionName(field, value);
 	if (name === null) {
-		return { error: "Please choose one of the options." };
+		return { error: dict.errorChoice };
 	}
 	return { value: name };
 }
 
-function checkMultiSelect(field: FormField, value: unknown) {
+function checkMultiSelect(
+	field: FormField,
+	value: unknown,
+	dict: FormDictionary
+) {
 	const list = Array.isArray(value) ? value : [value];
 	const names: string[] = [];
 	for (const item of list) {
 		const name = optionName(field, item);
 		if (name === null) {
-			return { error: "Please choose from the available options." };
+			return { error: dict.errorChoices };
 		}
 		if (!names.includes(name)) {
 			names.push(name);
@@ -270,29 +286,33 @@ function checkMultiSelect(field: FormField, value: unknown) {
 		typeof field.min_selection === "number" &&
 		names.length < field.min_selection
 	) {
-		return { error: `Please choose at least ${field.min_selection} options.` };
+		return {
+			error: formatString(dict.errorMinChoices, { min: field.min_selection }),
+		};
 	}
 	if (
 		typeof field.max_selection === "number" &&
 		names.length > field.max_selection
 	) {
-		return { error: `Please choose at most ${field.max_selection} options.` };
+		return {
+			error: formatString(dict.errorMaxChoices, { max: field.max_selection }),
+		};
 	}
 	return { value: names };
 }
 
-function checkCheckbox(field: FormField, value: unknown) {
+function checkCheckbox(field: FormField, value: unknown, dict: FormDictionary) {
 	const checked =
 		value === true || value === "true" || value === 1 || value === "1";
 	if (field.required && !checked) {
-		return { error: "Please check this box to continue." };
+		return { error: dict.errorCheckbox };
 	}
 	return { value: checked };
 }
 
-function checkMatrix(field: FormField, value: unknown) {
+function checkMatrix(field: FormField, value: unknown, dict: FormDictionary) {
 	if (typeof value !== "object" || value === null || Array.isArray(value)) {
-		return { error: "Please answer every row." };
+		return { error: dict.errorRows };
 	}
 	const answers = value as Record<string, unknown>;
 	const rows = field.rows ?? [];
@@ -302,12 +322,18 @@ function checkMatrix(field: FormField, value: unknown) {
 		const cell = answers[row];
 		if (cell === undefined || cell === null || cell === "") {
 			if (field.required) {
-				return { error: `Please answer “${row}”.` };
+				return {
+					error: formatString(dict.errorRow, { row: rowLabel(field, row) }),
+				};
 			}
 			continue;
 		}
 		if (!columns.includes(String(cell))) {
-			return { error: `Please choose a valid answer for “${row}”.` };
+			return {
+				error: formatString(dict.errorRowInvalid, {
+					row: rowLabel(field, row),
+				}),
+			};
 		}
 		clean[row] = cell;
 	}
@@ -322,61 +348,66 @@ function startOfDay(date: Date): number {
 	).getTime();
 }
 
-function checkOneDate(field: FormField, value: unknown): string | null {
+function checkOneDate(
+	field: FormField,
+	value: unknown,
+	dict: FormDictionary
+): string | null {
 	if (typeof value !== "string" || Number.isNaN(Date.parse(value))) {
-		return "Please enter a valid date.";
+		return dict.errorDate;
 	}
 	const day = startOfDay(new Date(value));
 	const today = startOfDay(new Date());
 	if (field.disable_past_dates && day < today) {
-		return "Please choose today or a later date.";
+		return dict.errorPastDate;
 	}
 	if (field.disable_future_dates && day > today + DAY_MS - 1) {
-		return "Please choose today or an earlier date.";
+		return dict.errorFutureDate;
 	}
 	return null;
 }
 
-function checkDate(field: FormField, value: unknown) {
+function checkDate(field: FormField, value: unknown, dict: FormDictionary) {
 	if (!field.date_range) {
-		const error = checkOneDate(field, value);
+		const error = checkOneDate(field, value, dict);
 		return error ? { error } : { value };
 	}
 	if (!Array.isArray(value) || value.length < 2) {
-		return { error: "Please choose a start and end date." };
+		return { error: dict.errorDateRange };
 	}
 	const [start, end] = value;
-	const error = checkOneDate(field, start) ?? checkOneDate(field, end);
+	const error =
+		checkOneDate(field, start, dict) ?? checkOneDate(field, end, dict);
 	if (error) {
 		return { error };
 	}
 	if (Date.parse(String(start)) > Date.parse(String(end))) {
-		return { error: "The end date must be after the start date." };
+		return { error: dict.errorDateOrder };
 	}
 	return { value: [start, end] };
 }
 
-function checkFiles(field: FormField, value: unknown) {
+function checkFiles(field: FormField, value: unknown, dict: FormDictionary) {
 	const list = Array.isArray(value) ? value : [value];
 	if (list.some((item) => typeof item !== "string" || item.length === 0)) {
-		return { error: "Invalid file." };
+		return { error: dict.errorFileInvalid };
 	}
 	const { max, min } = fileCountLimits(field);
 	if (max !== undefined && list.length > max) {
 		return {
 			error: field.multiple
-				? fileMessage(field, "too_many", { max, min })
-				: "Please upload a single file.",
+				? fileMessage(field, "too_many", { max, min }, dict)
+				: dict.errorFileSingle,
 		};
 	}
 	if (min !== undefined && list.length < min) {
-		return { error: fileMessage(field, "too_few", { max, min }) };
+		return { error: fileMessage(field, "too_few", { max, min }, dict) };
 	}
 	return { value: list };
 }
 
-function checkString(_field: FormField, value: unknown) {
-	return typeof value === "string" ? { value } : { error: "Invalid value." };
+function checkString(_field: FormField, value: unknown, dict: FormDictionary) {
+	return typeof value === "string" ? { value } : { error: dict.errorValue };
 }
 
 const CHECKS: Record<string, Check> = {
@@ -400,20 +431,20 @@ const CHECKS: Record<string, Check> = {
 	url: checkUrl,
 };
 
-function requiredMessage(field: FormField): string {
+function requiredMessage(field: FormField, dict: FormDictionary): string {
 	if (field.type === "files" || field.type === "signature") {
 		return field.type === "signature"
-			? "Please sign here."
-			: fileMessage(field, "required", fileCountLimits(field));
+			? dict.errorSignature
+			: fileMessage(field, "required", fileCountLimits(field), dict);
 	}
 	if (
 		field.type === "select" ||
 		field.type === "multi_select" ||
 		field.type === "rating"
 	) {
-		return "Please choose an answer.";
+		return dict.errorAnswer;
 	}
-	return "This field is required.";
+	return dict.errorRequired;
 }
 
 function checkCustomValidation(
@@ -430,7 +461,8 @@ function checkCustomValidation(
 	});
 	return ok
 		? null
-		: field.validation?.error_message || "This answer isn't valid.";
+		: field.validation?.error_message ||
+				(options.dictionary ?? ENGLISH).errorCustom;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -449,19 +481,20 @@ function validateField(
 	options: ValidateOptions,
 	inScope: boolean
 ): FieldOutcome {
+	const dict = options.dictionary ?? ENGLISH;
 	const raw = values[field.id];
 	const state = resolveFieldState(field, values);
 	const empty =
 		isEmptyValue(raw) && !(field.type === "checkbox" && raw === false);
 	if (empty) {
 		const missing = inScope && state.required && !state.hidden;
-		return missing ? { error: requiredMessage(field) } : {};
+		return missing ? { error: requiredMessage(field, dict) } : {};
 	}
 	if (state.hidden) {
 		return { store: true, value: raw };
 	}
 	const check = CHECKS[field.type] ?? checkString;
-	const result = check({ ...field, required: state.required }, raw);
+	const result = check({ ...field, required: state.required }, raw, dict);
 	if (result.error) {
 		return inScope ? { error: result.error } : {};
 	}
