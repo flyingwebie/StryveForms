@@ -6,6 +6,7 @@ import {
 	toLanguage,
 	translationBatches,
 } from "@StryveForms/forms/localization";
+import { appLocale, t } from "@StryveForms/i18n/t";
 import { useQuery } from "@tanstack/react-query";
 import {
 	createContext,
@@ -49,10 +50,13 @@ function reportFailures(language: string, failed: number) {
 	}
 	toast.warning(
 		failed === 1
-			? "One text couldn't be translated"
-			: `${failed} texts couldn't be translated`,
+			? t("One text couldn't be translated")
+			: t("{failed} texts couldn't be translated", { failed }),
 		{
-			description: `They're marked in ${languageName(language, "en")}. Try again, or write them yourself.`,
+			description: t(
+				"They're marked in {language}. Try again, or write them yourself.",
+				{ language: languageName(language, appLocale()) }
+			),
 		}
 	);
 }
@@ -164,10 +168,15 @@ export function TranslatorProvider({ children }: { children: ReactNode }) {
 				if (run.signal.aborted) {
 					return;
 				}
-				toast.error(`Couldn't translate to ${languageName(language, "en")}`, {
-					description:
-						error instanceof Error ? error.message : "Please try again.",
-				});
+				toast.error(
+					t("Couldn't translate to {language}", {
+						language: languageName(language, appLocale()),
+					}),
+					{
+						description:
+							error instanceof Error ? error.message : t("Please try again."),
+					}
+				);
 			} finally {
 				runsRef.current.delete(language);
 				setProgress(({ [language]: _finished, ...others }) => others);

@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import { Textarea } from "@StryveForms/ui/components/textarea";
 
 import { useEditor } from "../state/editor-context";
@@ -10,10 +11,12 @@ export function CustomCodeSection() {
 	return (
 		<fieldset className="flex flex-col gap-8" disabled={readOnly}>
 			<SettingsSection
-				description="Add custom CSS and head HTML. Use with care — invalid code can break your form."
-				title="Custom code"
+				description={t(
+					"Add custom CSS and head HTML. Use with care — invalid code can break your form."
+				)}
+				title={t("Custom code")}
 			>
-				<SettingsFullRow htmlFor="custom-css" label="Custom CSS">
+				<SettingsFullRow htmlFor="custom-css" label={t("Custom CSS")}>
 					<Textarea
 						className="min-h-32 font-mono"
 						id="custom-css"
@@ -21,14 +24,18 @@ export function CustomCodeSection() {
 						value={settings.customCss ?? ""}
 					/>
 					<p className="mt-1.5 text-muted-foreground text-xs">
-						Applies everywhere the form is shown. Target{" "}
-						<code className="font-mono">.sf-field</code>,{" "}
-						<code className="font-mono">.sf-input</code>,{" "}
-						<code className="font-mono">.sf-button-primary</code> or{" "}
-						<code className="font-mono">[data-field-name="Email"]</code>.
+						{tr(
+							'Applies everywhere the form is shown. Target <0>.sf-field</0>, <1>.sf-input</1>, <2>.sf-button-primary</2> or <3>[data-field-name="Email"]</3>.',
+							{
+								0: (text) => <code className="font-mono">{text}</code>,
+								1: (text) => <code className="font-mono">{text}</code>,
+								2: (text) => <code className="font-mono">{text}</code>,
+								3: (text) => <code className="font-mono">{text}</code>,
+							}
+						)}
 					</p>
 				</SettingsFullRow>
-				<SettingsFullRow htmlFor="embed-css" label="Embed CSS">
+				<SettingsFullRow htmlFor="embed-css" label={t("Embed CSS")}>
 					<Textarea
 						className="min-h-32 font-mono"
 						id="embed-css"
@@ -36,10 +43,10 @@ export function CustomCodeSection() {
 						value={settings.embedCss ?? ""}
 					/>
 					<p className="mt-1.5 text-muted-foreground text-xs">
-						Only applies when the form is embedded on another website.
+						{t("Only applies when the form is embedded on another website.")}
 					</p>
 				</SettingsFullRow>
-				<SettingsFullRow htmlFor="custom-head-code" label="Head HTML">
+				<SettingsFullRow htmlFor="custom-head-code" label={t("Head HTML")}>
 					<Textarea
 						className="min-h-32 font-mono"
 						id="custom-head-code"

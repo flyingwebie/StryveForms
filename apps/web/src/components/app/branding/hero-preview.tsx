@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { BrandLockup } from "@/components/app/instance-logo";
 import { readableForeground } from "@/lib/instance";
 
@@ -21,7 +22,7 @@ export default function HeroPreview({ value }: { value: HeroPreviewValue }) {
 	return (
 		<div className="space-y-3 rounded-2xl bg-subtle p-5">
 			<p className="font-medium text-subtle-foreground text-xs uppercase tracking-wide">
-				Live preview
+				{t("Live preview")}
 			</p>
 			<div className="overflow-hidden rounded-2xl border border-border bg-card shadow-sm">
 				<div className="flex flex-col items-center gap-3 px-6 py-7 text-center">
@@ -38,7 +39,7 @@ export default function HeroPreview({ value }: { value: HeroPreviewValue }) {
 					<div className="space-y-1">
 						<h3 className="font-semibold text-base">{value.heroTitle}</h3>
 						<p className="text-muted-foreground text-xs">
-							Sign in to {value.name}
+							{t("Sign in to {name}", { name: value.name })}
 						</p>
 					</div>
 					<div className="mt-1 w-full space-y-2">
@@ -50,7 +51,7 @@ export default function HeroPreview({ value }: { value: HeroPreviewValue }) {
 						style={{ backgroundColor: value.primaryColor, color: foreground }}
 						type="button"
 					>
-						Sign in
+						{t("Sign in")}
 					</button>
 				</div>
 			</div>
@@ -62,13 +63,13 @@ export default function HeroPreview({ value }: { value: HeroPreviewValue }) {
 						color: value.primaryColor,
 					}}
 				>
-					Forms
+					{t("Forms")}
 				</div>
 				<div className="truncate px-2.5 py-1.5 text-muted-foreground text-xs">
-					Templates
+					{t("Templates")}
 				</div>
 				<div className="truncate px-2.5 py-1.5 text-muted-foreground text-xs">
-					Assistant
+					{t("Assistant")}
 				</div>
 			</div>
 		</div>

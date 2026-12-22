@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	Field,
 	FieldDescription,
@@ -17,7 +18,9 @@ export function NumericPanel({ field }: { field: FormField }) {
 		return (
 			<FieldSet>
 				<Field>
-					<FieldLabel htmlFor={`${field.id}-rating-max`}>Max rating</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-rating-max`}>
+						{t("Max rating")}
+					</FieldLabel>
 					<Input
 						id={`${field.id}-rating-max`}
 						max={10}
@@ -31,7 +34,7 @@ export function NumericPanel({ field }: { field: FormField }) {
 						value={field.rating_max_value ?? 5}
 					/>
 					<FieldDescription>
-						Highest number of stars a respondent can give, from 1.
+						{t("Highest number of stars a respondent can give, from 1.")}
 					</FieldDescription>
 				</Field>
 			</FieldSet>
@@ -46,7 +49,7 @@ export function NumericPanel({ field }: { field: FormField }) {
 	return (
 		<FieldSet className="grid grid-cols-3 gap-2">
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-min`}>Min</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-min`}>{t("Min")}</FieldLabel>
 				<Input
 					id={`${field.id}-min`}
 					onChange={(e) =>
@@ -57,10 +60,10 @@ export function NumericPanel({ field }: { field: FormField }) {
 					type="number"
 					value={min}
 				/>
-				<FieldDescription>Lowest allowed value.</FieldDescription>
+				<FieldDescription>{t("Lowest allowed value.")}</FieldDescription>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-max`}>Max</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-max`}>{t("Max")}</FieldLabel>
 				<Input
 					id={`${field.id}-max`}
 					onChange={(e) =>
@@ -71,10 +74,10 @@ export function NumericPanel({ field }: { field: FormField }) {
 					type="number"
 					value={max}
 				/>
-				<FieldDescription>Highest allowed value.</FieldDescription>
+				<FieldDescription>{t("Highest allowed value.")}</FieldDescription>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-step`}>Step</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-step`}>{t("Step")}</FieldLabel>
 				<Input
 					id={`${field.id}-step`}
 					onChange={(e) =>
@@ -85,7 +88,7 @@ export function NumericPanel({ field }: { field: FormField }) {
 					type="number"
 					value={step}
 				/>
-				<FieldDescription>Amount per increment.</FieldDescription>
+				<FieldDescription>{t("Amount per increment.")}</FieldDescription>
 			</Field>
 		</FieldSet>
 	);

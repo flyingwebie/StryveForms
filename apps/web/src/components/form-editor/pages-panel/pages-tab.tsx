@@ -1,5 +1,6 @@
 import type { BlockImage, FormField } from "@StryveForms/forms/types";
 import { resolvePageImage } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { PlusIcon } from "lucide-react";
 import { useMemo } from "react";
@@ -178,19 +179,24 @@ export function PagesTab() {
 		<div className="flex flex-col gap-3 p-3 pb-24">
 			<div className="flex items-center justify-between gap-2">
 				<p className="font-medium text-subtle-foreground text-xs uppercase tracking-wide">
-					Pages
+					{t("Pages")}
 				</p>
 				<span className="text-muted-foreground text-xs">{pages.length}</span>
 			</div>
 			<p className="text-muted-foreground text-xs">
-				{implicit
-					? "Each question is its own screen for now. Drag one onto another to show them together."
-					: "Drag a field onto another page to move it, or use its menu. Fields on the same page show together on one screen."}{" "}
-				Click a page's thumbnail to set its image.
+				{t("{value} Click a page's thumbnail to set its image.", {
+					value: implicit
+						? t(
+								"Each question is its own screen for now. Drag one onto another to show them together."
+							)
+						: t(
+								"Drag a field onto another page to move it, or use its menu. Fields on the same page show together on one screen."
+							),
+				})}
 			</p>
 			{pages.length === 0 ? (
 				<p className="p-6 text-center text-muted-foreground text-xs">
-					No questions yet. Add a block from the Build tab.
+					{t("No questions yet. Add a block from the Build tab.")}
 				</p>
 			) : (
 				pages.map((page, index) => (
@@ -217,7 +223,7 @@ export function PagesTab() {
 			)}
 			{readOnly ? null : (
 				<Button onClick={handleAddPage} type="button" variant="outline">
-					<PlusIcon /> Add page
+					<PlusIcon /> {t("Add page")}
 				</Button>
 			)}
 		</div>

@@ -8,9 +8,11 @@ import {
 import { createAuthClient } from "better-auth/react";
 
 import { apiBase } from "./api-url";
+import { fetchWithTranslatedErrors } from "./translate-errors";
 
 export const authClient = createAuthClient({
 	baseURL: `${apiBase()}/api/auth`,
+	fetchOptions: { customFetchImpl: fetchWithTranslatedErrors },
 	plugins: [
 		inferAdditionalFields({
 			user: { isAdmin: { type: "boolean", required: false } },

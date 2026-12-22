@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import {
 	Sheet,
@@ -7,6 +8,7 @@ import {
 } from "@StryveForms/ui/components/sheet";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { dateLocale } from "@/lib/i18n";
 
 import { useTRPC } from "@/utils/trpc";
 
@@ -36,7 +38,9 @@ export default function IntegrationEventsSheet({
 			<SheetContent className="overflow-y-auto">
 				<SheetHeader>
 					<SheetTitle>
-						Delivery log{integrationName ? ` · ${integrationName}` : ""}
+						{t("Delivery log{value}", {
+							value: integrationName ? ` · ${integrationName}` : "",
+						})}
 					</SheetTitle>
 				</SheetHeader>
 				<div className="space-y-2 px-4">
@@ -67,14 +71,14 @@ export default function IntegrationEventsSheet({
 												isSuccess ? "text-foreground" : "text-destructive"
 											)}
 										>
-											{isSuccess ? "200 OK" : "Error"}
+											{isSuccess ? t("200 OK") : t("Error")}
 										</span>
 										{(event.data as { test?: boolean } | null)?.test ? (
-											<Badge variant="neutral">Test</Badge>
+											<Badge variant="neutral">{t("Test")}</Badge>
 										) : null}
 									</span>
 									<span className="text-muted-foreground text-xs">
-										{new Date(event.createdAt).toLocaleString()}
+										{new Date(event.createdAt).toLocaleString(dateLocale())}
 									</span>
 								</div>
 								{event.data ? (
@@ -87,7 +91,7 @@ export default function IntegrationEventsSheet({
 					})}
 					{events.data?.length === 0 ? (
 						<p className="py-6 text-center text-muted-foreground text-sm">
-							No events yet
+							{t("No events yet")}
 						</p>
 					) : null}
 				</div>

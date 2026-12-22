@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	InputGroup,
 	InputGroupAddon,
@@ -43,7 +44,7 @@ export default function PasswordInput({
 			/>
 			<InputGroupAddon align="inline-end">
 				<InputGroupButton
-					aria-label={visible ? "Hide password" : "Show password"}
+					aria-label={visible ? t("Hide password") : t("Show password")}
 					onClick={() => setVisible((prev) => !prev)}
 					size="icon-xs"
 				>

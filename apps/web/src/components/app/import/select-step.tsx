@@ -1,12 +1,13 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeftIcon } from "lucide-react";
+import { countLabel } from "@/lib/labels";
 
 import { useTRPC } from "@/utils/trpc";
 
 import type { OpnformConnection } from "./connect-step";
-import { plural } from "./format";
 import type { ImportTarget } from "./progress-step";
 import WorkspaceSelector, { type ImportSelection } from "./workspace-selector";
 
@@ -23,24 +24,24 @@ const OPTION_FIELDS: {
 	label: string;
 }[] = [
 	{
-		description: "Every response, including partial ones",
+		description: t("Every response, including partial ones"),
 		key: "submissions",
-		label: "Submissions",
+		label: t("Submissions"),
 	},
 	{
-		description: "Uploads and signatures, copied to your storage",
+		description: t("Uploads and signatures, copied to your storage"),
 		key: "files",
-		label: "Uploaded files",
+		label: t("Uploaded files"),
 	},
 	{
-		description: "Email, Slack, webhooks, Zapier…",
+		description: t("Email, Slack, webhooks, Zapier…"),
 		key: "integrations",
-		label: "Integrations",
+		label: t("Integrations"),
 	},
 	{
-		description: "Old /forms/<slug> links keep working",
+		description: t("Old /forms/<slug> links keep working"),
 		key: "keepSlugs",
-		label: "Keep form links",
+		label: t("Keep form links"),
 	},
 ];
 
@@ -70,13 +71,15 @@ export function useOpnformPlan(
 				(w) => w.id === Number(sourceId)
 			);
 			return {
-				label: `New workspace (from ${source?.name ?? "import"})`,
+				label: t("New workspace (from {name})", {
+					name: source?.name ?? t("import"),
+				}),
 				workspaceId: null,
 			};
 		}
 		const target = own.find((w) => w.id === selection.targetWorkspaceId);
 		return {
-			label: target?.name ?? "Workspace",
+			label: target?.name ?? t("Workspace"),
 			workspaceId: selection.targetWorkspaceId,
 		};
 	});
@@ -87,7 +90,9 @@ export function useOpnformPlan(
 			targetWorkspaceId: selection.targetWorkspaceId,
 		})),
 		targets: Array.from(
-			new Map(rawTargets.map((t) => [t.workspaceId ?? t.label, t])).values()
+			new Map(
+				rawTargets.map((option) => [option.workspaceId ?? option.label, option])
+			).values()
 		),
 	};
 }
@@ -125,11 +130,14 @@ export default function SelectStep({
 	return (
 		<div className="space-y-6">
 			<div>
-				<h2 className="font-semibold text-lg">Choose what to import</h2>
+				<h2 className="font-semibold text-lg">{t("Choose what to import")}</h2>
 				<p className="text-muted-foreground text-sm">
-					Select the forms you want to bring into{" "}
-					{connection.workspaces.length > 1 ? "your workspaces" : "StryveForms"}
-					.
+					{t("Select the forms you want to bring into {value}.", {
+						value:
+							connection.workspaces.length > 1
+								? t("your workspaces")
+								: t("StryveForms"),
+					})}
 				</p>
 			</div>
 
@@ -155,7 +163,7 @@ export default function SelectStep({
 			</div>
 
 			<div className="space-y-3">
-				<h3 className="font-medium text-sm">What to bring</h3>
+				<h3 className="font-medium text-sm">{t("What to bring")}</h3>
 				<div className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
 					{OPTION_FIELDS.map(({ description, key, label }) => {
 						const disabled = key === "files" && !options.submissions;
@@ -189,14 +197,16 @@ export default function SelectStep({
 			<div className="flex flex-wrap items-center justify-between gap-3 border-t pt-4">
 				<Button onClick={onBack} variant="outline">
 					<ArrowLeftIcon />
-					Back
+					{t("Back")}
 				</Button>
 				<div className="flex items-center gap-3">
 					<span className="text-muted-foreground text-sm">
-						{plural(formCount, "form")} selected
+						{t("{formCount} selected", {
+							formCount: countLabel(formCount, "form"),
+						})}
 					</span>
 					<Button disabled={formCount === 0 || reviewing} onClick={onReview}>
-						{reviewing ? "Analysing forms…" : "Continue to review"}
+						{reviewing ? t("Analysing forms…") : t("Continue to review")}
 					</Button>
 				</div>
 			</div>

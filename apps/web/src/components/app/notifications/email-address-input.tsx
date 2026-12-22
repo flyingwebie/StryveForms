@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -33,7 +34,7 @@ function EmailFieldPicker({
 				type="button"
 				variant="ghost"
 			>
-				<AtSignIcon /> Use respondent's email
+				<AtSignIcon /> {t("Use respondent's email")}
 			</Button>
 		);
 	}
@@ -42,7 +43,7 @@ function EmailFieldPicker({
 			<DropdownMenuTrigger
 				render={<Button size="sm" type="button" variant="ghost" />}
 			>
-				<AtSignIcon /> Use respondent's email <ChevronDownIcon />
+				<AtSignIcon /> {t("Use respondent's email")} <ChevronDownIcon />
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
 				{fields.map((field) => (

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	SidebarGroupAction,
 	SidebarGroupLabel,
@@ -135,7 +136,7 @@ export default function FolderTree({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await Promise.all([invalidateFolders(), invalidateItems()]);
-				toast.success("Folder deleted");
+				toast.success(t("Folder deleted"));
 				setDeleteTarget(null);
 			},
 		})
@@ -146,7 +147,7 @@ export default function FolderTree({
 			onSuccess: async () => {
 				await invalidateItems();
 				await invalidateFolders();
-				toast.success("Moved");
+				toast.success(t("Moved"));
 			},
 		})
 	);
@@ -192,7 +193,7 @@ export default function FolderTree({
 	function nestFolder(draggedId: string, newParentId: string | null) {
 		if (newParentId && isSelfOrDescendant(folders, draggedId, newParentId)) {
 			toast.error(
-				"A folder can't be nested inside itself or its own subfolder"
+				t("A folder can't be nested inside itself or its own subfolder")
 			);
 			return;
 		}
@@ -215,7 +216,7 @@ export default function FolderTree({
 		}
 		if (isSelfOrDescendant(folders, draggedId, target.parentId ?? "")) {
 			toast.error(
-				"A folder can't be nested inside itself or its own subfolder"
+				t("A folder can't be nested inside itself or its own subfolder")
 			);
 			return;
 		}
@@ -311,12 +312,12 @@ export default function FolderTree({
 						{label}
 					</SidebarGroupLabel>
 					<SidebarGroupAction
-						aria-label="New folder"
+						aria-label={t("New folder")}
 						onClick={() => {
 							setNewSubfolderParentId(null);
 							setEditTarget(null);
 						}}
-						title="New folder"
+						title={t("New folder")}
 					>
 						<PlusIcon />
 					</SidebarGroupAction>
@@ -371,7 +372,7 @@ export default function FolderTree({
 						render={<Link search={{ folder: NO_FOLDER }} to={basePath} />}
 					>
 						<InboxIcon />
-						<span>No folder</span>
+						<span>{t("No folder")}</span>
 					</SidebarMenuSubButton>
 				</SidebarMenuSubItem>
 
@@ -385,7 +386,7 @@ export default function FolderTree({
 						render={<button type="button" />}
 					>
 						<FolderPlusIcon />
-						<span>New folder</span>
+						<span>{t("New folder")}</span>
 					</SidebarMenuSubButton>
 				</SidebarMenuSubItem>
 			</SidebarMenuSub>
@@ -405,7 +406,10 @@ export default function FolderTree({
 				workspaceId={workspaceId}
 			/>
 			<ConfirmDialog
-				description={`Forms inside "${deleteTarget?.name}" (and any subfolders) move to No folder. This can't be undone.`}
+				description={t(
+					'Forms inside "{name}" (and any subfolders) move to No folder. This can\'t be undone.',
+					{ name: deleteTarget?.name }
+				)}
 				loading={remove.isPending}
 				onConfirm={() => deleteTarget && remove.mutate({ id: deleteTarget.id })}
 				onOpenChange={(next) => {
@@ -414,7 +418,7 @@ export default function FolderTree({
 					}
 				}}
 				open={deleteTarget !== null}
-				title="Delete this folder?"
+				title={t("Delete this folder?")}
 			/>
 		</>
 	);

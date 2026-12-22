@@ -1,4 +1,5 @@
 import type { SelectOption } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Textarea } from "@StryveForms/ui/components/textarea";
@@ -57,12 +58,12 @@ function OptionImageControl({
 			<Input
 				className="h-7 flex-1 text-xs"
 				onChange={(e) => onChange(e.target.value || null)}
-				placeholder="Image URL"
+				placeholder={t("Image URL")}
 				value={image ?? ""}
 			/>
 			<UploadButton
 				accept="image/*"
-				label={image ? "Replace" : "Upload"}
+				label={image ? t("Replace") : t("Upload")}
 				onUploaded={onChange}
 			/>
 			{image ? (
@@ -102,7 +103,7 @@ export function OptionListEditor({
 
 	function addOption() {
 		const n = options.length + 1;
-		onChange([...options, { id: `Option ${n}`, name: `Option ${n}` }]);
+		onChange([...options, { id: `Option ${n}`, name: t("Option {n}", { n }) }]);
 	}
 
 	function applyBulkPaste() {
@@ -124,14 +125,15 @@ export function OptionListEditor({
 		<div className="flex flex-col gap-2">
 			<div className="flex items-center justify-between gap-2">
 				<p className="font-medium text-subtle-foreground text-xs uppercase tracking-wide">
-					Options
+					{t("Options")}
 				</p>
 				<span className="text-muted-foreground text-xs">{options.length}</span>
 			</div>
 			{withImages ? (
 				<p className="text-muted-foreground text-xs">
-					Each option can show an image: upload a file or paste an image URL
-					below its name.
+					{t(
+						"Each option can show an image: upload a file or paste an image URL below its name."
+					)}
 				</p>
 			) : null}
 			<div className="flex flex-col gap-1.5">
@@ -184,7 +186,7 @@ export function OptionListEditor({
 			</div>
 			<div className="flex gap-2">
 				<Button onClick={addOption} size="sm" type="button" variant="outline">
-					<PlusIcon /> Add option
+					<PlusIcon /> {t("Add option")}
 				</Button>
 				<Button
 					onClick={() => setBulkOpen((v) => !v)}
@@ -192,22 +194,23 @@ export function OptionListEditor({
 					type="button"
 					variant="ghost"
 				>
-					Bulk paste
+					{t("Bulk paste")}
 				</Button>
 			</div>
 			{bulkOpen ? (
 				<div className="flex flex-col gap-1.5">
 					<Textarea
 						onChange={(e) => setBulkText(e.target.value)}
-						placeholder={"One option per line"}
+						placeholder={t("One option per line")}
 						value={bulkText}
 					/>
 					<p className="text-muted-foreground text-xs">
-						Replaces the option list above. A line matching an existing option's
-						name keeps that option's image; new lines start without one.
+						{t(
+							"Replaces the option list above. A line matching an existing option's name keeps that option's image; new lines start without one."
+						)}
 					</p>
 					<Button onClick={applyBulkPaste} size="sm" type="button">
-						Replace options
+						{t("Replace options")}
 					</Button>
 				</div>
 			) : null}

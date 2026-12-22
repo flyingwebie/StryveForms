@@ -1,5 +1,6 @@
 import { findDuplicateFieldIds } from "@StryveForms/forms/field-ids";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -30,7 +31,7 @@ export function useAutosave() {
 			onError: (error) => {
 				failedVersionRef.current = savingVersionRef.current;
 				setStatus("error");
-				toast.error("Couldn't save your changes", {
+				toast.error(t("Couldn't save your changes"), {
 					description: error.message,
 				});
 			},
@@ -57,8 +58,11 @@ export function useAutosave() {
 		if (!(dirty && hasDuplicateIds)) {
 			return;
 		}
-		toast.error("Can't save: duplicate field id", {
-			description: `"${duplicateIds[0]}" is used by more than one field. Give each field a unique id in its settings.`,
+		toast.error(t("Can't save: duplicate field id"), {
+			description: t(
+				'"{value}" is used by more than one field. Give each field a unique id in its settings.',
+				{ value: duplicateIds[0] }
+			),
 		});
 	}, [dirty, hasDuplicateIds, duplicateIds[0]]);
 

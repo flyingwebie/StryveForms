@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Select,
 	SelectContent,
@@ -36,8 +37,8 @@ export default function SenderSelect({
 	const senders = settings?.senders ?? [];
 	const defaultSender = senders.find((s) => s.id === settings?.defaultSenderId);
 	const defaultLabel = defaultSender
-		? `Workspace default (${defaultSender.address})`
-		: "Workspace default";
+		? t("Workspace default ({address})", { address: defaultSender.address })
+		: t("Workspace default");
 
 	return (
 		<div className="space-y-1.5">
@@ -71,7 +72,7 @@ export default function SenderSelect({
 				search={{ tab: "email" }}
 				to="/dashboard/settings"
 			>
-				Manage senders
+				{t("Manage senders")}
 			</Link>
 		</div>
 	);

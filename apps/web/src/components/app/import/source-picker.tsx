@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { ArrowRightIcon } from "lucide-react";
@@ -16,8 +17,9 @@ interface SourceInfo {
 
 export const SOURCES: SourceInfo[] = [
 	{
-		description:
-			"Connect your OpnForm account and bring over forms, submissions and files.",
+		description: t(
+			"Connect your OpnForm account and bring over forms, submissions and files."
+		),
 		id: "opnform",
 		initial: "O",
 		name: "OpnForm",
@@ -25,18 +27,19 @@ export const SOURCES: SourceInfo[] = [
 		tile: "bg-blue-100 text-blue-700 dark:bg-blue-500/15 dark:text-blue-300",
 	},
 	{
-		description:
-			"Connect with an API key and import your JotForm forms and responses.",
+		description: t(
+			"Connect with an API key and import your JotForm forms and responses."
+		),
 		id: "jotform",
 		initial: "J",
 		name: "JotForm",
 		tile: "bg-amber-100 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300",
 	},
 	{
-		description: "Upload a .stryve.zip workspace export to restore it here.",
+		description: t("Upload a .stryve.zip workspace export to restore it here."),
 		id: "stryveforms",
 		initial: "S",
-		name: "StryveForms file",
+		name: t("StryveForms file"),
 		tile: "bg-primary-soft text-primary-soft-foreground",
 	},
 ];
@@ -85,7 +88,7 @@ export default function SourcePicker({
 									aria-hidden="true"
 									className="size-1.5 rounded-full bg-current"
 								/>
-								Most popular
+								{t("Most popular")}
 							</Badge>
 						) : null}
 					</div>
@@ -97,7 +100,7 @@ export default function SourcePicker({
 					</div>
 					<span className="mt-auto flex h-9 w-full items-center justify-center gap-1.5 rounded-lg border border-input bg-background font-medium text-sm shadow-xs">
 						<ArrowRightIcon className="size-4" />
-						Connect
+						{t("Connect")}
 					</span>
 				</button>
 			))}

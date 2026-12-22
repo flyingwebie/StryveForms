@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Textarea } from "@StryveForms/ui/components/textarea";
 import { ArrowUpIcon, SquareIcon } from "lucide-react";
@@ -52,7 +53,9 @@ export function ChatComposer({
 					}}
 					placeholder={
 						placeholder ??
-						"Ask the assistant to build a form, or ask about this form's responses…"
+						t(
+							"Ask the assistant to build a form, or ask about this form's responses…"
+						)
 					}
 					rows={2}
 					value={value}
@@ -62,22 +65,26 @@ export function ChatComposer({
 						{formContext}
 						{modelLabel ? (
 							<span className="truncate text-muted-foreground text-xs">
-								Using {modelLabel}
+								{t("Using {modelLabel}", { modelLabel })}
 							</span>
 						) : null}
 					</div>
 					{isStreaming ? (
-						<Button aria-label="Stop generating" onClick={onStop} size="sm">
-							<SquareIcon /> Stop generating
+						<Button
+							aria-label={t("Stop generating")}
+							onClick={onStop}
+							size="sm"
+						>
+							<SquareIcon /> {t("Stop generating")}
 						</Button>
 					) : (
 						<Button
-							aria-label="Send message"
+							aria-label={t("Send message")}
 							disabled={disabled || !value.trim()}
 							onClick={send}
 							size="sm"
 						>
-							Send <ArrowUpIcon />
+							{t("Send")} <ArrowUpIcon />
 						</Button>
 					)}
 				</div>

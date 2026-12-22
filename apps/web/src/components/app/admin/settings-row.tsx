@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import type { ReactNode } from "react";
 
@@ -69,7 +70,7 @@ export function SettingsFooter({
 	onDiscard,
 	onSave,
 	saveDisabled = false,
-	saveLabel = "Save changes",
+	saveLabel = t("Save changes"),
 	saving = false,
 }: {
 	dirty: boolean;
@@ -85,13 +86,13 @@ export function SettingsFooter({
 	if (!dirty) {
 		return null;
 	}
-	const label: string = saving ? "Saving…" : saveLabel;
+	const label: string = saving ? t("Saving…") : saveLabel;
 	return (
 		<div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-between gap-3 border-border border-t bg-background/90 px-1 py-4 backdrop-blur">
 			<div>{leading}</div>
 			<div className="flex items-center gap-2">
 				<Button onClick={onDiscard} type="button" variant="outline">
-					Discard
+					{t("Discard")}
 				</Button>
 				<Button
 					disabled={saving || saveDisabled}

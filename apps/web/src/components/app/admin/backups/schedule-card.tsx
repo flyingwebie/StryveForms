@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -26,18 +27,18 @@ import { formatTrpcError } from "@/lib/format-trpc-error";
 import { useTRPC } from "@/utils/trpc";
 
 const FREQUENCY_OPTIONS = [
-	{ label: "Weekly", value: "weekly" },
-	{ label: "Daily", value: "daily" },
+	{ label: t("Weekly"), value: "weekly" },
+	{ label: t("Daily"), value: "daily" },
 ] as const;
 
 const WEEKDAY_OPTIONS = [
-	{ label: "Sunday", value: "0" },
-	{ label: "Monday", value: "1" },
-	{ label: "Tuesday", value: "2" },
-	{ label: "Wednesday", value: "3" },
-	{ label: "Thursday", value: "4" },
-	{ label: "Friday", value: "5" },
-	{ label: "Saturday", value: "6" },
+	{ label: t("Sunday"), value: "0" },
+	{ label: t("Monday"), value: "1" },
+	{ label: t("Tuesday"), value: "2" },
+	{ label: t("Wednesday"), value: "3" },
+	{ label: t("Thursday"), value: "4" },
+	{ label: t("Friday"), value: "5" },
+	{ label: t("Saturday"), value: "6" },
 ];
 
 const MIN_PASSPHRASE_LENGTH = 12;
@@ -194,24 +195,27 @@ export default function ScheduleCard() {
 		if (passphrase.length >= MIN_PASSPHRASE_LENGTH) {
 			savePassphrase.mutate({ passphrase });
 		}
-		toast.success("Backup schedule saved");
+		toast.success(t("Backup schedule saved"));
 	}
 
 	return (
 		<section className="space-y-1">
 			<div>
-				<h3 className="font-semibold text-base">Scheduled backups</h3>
+				<h3 className="font-semibold text-base">{t("Scheduled backups")}</h3>
 				<p className="text-[13px] text-subtle-foreground">
-					Automatic full-instance backups, and the passphrase they're encrypted
-					with when no one's around to type one in.
+					{t(
+						"Automatic full-instance backups, and the passphrase they're encrypted with when no one's around to type one in."
+					)}
 				</p>
 			</div>
 
 			<div className="mt-4">
 				<Row
-					description="Needs at least one destination and a saved passphrase below."
+					description={t(
+						"Needs at least one destination and a saved passphrase below."
+					)}
 					htmlFor="schedule-enabled"
-					label="Scheduled backups"
+					label={t("Scheduled backups")}
 				>
 					<Switch
 						checked={state.enabled}
@@ -222,7 +226,10 @@ export default function ScheduleCard() {
 					/>
 				</Row>
 
-				<Row description="How often scheduled backups run." label="Frequency">
+				<Row
+					description={t("How often scheduled backups run.")}
+					label={t("Frequency")}
+				>
 					<Tabs
 						onValueChange={(value) =>
 							value &&
@@ -246,10 +253,10 @@ export default function ScheduleCard() {
 				<Row
 					description={
 						state.frequency === "weekly"
-							? "When the weekly backup starts."
-							: "When the daily backup starts."
+							? t("When the weekly backup starts.")
+							: t("When the daily backup starts.")
 					}
-					label={state.frequency === "weekly" ? "Day & time" : "Time"}
+					label={state.frequency === "weekly" ? t("Day & time") : t("Time")}
 				>
 					<div className="flex flex-wrap items-center gap-2">
 						{state.frequency === "weekly" ? (
@@ -260,7 +267,7 @@ export default function ScheduleCard() {
 								}
 								value={state.weekday}
 							>
-								<SelectTrigger aria-label="Day of the week">
+								<SelectTrigger aria-label={t("Day of the week")}>
 									<SelectValue />
 								</SelectTrigger>
 								<SelectContent>
@@ -273,7 +280,7 @@ export default function ScheduleCard() {
 							</Select>
 						) : null}
 						<Input
-							aria-label="Time"
+							aria-label={t("Time")}
 							className="w-32 font-mono"
 							onChange={(event) =>
 								setState((prev) => ({ ...prev, time: event.target.value }))
@@ -284,7 +291,10 @@ export default function ScheduleCard() {
 					</div>
 				</Row>
 
-				<Row description="Used to schedule the backup window." label="Timezone">
+				<Row
+					description={t("Used to schedule the backup window.")}
+					label={t("Timezone")}
+				>
 					<Select
 						items={timezones.map((tz) => ({ label: tz, value: tz }))}
 						onValueChange={(value) =>
@@ -306,8 +316,8 @@ export default function ScheduleCard() {
 				</Row>
 
 				<Row
-					description="Where scheduled backups are sent."
-					label="Destination"
+					description={t("Where scheduled backups are sent.")}
+					label={t("Destination")}
 				>
 					<Select
 						items={(destinations.data ?? []).map((d) => ({
@@ -320,7 +330,7 @@ export default function ScheduleCard() {
 						value={state.destinationId ?? undefined}
 					>
 						<SelectTrigger className="w-full sm:w-64">
-							<SelectValue placeholder="Choose a destination" />
+							<SelectValue placeholder={t("Choose a destination")} />
 						</SelectTrigger>
 						<SelectContent>
 							{(destinations.data ?? []).map((d) => (
@@ -333,9 +343,9 @@ export default function ScheduleCard() {
 				</Row>
 
 				<Row
-					description="Older backups beyond this count are deleted."
+					description={t("Older backups beyond this count are deleted.")}
 					htmlFor="schedule-retention"
-					label="Keep last"
+					label={t("Keep last")}
 				>
 					<InputGroup className="w-40">
 						<InputGroupInput
@@ -352,15 +362,15 @@ export default function ScheduleCard() {
 							value={state.keepLast}
 						/>
 						<InputGroupAddon align="inline-end">
-							<InputGroupText>backups</InputGroupText>
+							<InputGroupText>{t("backups")}</InputGroupText>
 						</InputGroupAddon>
 					</InputGroup>
 				</Row>
 
 				<Row
-					description="Encrypts scheduled backups without prompting you."
+					description={t("Encrypts scheduled backups without prompting you.")}
 					htmlFor="backup-passphrase"
-					label="Unattended passphrase"
+					label={t("Unattended passphrase")}
 				>
 					<PasswordInput
 						autoComplete="new-password"
@@ -368,19 +378,24 @@ export default function ScheduleCard() {
 						onChange={setPassphrase}
 						placeholder={
 							passphraseStatus.data?.isSet
-								? "Leave empty to keep the current one"
-								: `At least ${MIN_PASSPHRASE_LENGTH} characters`
+								? t("Leave empty to keep the current one")
+								: t("At least {value} characters", {
+										value: MIN_PASSPHRASE_LENGTH,
+									})
 						}
 						value={passphrase}
 					/>
 					{passphraseTooShort ? (
 						<p className="mt-1.5 text-destructive text-xs">
-							At least {MIN_PASSPHRASE_LENGTH} characters.
+							{t("At least {value} characters.", {
+								value: MIN_PASSPHRASE_LENGTH,
+							})}
 						</p>
 					) : (
 						<p className="mt-1.5 text-subtle-foreground text-xs">
-							If you lose this passphrase, backups made with it can't be opened.
-							We can't recover it for you — store it somewhere safe.
+							{t(
+								"If you lose this passphrase, backups made with it can't be opened. We can't recover it for you — store it somewhere safe."
+							)}
 						</p>
 					)}
 				</Row>
@@ -389,14 +404,14 @@ export default function ScheduleCard() {
 			{dirty ? (
 				<div className="flex items-center justify-end gap-2 border-border border-t pt-5">
 					<Button onClick={discard} type="button" variant="outline">
-						Discard
+						{t("Discard")}
 					</Button>
 					<Button
 						disabled={saving || passphraseTooShort}
 						onClick={save}
 						type="button"
 					>
-						{saving ? "Saving…" : "Save changes"}
+						{saving ? t("Saving…") : t("Save changes")}
 					</Button>
 				</div>
 			) : null}

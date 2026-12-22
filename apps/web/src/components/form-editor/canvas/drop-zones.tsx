@@ -3,6 +3,7 @@ import {
 	type BlockDefinition,
 	type PresentationStyle,
 } from "@StryveForms/forms/blocks";
+import { t } from "@StryveForms/i18n/t";
 import { useDroppable } from "@dnd-kit/core";
 import { LayoutGridIcon } from "lucide-react";
 import { CANVAS_EMPTY_ID, CANVAS_END_ID } from "../dnd/drag-data";
@@ -45,7 +46,7 @@ function QuickStartBlocks() {
 						className="size-3.5 text-muted-foreground"
 						name={block.icon}
 					/>
-					{block.title}
+					{t(block.title)}
 				</button>
 			))}
 		</div>
@@ -66,9 +67,9 @@ export function EmptyCanvasDropZone() {
 				<div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-primary-soft text-primary-soft-foreground">
 					<LayoutGridIcon className="size-5" />
 				</div>
-				<p className="font-semibold text-sm">Drag a block here</p>
+				<p className="font-semibold text-sm">{t("Drag a block here")}</p>
 				<p className="text-muted-foreground text-xs">
-					or choose a quick start below
+					{t("or choose a quick start below")}
 				</p>
 			</div>
 			<QuickStartBlocks />

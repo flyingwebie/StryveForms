@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -23,11 +24,12 @@ import {
 	ShieldIcon,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
-
 import FieldSummaryCard, {
 	type FieldSummary,
 	type SummarySection,
 } from "@/components/app/submissions/field-summary-card";
+import { dateLocale } from "@/lib/i18n";
+import { countLabel } from "@/lib/labels";
 import { useTRPC } from "@/utils/trpc";
 
 export const Route = createFileRoute("/_auth/dashboard/forms/$formId/summary")({
@@ -45,23 +47,24 @@ const SECTIONS: {
 	title: string;
 }[] = [
 	{
-		description:
-			"Questions where respondents share a few answers — choices, ratings, yes/no, and free text that keeps repeating.",
+		description: t(
+			"Questions where respondents share a few answers — choices, ratings, yes/no, and free text that keeps repeating."
+		),
 		icon: BarChart3Icon,
 		id: "charts",
-		title: "Charts",
+		title: t("Charts"),
 	},
 	{
-		description: "Averages and ranges for number, scale and date questions.",
+		description: t("Averages and ranges for number, scale and date questions."),
 		icon: HashIcon,
 		id: "numbers",
-		title: "Numbers & dates",
+		title: t("Numbers & dates"),
 	},
 	{
-		description: "Free-text answers, most recent first.",
+		description: t("Free-text answers, most recent first."),
 		icon: MessageSquareTextIcon,
 		id: "open",
-		title: "Open-ended answers",
+		title: t("Open-ended answers"),
 	},
 ];
 
@@ -125,13 +128,13 @@ function OpenAnswersCard({
 				<div className="min-w-0 space-y-0.5">
 					<CardTitle className="leading-snug">{summary.name}</CardTitle>
 					<p className="text-muted-foreground text-xs">
-						{total.toLocaleString()} {total === 1 ? "answer" : "answers"}
+						{countLabel(total, "answer")}
 					</p>
 				</div>
 			</CardHeader>
 			<CardContent className="space-y-2">
 				{shown.length === 0 ? (
-					<p className="text-muted-foreground text-sm">No answers yet</p>
+					<p className="text-muted-foreground text-sm">{t("No answers yet")}</p>
 				) : (
 					<ul className="space-y-1.5">
 						{shown.map((value, index) => (
@@ -153,7 +156,9 @@ function OpenAnswersCard({
 							size="sm"
 							variant="ghost"
 						>
-							{expanded ? "Show fewer" : `Show ${values.length} recent`}
+							{expanded
+								? t("Show fewer")
+								: t("Show {count} recent", { count: values.length })}
 						</Button>
 					) : null}
 					{total > shown.length ? (
@@ -164,7 +169,9 @@ function OpenAnswersCard({
 							size="sm"
 							variant="ghost"
 						>
-							All {total.toLocaleString()} in Submissions
+							{t("All {total} in Submissions", {
+								total: total.toLocaleString(dateLocale()),
+							})}
 						</Button>
 					) : null}
 				</div>
@@ -183,14 +190,19 @@ function PersonalSection({ fields }: { fields: FieldSummary[] }) {
 				</span>
 				<span className="flex-1 space-y-0.5">
 					<span className="block font-semibold text-base">
-						Personal details{" "}
-						<span className="font-normal text-muted-foreground text-sm">
-							{fields.length}
-						</span>
+						{tr("Personal details <0>{count}</0>", {
+							0: (text) => (
+								<span className="font-normal text-muted-foreground text-sm">
+									{text}
+								</span>
+							),
+							count: fields.length,
+						})}
 					</span>
 					<span className="block text-muted-foreground text-sm">
-						Names, contact details, files and signatures are left out of the
-						summary. Only how many people answered is shown here.
+						{t(
+							"Names, contact details, files and signatures are left out of the summary. Only how many people answered is shown here."
+						)}
 					</span>
 				</span>
 				<ChevronDownIcon className="size-4 text-muted-foreground transition-transform group-data-[panel-open]:rotate-180" />
@@ -204,7 +216,11 @@ function PersonalSection({ fields }: { fields: FieldSummary[] }) {
 						>
 							<span className="min-w-0 truncate">{field.name}</span>
 							<Badge variant="neutral">
-								{field.answeredCount.toLocaleString()} answered
+								{t("{answeredCount} answered", {
+									answeredCount: field.answeredCount.toLocaleString(
+										dateLocale()
+									),
+								})}
 							</Badge>
 						</li>
 					))}
@@ -256,10 +272,13 @@ function RouteComponent() {
 					<BarChart3Icon className="size-5 text-primary-soft-foreground" />
 				</span>
 				<div className="space-y-1">
-					<p className="font-medium text-sm">No fields to summarize yet</p>
+					<p className="font-medium text-sm">
+						{t("No fields to summarize yet")}
+					</p>
 					<p className="text-muted-foreground text-sm">
-						Once your form collects answers, each question's summary shows up
-						here.
+						{t(
+							"Once your form collects answers, each question's summary shows up here."
+						)}
 					</p>
 				</div>
 			</div>
@@ -274,18 +293,28 @@ function RouteComponent() {
 		<div className="space-y-8">
 			<div className="flex flex-wrap items-center gap-x-3 gap-y-2">
 				<p className="text-[13px] text-subtle-foreground">
-					Based on {summary.data?.isLimited ? "the most recent " : ""}
-					{total.toLocaleString()} completed{" "}
-					{total === 1 ? "submission" : "submissions"}.
+					{summary.data?.isLimited
+						? t(
+								"Based on the most recent {total, plural, one {# completed submission} other {# completed submissions}}.",
+								{ total }
+							)
+						: t(
+								"Based on {total, plural, one {# completed submission} other {# completed submissions}}.",
+								{ total }
+							)}
 					{updatedAt && !Number.isNaN(updatedAt.getTime()) ? (
 						<>
 							{" "}
-							Form updated {formatDistanceToNow(updatedAt, { addSuffix: true })}
-							.
+							{t("Form updated {updatedAt}.", {
+								updatedAt: formatDistanceToNow(updatedAt, { addSuffix: true }),
+							})}
 						</>
 					) : null}
 				</p>
-				<nav aria-label="Summary sections" className="flex flex-wrap gap-1.5">
+				<nav
+					aria-label={t("Summary sections")}
+					className="flex flex-wrap gap-1.5"
+				>
 					{SECTIONS.filter((s) => groups[s.id].length > 0).map((s) => (
 						<a href={`#summary-${s.id}`} key={s.id}>
 							<Badge variant="outline">
@@ -296,7 +325,7 @@ function RouteComponent() {
 					{groups.personal.length > 0 ? (
 						<a href="#summary-personal">
 							<Badge variant="outline">
-								Personal · {groups.personal.length}
+								{t("Personal · {count}", { count: groups.personal.length })}
 							</Badge>
 						</a>
 					) : null}

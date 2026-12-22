@@ -1,5 +1,6 @@
 import type { PdfZone } from "@StryveForms/api/services/pdf/model";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -77,17 +78,19 @@ function groupZones(zones: PdfZone[], fields: FormField[]): ZoneGroup[] {
 function groupedRowLabel(zone: PdfZone): string {
 	switch (zone.type) {
 		case "static":
-			return "Label";
+			return t("Label");
 		case "field":
-			return "Answer";
+			return t("Answer");
 		case "checkbox":
 			return zone.checkboxValue
-				? `Checkmark (${zone.checkboxValue})`
-				: "Checkmark";
+				? t("Checkmark ({checkboxValue})", {
+						checkboxValue: zone.checkboxValue,
+					})
+				: t("Checkmark");
 		case "signature":
-			return "Signature";
+			return t("Signature");
 		case "image":
-			return "Image";
+			return t("Image");
 		default:
 			return ZONE_TYPE_LABELS[zone.type];
 	}
@@ -181,10 +184,10 @@ export default function ZonesPanel({
 			<div className="border-b px-3 pt-3">
 				<TabsList className="w-full">
 					<TabsTrigger className="flex-1" value="zones">
-						Zones ({zones.length})
+						{t("Zones ({count})", { count: zones.length })}
 					</TabsTrigger>
 					<TabsTrigger className="flex-1" value="fields">
-						Fields
+						{t("Fields")}
 					</TabsTrigger>
 				</TabsList>
 			</div>
@@ -195,13 +198,13 @@ export default function ZonesPanel({
 			>
 				<div className="flex items-center justify-between">
 					<p className="text-muted-foreground text-xs">
-						What's placed on the page.
+						{t("What's placed on the page.")}
 					</p>
 					<DropdownMenu>
 						<DropdownMenuTrigger
 							render={<Button size="sm" variant="outline" />}
 						>
-							<PlusIcon /> Add zone
+							<PlusIcon /> {t("Add zone")}
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="end" className="w-64">
 							{Object.entries(ZONE_TYPE_LABELS).map(([type, label]) => {
@@ -261,8 +264,9 @@ export default function ZonesPanel({
 					})}
 					{zones.length === 0 ? (
 						<li className="py-4 text-center text-muted-foreground text-xs">
-							No zones yet. Add one above, drag on the page, or use the "Fields"
-							tab.
+							{t(
+								'No zones yet. Add one above, drag on the page, or use the "Fields" tab.'
+							)}
 						</li>
 					) : null}
 				</ul>
@@ -283,7 +287,7 @@ export default function ZonesPanel({
 
 			<TabsContent className="flex-1 overflow-y-auto p-3 pb-24" value="fields">
 				<p className="mb-3 text-muted-foreground text-xs">
-					Click a field or variable to drop it onto the current page.
+					{t("Click a field or variable to drop it onto the current page.")}
 				</p>
 				<FieldPalette
 					fields={fields}

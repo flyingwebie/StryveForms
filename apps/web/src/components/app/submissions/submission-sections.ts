@@ -1,6 +1,7 @@
 import { isInputType } from "@StryveForms/forms/blocks";
 import { stripHtml } from "@StryveForms/forms/mentions";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 
 export type SubmissionSectionKind = "page" | "hidden" | "removed";
 
@@ -52,7 +53,10 @@ export function buildSubmissionSections(
 				fields: current,
 				kind: "page",
 				title:
-					sectionTitle ?? (totalPages > 1 ? `Page ${pageIndex}` : "Answers"),
+					sectionTitle ??
+					(totalPages > 1
+						? t("Page {pageIndex}", { pageIndex })
+						: t("Answers")),
 			});
 			current = [];
 		}
@@ -92,7 +96,7 @@ export function buildSubmissionSections(
 		sections.push({
 			fields: hiddenFields,
 			kind: "hidden",
-			title: "Hidden & URL fields",
+			title: t("Hidden & URL fields"),
 		});
 	}
 
@@ -103,7 +107,7 @@ export function buildSubmissionSections(
 		sections.push({
 			fields: removedAnswers,
 			kind: "removed",
-			title: "Fields no longer in the form",
+			title: t("Fields no longer in the form"),
 		});
 	}
 

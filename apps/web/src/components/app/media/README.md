@@ -142,7 +142,7 @@ that's said explicitly rather than guessed.
    **So the picker's Unsplash tab only searches the free library.** There's no Premium/PRO
    control: nothing premium can be fetched through the public API, so the picker doesn't offer
    it. Without a saved Access Key the tab shows the "Unsplash isn't turned on yet" state and
-   points to Admin → Images & Unsplash.
+   points to Admin → Images & uploads.
    - A defensive, **unofficial** heuristic (`UnsplashPhoto.likelyPremium`, keyed off an
      undocumented `premium_photo-` id prefix some community scrapers mention) exists in
      `unsplash.ts` purely as a belt-and-suspenders filter in case Unsplash ever does mix such
@@ -155,11 +155,11 @@ that's said explicitly rather than guessed.
 
 ### "No key yet" state
 
-Until an admin saves a key in **Admin → Images & Unsplash** and turns it on, the Unsplash tab
+Until an admin saves a key in **Admin → Images & uploads** and turns it on, the Unsplash tab
 shows, in plain words: *"Ask an administrator to add a free Unsplash Access Key in Admin → Images
 & Unsplash to turn this on."* with a link to <https://unsplash.com/developers> and the admin tab's
 own how-to (create an app at unsplash.com/oauth/applications → copy its Access Key → paste it in
-Admin → Images & Unsplash → turn the toggle on).
+Admin → Images & uploads → turn the toggle on).
 
 ### Testing note
 

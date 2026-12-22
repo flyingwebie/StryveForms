@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -46,7 +47,7 @@ function CopyValue({ value }: { value: string }) {
 		<span className="flex items-center gap-2 rounded-md border border-border bg-muted/50 py-1 pr-1 pl-2">
 			<code className="min-w-0 flex-1 truncate font-mono text-xs">{value}</code>
 			<Button
-				aria-label="Copy"
+				aria-label={t("Copy")}
 				onClick={async () => {
 					await navigator.clipboard.writeText(value);
 					setCopied(true);
@@ -61,6 +62,8 @@ function CopyValue({ value }: { value: string }) {
 		</span>
 	);
 }
+
+const TRAILING_PERIOD = /\.$/;
 
 function GuideStep({
 	children,
@@ -94,11 +97,12 @@ const Ui = ({ children }: { children: ReactNode }) => (
 function EntraGuide({ redirectUri }: { redirectUri: string }) {
 	return (
 		<ol className="space-y-4">
-			<GuideStep number={1} title="Open App registrations">
+			<GuideStep number={1} title={t("Open App registrations")}>
 				<p>
-					Sign in to the Microsoft Entra admin center with an account that can
-					register apps, then go to <Ui>Entra ID → App registrations</Ui> and
-					click <Ui>New registration</Ui>.
+					{tr(
+						"Sign in to the Microsoft Entra admin center with an account that can register apps, then go to <0>Entra ID → App registrations</0> and click <1>New registration</1>.",
+						{ 0: (text) => <Ui>{text}</Ui>, 1: (text) => <Ui>{text}</Ui> }
+					)}
 				</p>
 				<a
 					className="inline-flex items-center gap-1 text-primary hover:underline"
@@ -106,74 +110,86 @@ function EntraGuide({ redirectUri }: { redirectUri: string }) {
 					rel="noopener noreferrer"
 					target="_blank"
 				>
-					Open App registrations <ExternalLinkIcon className="size-3" />
+					{t("Open App registrations")} <ExternalLinkIcon className="size-3" />
 				</a>
 			</GuideStep>
-			<GuideStep number={2} title="Register the app">
+			<GuideStep number={2} title={t("Register the app")}>
 				<p>
-					Name it (for example <Ui>StryveForms</Ui>). Under{" "}
-					<Ui>Supported account types</Ui> pick{" "}
-					<Ui>Accounts in this organizational directory only</Ui> (single
-					tenant). Under <Ui>Redirect URI</Ui> choose the <Ui>Web</Ui> platform
-					and paste:
+					{tr(
+						"Name it (for example <0>StryveForms</0>). Under <1>Supported account types</1> pick <2>Accounts in this organizational directory only</2> (single tenant). Under <3>Redirect URI</3> choose the <4>Web</4> platform and paste:",
+						{
+							0: (text) => <Ui>{text}</Ui>,
+							1: (text) => <Ui>{text}</Ui>,
+							2: (text) => <Ui>{text}</Ui>,
+							3: (text) => <Ui>{text}</Ui>,
+							4: (text) => <Ui>{text}</Ui>,
+						}
+					)}
 				</p>
 				<CopyValue value={redirectUri} />
 				<p>
-					Then click <Ui>Register</Ui>.
+					{tr("Then click <0>Register</0>.", { 0: (text) => <Ui>{text}</Ui> })}
 				</p>
 			</GuideStep>
-			<GuideStep number={3} title="Copy the two IDs">
+			<GuideStep number={3} title={t("Copy the two IDs")}>
 				<p>
-					On the app's <Ui>Overview</Ui> page, copy the{" "}
-					<Ui>Application (client) ID</Ui> and the{" "}
-					<Ui>Directory (tenant) ID</Ui> into the fields below.
+					{tr(
+						"On the app's <0>Overview</0> page, copy the <1>Application (client) ID</1> and the <2>Directory (tenant) ID</2> into the fields below.",
+						{
+							0: (text) => <Ui>{text}</Ui>,
+							1: (text) => <Ui>{text}</Ui>,
+							2: (text) => <Ui>{text}</Ui>,
+						}
+					)}
 				</p>
 			</GuideStep>
-			<GuideStep number={4} title="Create a client secret">
+			<GuideStep number={4} title={t("Create a client secret")}>
 				<p>
-					Open{" "}
-					<Ui>
-						Certificates &amp; secrets → Client secrets → New client secret
-					</Ui>
-					, add a description, pick an expiry (24 months is the longest) and
-					click <Ui>Add</Ui>.
+					{tr(
+						"Open <0>Certificates & secrets → Client secrets → New client secret</0>, add a description, pick an expiry (24 months is the longest) and click <1>Add</1>.",
+						{ 0: (text) => <Ui>{text}</Ui>, 1: (text) => <Ui>{text}</Ui> }
+					)}
 				</p>
 				<p>
-					Copy the <Ui>Value</Ui> column straight away: Microsoft only shows it
-					once. Don't copy the Secret ID. Enter the expiry date below too, and
-					we'll email the workspace admins two weeks before it runs out.
-				</p>
-			</GuideStep>
-			<GuideStep number={5} title="Add the permissions">
-				<p>
-					Open{" "}
-					<Ui>
-						API permissions → Add a permission → Microsoft Graph → Delegated
-						permissions
-					</Ui>{" "}
-					and tick <Ui>offline_access</Ui>, <Ui>User.Read</Ui> and{" "}
-					<Ui>Sites.ReadWrite.All</Ui>.
-				</p>
-				<p>
-					Then <Ui>Add a permission → SharePoint → Delegated permissions</Ui>{" "}
-					and tick <Ui>AllSites.Write</Ui>. This one is for attachments, link
-					columns and people columns.
+					{tr(
+						"Copy the <0>Value</0> column straight away: Microsoft only shows it once. Don't copy the Secret ID. Enter the expiry date below too, and we'll email the workspace admins two weeks before it runs out.",
+						{ 0: (text) => <Ui>{text}</Ui> }
+					)}
 				</p>
 			</GuideStep>
-			<GuideStep number={6} title="Grant admin consent">
+			<GuideStep number={5} title={t("Add the permissions")}>
 				<p>
-					Still on API permissions, click{" "}
-					<Ui>Grant admin consent for &lt;your organisation&gt;</Ui>. It needs a
-					Microsoft 365 administrator. Every permission should show a green
-					tick.
+					{tr(
+						"Open <0>API permissions → Add a permission → Microsoft Graph → Delegated permissions</0> and tick <1>offline_access</1>, <2>User.Read</2> and <3>Sites.ReadWrite.All</3>.",
+						{
+							0: (text) => <Ui>{text}</Ui>,
+							1: (text) => <Ui>{text}</Ui>,
+							2: (text) => <Ui>{text}</Ui>,
+							3: (text) => <Ui>{text}</Ui>,
+						}
+					)}
+				</p>
+				<p>
+					{tr(
+						"Then <0>Add a permission → SharePoint → Delegated permissions</0> and tick <1>AllSites.Write</1>. This one is for attachments, link columns and people columns.",
+						{ 0: (text) => <Ui>{text}</Ui>, 1: (text) => <Ui>{text}</Ui> }
+					)}
 				</p>
 			</GuideStep>
-			<GuideStep number={7} title="Save and connect">
+			<GuideStep number={6} title={t("Grant admin consent")}>
 				<p>
-					Save the details below, then click <Ui>Connect</Ui> and sign in with
-					the Microsoft account the integration should act as. It needs edit
-					access to the SharePoint lists. A shared service account is best: the
-					connection then keeps working when someone leaves.
+					{tr(
+						"Still on API permissions, click <0>Grant admin consent for '<'your organisation></0>. It needs a Microsoft 365 administrator. Every permission should show a green tick.",
+						{ 0: (text) => <Ui>{text}</Ui> }
+					)}
+				</p>
+			</GuideStep>
+			<GuideStep number={7} title={t("Save and connect")}>
+				<p>
+					{tr(
+						"Save the details below, then click <0>Connect</0> and sign in with the Microsoft account the integration should act as. It needs edit access to the SharePoint lists. A shared service account is best: the connection then keeps working when someone leaves.",
+						{ 0: (text) => <Ui>{text}</Ui> }
+					)}
 				</p>
 			</GuideStep>
 		</ol>
@@ -195,22 +211,22 @@ interface Connection {
 
 function StatusBadge({ status }: { status: Connection["status"] }) {
 	if (status === "connected") {
-		return <Badge variant="success">Connected</Badge>;
+		return <Badge variant="success">{t("Connected")}</Badge>;
 	}
 	if (status === "needs_reconnect") {
-		return <Badge variant="destructive">Needs reconnect</Badge>;
+		return <Badge variant="destructive">{t("Needs reconnect")}</Badge>;
 	}
-	return <Badge variant="neutral">Not connected</Badge>;
+	return <Badge variant="neutral">{t("Not connected")}</Badge>;
 }
 
 function accountLine(connection: Connection): string {
 	const who = connection.accountName
 		? `${connection.accountName}${connection.accountEmail ? ` (${connection.accountEmail})` : ""}`
-		: (connection.accountEmail ?? "a Microsoft account");
+		: (connection.accountEmail ?? t("a Microsoft account"));
 	const since = connection.connectedAt
-		? ` since ${format(new Date(connection.connectedAt), "d MMM yyyy")}`
+		? ` ${t("since {connectedAt}", { connectedAt: format(new Date(connection.connectedAt), "d MMM yyyy") })}`
 		: "";
-	return `Signed in as ${who}${since}.`;
+	return t("Signed in as {who}{since}.", { who, since });
 }
 
 /** Shows the result of the Microsoft sign-in redirect once, then tidies the URL. */
@@ -226,7 +242,7 @@ function useSignInResult() {
 		if (error) {
 			toast.error(error);
 		} else {
-			toast.success("Microsoft 365 connected");
+			toast.success(t("Microsoft 365 connected"));
 		}
 		navigate({
 			replace: true,
@@ -255,8 +271,8 @@ function ConnectionCard({
 	const { configured, lastError, status } = connection;
 	const connectUrl = `${apiBase()}/api/microsoft/connect?workspaceId=${encodeURIComponent(workspaceId)}`;
 	const notConnectedText = configured
-		? "The app details are saved. Connect to sign in with Microsoft."
-		: "Register an Entra app and save its details below, then connect.";
+		? t("The app details are saved. Connect to sign in with Microsoft.")
+		: t("Register an Entra app and save its details below, then connect.");
 	return (
 		<div className="space-y-4 py-5 first:pt-0">
 			<div className="flex flex-wrap items-center justify-between gap-3">
@@ -271,7 +287,7 @@ function ConnectionCard({
 					<div className="flex gap-2">
 						{status === "connected" ? (
 							<Button disabled={signingOut} onClick={onSignOut} variant="ghost">
-								Sign out
+								{t("Sign out")}
 							</Button>
 						) : null}
 						<Button
@@ -280,7 +296,7 @@ function ConnectionCard({
 							variant={status === "connected" ? "outline" : "default"}
 						>
 							<LogInIcon />
-							{status === "not_connected" ? "Connect" : "Reconnect"}
+							{status === "not_connected" ? t("Connect") : t("Reconnect")}
 						</Button>
 					</div>
 				) : null}
@@ -288,12 +304,16 @@ function ConnectionCard({
 			{status === "needs_reconnect" ? (
 				<Alert variant="destructive">
 					<TriangleAlertIcon />
-					<AlertTitle>SharePoint deliveries are paused</AlertTitle>
+					<AlertTitle>{t("SharePoint deliveries are paused")}</AlertTitle>
 					<AlertDescription>
-						Microsoft stopped accepting this connection
-						{lastError ? `: ${lastError}` : "."} Submissions are still saved.
-						Fix the app details below if the secret expired, then press
-						Reconnect.
+						{t(
+							"Microsoft stopped accepting this connection{error}. Submissions are still saved. Fix the app details below if the secret expired, then press Reconnect.",
+							{
+								error: lastError
+									? `: ${lastError.replace(TRAILING_PERIOD, "")}`
+									: "",
+							}
+						)}
 					</AlertDescription>
 				</Alert>
 			) : null}
@@ -322,7 +342,7 @@ function AppDetailsSection({
 			onSuccess: async () => {
 				setClientSecret("");
 				await onSaved();
-				toast.success("App details saved");
+				toast.success(t("App details saved"));
 			},
 		})
 	);
@@ -338,12 +358,14 @@ function AppDetailsSection({
 
 	return (
 		<SettingsSection
-			description="From your app registration's Overview and Certificates & secrets pages."
-			title="App details"
+			description={t(
+				"From your app registration's Overview and Certificates & secrets pages."
+			)}
+			title={t("App details")}
 		>
 			<SettingsRow
-				description="Overview → Directory (tenant) ID"
-				label="Directory (tenant) ID"
+				description={t("Overview → Directory (tenant) ID")}
+				label={t("Directory (tenant) ID")}
 			>
 				<Input
 					onChange={(event) => setTenantId(event.target.value)}
@@ -352,8 +374,8 @@ function AppDetailsSection({
 				/>
 			</SettingsRow>
 			<SettingsRow
-				description="Overview → Application (client) ID"
-				label="Application (client) ID"
+				description={t("Overview → Application (client) ID")}
+				label={t("Application (client) ID")}
 			>
 				<Input
 					onChange={(event) => setClientId(event.target.value)}
@@ -362,22 +384,26 @@ function AppDetailsSection({
 				/>
 			</SettingsRow>
 			<SettingsRow
-				description="The secret's Value, not its ID. Stored encrypted."
-				label="Client secret"
+				description={t("The secret's Value, not its ID. Stored encrypted.")}
+				label={t("Client secret")}
 			>
 				<Input
 					autoComplete="off"
 					onChange={(event) => setClientSecret(event.target.value)}
 					placeholder={
-						connection.configured ? "Saved. Paste a new one to replace it" : ""
+						connection.configured
+							? t("Saved. Paste a new one to replace it")
+							: ""
 					}
 					type="password"
 					value={clientSecret}
 				/>
 			</SettingsRow>
 			<SettingsRow
-				description="Optional. We remind the workspace admins two weeks before."
-				label="Secret expires on"
+				description={t(
+					"Optional. We remind the workspace admins two weeks before."
+				)}
+				label={t("Secret expires on")}
 			>
 				<Input
 					onChange={(event) => setExpiresAt(event.target.value)}
@@ -401,7 +427,7 @@ function AppDetailsSection({
 							})
 						}
 					>
-						Save
+						{t("Save")}
 					</Button>
 				</SettingsFooter>
 			) : null}
@@ -434,7 +460,7 @@ export default function MicrosoftSettingsTab({
 			onError: (error) => toast.error(formatTrpcError(error)),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Microsoft account signed out");
+				toast.success(t("Microsoft account signed out"));
 			},
 		})
 	);
@@ -444,7 +470,7 @@ export default function MicrosoftSettingsTab({
 			onSuccess: async () => {
 				setConfirmRemove(false);
 				await invalidate();
-				toast.success("Microsoft 365 connection removed");
+				toast.success(t("Microsoft 365 connection removed"));
 			},
 		})
 	);
@@ -458,8 +484,10 @@ export default function MicrosoftSettingsTab({
 	return (
 		<div className="space-y-10">
 			<SettingsSection
-				description="Send form submissions straight into SharePoint lists, signed in through your own Microsoft Entra app."
-				title="Connection"
+				description={t(
+					"Send form submissions straight into SharePoint lists, signed in through your own Microsoft Entra app."
+				)}
+				title={t("Connection")}
 			>
 				<ConnectionCard
 					connection={data}
@@ -475,10 +503,12 @@ export default function MicrosoftSettingsTab({
 					<CollapsibleTrigger className="flex w-full items-center justify-between gap-2 text-left">
 						<span className="space-y-1">
 							<span className="block font-semibold text-base">
-								How to register the Entra app
+								{t("How to register the Entra app")}
 							</span>
 							<span className="block text-muted-foreground text-sm">
-								A one-time setup in your Microsoft 365 tenant, about 5 minutes.
+								{t(
+									"A one-time setup in your Microsoft 365 tenant, about 5 minutes."
+								)}
 							</span>
 						</span>
 						<ChevronDownIcon
@@ -503,35 +533,39 @@ export default function MicrosoftSettingsTab({
 				/>
 			) : (
 				<p className="text-muted-foreground text-sm">
-					Only workspace admins can change the Microsoft 365 connection.
+					{t("Only workspace admins can change the Microsoft 365 connection.")}
 				</p>
 			)}
 
 			{isAdmin && data.configured ? (
-				<SettingsSection title="Remove">
+				<SettingsSection title={t("Remove")}>
 					<SettingsRow
-						description="Deletes the app details and the sign-in. SharePoint integrations stop delivering until it's set up again."
-						label="Remove Microsoft 365"
+						description={t(
+							"Deletes the app details and the sign-in. SharePoint integrations stop delivering until it's set up again."
+						)}
+						label={t("Remove Microsoft 365")}
 					>
 						<Button
 							className="text-destructive hover:bg-destructive/10 hover:text-destructive"
 							onClick={() => setConfirmRemove(true)}
 							variant="outline"
 						>
-							Remove
+							{t("Remove")}
 						</Button>
 					</SettingsRow>
 				</SettingsSection>
 			) : null}
 
 			<ConfirmDialog
-				confirmLabel="Remove connection"
-				description="SharePoint integrations in this workspace stop delivering until Microsoft 365 is connected again."
+				confirmLabel={t("Remove connection")}
+				description={t(
+					"SharePoint integrations in this workspace stop delivering until Microsoft 365 is connected again."
+				)}
 				loading={remove.isPending}
 				onConfirm={() => remove.mutate({ workspaceId: workspace.id })}
 				onOpenChange={setConfirmRemove}
 				open={confirmRemove}
-				title="Remove the Microsoft 365 connection?"
+				title={t("Remove the Microsoft 365 connection?")}
 			/>
 		</div>
 	);

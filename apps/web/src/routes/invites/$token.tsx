@@ -1,14 +1,15 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { ArrowRightIcon, CheckIcon, RefreshCwIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-
 import AuthCard from "@/components/app/auth/auth-card";
 import AuthShell from "@/components/app/auth/auth-shell";
 import { authClient } from "@/lib/auth-client";
 import { useInstance } from "@/lib/instance";
+import { roleLabel } from "@/lib/labels";
 import { useTRPC } from "@/utils/trpc";
 
 export const Route = createFileRoute("/invites/$token")({
@@ -32,8 +33,11 @@ function WorkspaceCard({
 				<span className="block truncate font-semibold text-sm">{name}</span>
 				<span className="block text-muted-foreground text-xs">
 					{memberCount === undefined
-						? "Form building workspace"
-						: `${memberCount} member${memberCount === 1 ? "" : "s"} · Form building workspace`}
+						? t("Form building workspace")
+						: t(
+								"{memberCount, plural, one {# member} other {# members}} · Form building workspace",
+								{ memberCount }
+							)}
 				</span>
 			</span>
 		</div>
@@ -47,7 +51,7 @@ function JoiningState({ workspaceName }: { workspaceName: string }) {
 				<RefreshCwIcon className="size-6 animate-spin" />
 			</span>
 			<h1 className="font-semibold text-xl tracking-tight">
-				Joining {workspaceName}…
+				{t("Joining {workspaceName}…", { workspaceName })}
 			</h1>
 			<WorkspaceCard memberCount={undefined} name={workspaceName} />
 			<div className="h-1 overflow-hidden rounded-full bg-muted">
@@ -72,14 +76,19 @@ function JoinedState({
 				<CheckIcon className="size-6" />
 			</span>
 			<div className="space-y-1">
-				<h1 className="font-semibold text-xl tracking-tight">You're in!</h1>
+				<h1 className="font-semibold text-xl tracking-tight">
+					{t("You're in!")}
+				</h1>
 				<p className="text-muted-foreground text-sm">
-					You've joined {workspaceName} as a {role}.
+					{t("You've joined {workspaceName} with the {role} role.", {
+						workspaceName,
+						role: roleLabel(role),
+					})}
 				</p>
 			</div>
 			<WorkspaceCard memberCount={memberCount} name={workspaceName} />
 			<Button className="w-full" render={<Link to="/dashboard" />}>
-				<ArrowRightIcon /> Go to dashboard
+				<ArrowRightIcon /> {t("Go to dashboard")}
 			</Button>
 		</div>
 	);
@@ -89,7 +98,7 @@ function LoadingInvite() {
 	return (
 		<AuthShell showHero={false}>
 			<div className="w-full rounded-2xl border bg-card p-6 text-card-foreground shadow-black/5 shadow-xl sm:p-8 dark:shadow-black/40">
-				<JoiningState workspaceName="your workspace" />
+				<JoiningState workspaceName={t("your workspace")} />
 			</div>
 		</AuthShell>
 	);
@@ -100,13 +109,14 @@ function UnusableInvite() {
 		<AuthShell showHero={false}>
 			<div className="w-full space-y-4 rounded-2xl border bg-card p-6 text-center text-card-foreground shadow-black/5 shadow-xl sm:p-8 dark:shadow-black/40">
 				<h1 className="font-semibold text-xl tracking-tight">
-					This invite can't be used
+					{t("This invite can't be used")}
 				</h1>
 				<p className="text-muted-foreground text-sm">
-					It has expired, was cancelled, or was already accepted. Ask the person
-					who invited you to send a new one.
+					{t(
+						"It has expired, was cancelled, or was already accepted. Ask the person who invited you to send a new one."
+					)}
 				</p>
-				<Button render={<Link to="/login" />}>Go to sign in</Button>
+				<Button render={<Link to="/login" />}>{t("Go to sign in")}</Button>
 			</div>
 		</AuthShell>
 	);
@@ -164,7 +174,7 @@ function AcceptInvite({ token }: { token: string }) {
 		trpc.workspace.acceptInvite.mutationOptions({
 			onSuccess: (data) => {
 				setWorkspaceId(data.workspaceId);
-				toast.success("You've joined the workspace");
+				toast.success(t("You've joined the workspace"));
 			},
 			onError: (error) => toast.error(error.message),
 		})
@@ -191,18 +201,20 @@ function AcceptInvite({ token }: { token: string }) {
 				{accept.isError ? (
 					<div className="max-w-sm space-y-4 text-center">
 						<p className="text-destructive text-sm">{accept.error.message}</p>
-						<Button render={<Link to="/dashboard" />}>Go to dashboard</Button>
+						<Button render={<Link to="/dashboard" />}>
+							{t("Go to dashboard")}
+						</Button>
 					</div>
 				) : null}
 				{!accept.isError && workspaceId ? (
 					<JoinedState
 						memberCount={members.data?.members.length}
-						role={workspace.data?.role ?? "member"}
-						workspaceName={workspace.data?.name ?? "the workspace"}
+						role={workspace.data?.role ?? "user"}
+						workspaceName={workspace.data?.name ?? t("the workspace")}
 					/>
 				) : null}
 				{accept.isError || workspaceId ? null : (
-					<JoiningState workspaceName="your workspace" />
+					<JoiningState workspaceName={t("your workspace")} />
 				)}
 			</div>
 		</AuthShell>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -42,7 +43,7 @@ function TwoFactorStep({
 			},
 			onSuccess: () => {
 				navigate({ to: redirectTo });
-				toast.success("Signed in");
+				toast.success(t("Signed in"));
 			},
 		};
 		if (useBackupCode) {
@@ -64,12 +65,12 @@ function TwoFactorStep({
 				</span>
 				<div className="space-y-1">
 					<h2 className="font-semibold text-xl tracking-tight">
-						Two-factor verification
+						{t("Two-factor verification")}
 					</h2>
 					<p className="text-muted-foreground text-sm">
 						{useBackupCode
-							? "Enter one of your saved backup codes."
-							: "Enter the 6-digit code from your authenticator app."}
+							? t("Enter one of your saved backup codes.")
+							: t("Enter the 6-digit code from your authenticator app.")}
 					</p>
 				</div>
 			</div>
@@ -79,7 +80,7 @@ function TwoFactorStep({
 					autoFocus
 					className="text-center"
 					onChange={(event) => setCode(event.target.value.trim())}
-					placeholder="xxxxxxxx"
+					placeholder={t("xxxxxxxx")}
 					value={code}
 				/>
 			) : (
@@ -100,7 +101,7 @@ function TwoFactorStep({
 				onClick={submit}
 				type="button"
 			>
-				{submitting ? "Verifying…" : "Verify"}
+				{submitting ? t("Verifying…") : t("Verify")}
 			</Button>
 
 			<label
@@ -112,7 +113,7 @@ function TwoFactorStep({
 					id="trust-device"
 					onCheckedChange={setTrustDevice}
 				/>
-				Trust this device for 30 days
+				{t("Trust this device for 30 days")}
 			</label>
 
 			<div className="flex flex-col gap-2 text-sm">
@@ -125,8 +126,8 @@ function TwoFactorStep({
 					type="button"
 				>
 					{useBackupCode
-						? "Use my authenticator app instead"
-						: "Use a backup code"}
+						? t("Use my authenticator app instead")
+						: t("Use a backup code")}
 				</button>
 				{otpAvailable && !useBackupCode ? (
 					<button
@@ -134,14 +135,14 @@ function TwoFactorStep({
 						onClick={async () => {
 							const { error } = await authClient.twoFactor.sendOtp();
 							if (error) {
-								toast.error(error.message || "Couldn't send a code");
+								toast.error(error.message || t("Couldn't send a code"));
 								return;
 							}
-							toast.success("Code sent");
+							toast.success(t("Code sent"));
 						}}
 						type="button"
 					>
-						Email me a code
+						{t("Email me a code")}
 					</button>
 				) : null}
 			</div>
@@ -160,7 +161,7 @@ function PasskeySignIn({ redirectTo }: { redirectTo: string }) {
 				return;
 			}
 			navigate({ to: redirectTo });
-			toast.success("Signed in");
+			toast.success(t("Signed in"));
 		},
 		[navigate, redirectTo]
 	);
@@ -201,7 +202,7 @@ function PasskeySignIn({ redirectTo }: { redirectTo: string }) {
 			type="button"
 			variant="outline"
 		>
-			<FingerprintIcon /> Sign in with a passkey
+			<FingerprintIcon /> {t("Sign in with a passkey")}
 		</Button>
 	);
 }
@@ -248,7 +249,7 @@ export default function SignInForm({
 							return;
 						}
 						navigate({ to: redirectTo });
-						toast.success("Signed in");
+						toast.success(t("Signed in"));
 					},
 					onError: (error) => {
 						toast.error(error.error.message || error.error.statusText);
@@ -258,8 +259,10 @@ export default function SignInForm({
 		},
 		validators: {
 			onSubmit: z.object({
-				email: z.email("Invalid email address"),
-				password: z.string().min(8, "Password must be at least 8 characters"),
+				email: z.email(t("Invalid email address")),
+				password: z
+					.string()
+					.min(8, t("Password must be at least 8 characters")),
 			}),
 		},
 	});
@@ -286,7 +289,7 @@ export default function SignInForm({
 				<form.Field name="email">
 					{(field) => (
 						<div className="space-y-2">
-							<Label htmlFor={field.name}>Email</Label>
+							<Label htmlFor={field.name}>{t("Email")}</Label>
 							<Input
 								autoComplete="email webauthn"
 								id={field.name}
@@ -310,12 +313,12 @@ export default function SignInForm({
 					{(field) => (
 						<div className="space-y-2">
 							<div className="flex items-center justify-between">
-								<Label htmlFor={field.name}>Password</Label>
+								<Label htmlFor={field.name}>{t("Password")}</Label>
 								<Link
 									className="text-muted-foreground text-xs hover:underline"
 									to="/forgot-password"
 								>
-									Forgot password?
+									{t("Forgot password?")}
 								</Link>
 							</div>
 							<PasswordInput
@@ -347,7 +350,7 @@ export default function SignInForm({
 							disabled={!canSubmit || isSubmitting}
 							type="submit"
 						>
-							{isSubmitting ? "Signing in…" : "Sign in"}
+							{isSubmitting ? t("Signing in…") : t("Sign in")}
 						</Button>
 					)}
 				</form.Subscribe>
@@ -355,7 +358,7 @@ export default function SignInForm({
 
 			<div className="flex items-center gap-2 text-muted-foreground text-xs">
 				<div className="h-px flex-1 bg-border" />
-				or
+				{t("or")}
 				<div className="h-px flex-1 bg-border" />
 			</div>
 

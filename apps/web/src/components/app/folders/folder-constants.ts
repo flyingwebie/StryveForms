@@ -1,20 +1,21 @@
+import { t } from "@StryveForms/i18n/t";
 /** Sidebar folder colour swatches. Hex values, not theme tokens — folders are user-picked, not brand-driven. */
 export const FOLDER_COLORS = [
-	{ name: "Slate", value: "#64748b" },
-	{ name: "Red", value: "#ef4444" },
-	{ name: "Orange", value: "#f97316" },
-	{ name: "Amber", value: "#f59e0b" },
-	{ name: "Yellow", value: "#eab308" },
-	{ name: "Lime", value: "#84cc16" },
-	{ name: "Green", value: "#22c55e" },
-	{ name: "Teal", value: "#14b8a6" },
-	{ name: "Cyan", value: "#06b6d4" },
-	{ name: "Blue", value: "#3b82f6" },
-	{ name: "Indigo", value: "#6366f1" },
-	{ name: "Violet", value: "#8b5cf6" },
-	{ name: "Purple", value: "#a855f7" },
-	{ name: "Pink", value: "#ec4899" },
-	{ name: "Rose", value: "#f43f5e" },
+	{ name: t("Slate"), value: "#64748b" },
+	{ name: t("Red"), value: "#ef4444" },
+	{ name: t("Orange"), value: "#f97316" },
+	{ name: t("Amber"), value: "#f59e0b" },
+	{ name: t("Yellow"), value: "#eab308" },
+	{ name: t("Lime"), value: "#84cc16" },
+	{ name: t("Green"), value: "#22c55e" },
+	{ name: t("Teal"), value: "#14b8a6" },
+	{ name: t("Cyan"), value: "#06b6d4" },
+	{ name: t("Blue"), value: "#3b82f6" },
+	{ name: t("Indigo"), value: "#6366f1" },
+	{ name: t("Violet"), value: "#8b5cf6" },
+	{ name: t("Purple"), value: "#a855f7" },
+	{ name: t("Pink"), value: "#ec4899" },
+	{ name: t("Rose"), value: "#f43f5e" },
 ] as const;
 
 /** Small emoji set for folder icons — matches the workspace icon picker's style. */

@@ -1,6 +1,7 @@
 import type { PdfZone } from "@StryveForms/api/services/pdf/model";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields, isFileField } from "@StryveForms/forms/values";
+import { t } from "@StryveForms/i18n/t";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -66,7 +67,7 @@ function labelForZone(zone: PdfZone, fields: FormField[]): string {
 				return `${labelFor.name} · label`;
 			}
 			const text = (zone.content ?? "").replace(STRIP_TAGS, "").trim();
-			return text || "Static text";
+			return text || t("Static text");
 		}
 		case "meta":
 			return zone.metaKey ? META_LABELS[zone.metaKey] : ZONE_TYPE_LABELS.meta;
@@ -285,7 +286,7 @@ export default function PdfTemplateEditor({
 				queryClient.invalidateQueries({
 					queryKey: trpc.pdf.get.queryKey({ id: template.id }),
 				});
-				toast.success("Template saved");
+				toast.success(t("Template saved"));
 			},
 		})
 	);

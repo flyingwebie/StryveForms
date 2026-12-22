@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Spinner } from "@StryveForms/ui/components/spinner";
 import { cn } from "@StryveForms/ui/lib/utils";
@@ -41,7 +42,7 @@ export function UploadTab({
 			});
 			onUploaded({ url });
 		} catch {
-			toast.error("Upload failed");
+			toast.error(t("Upload failed"));
 		} finally {
 			setUploading(false);
 		}
@@ -75,10 +76,12 @@ export function UploadTab({
 					<UploadCloudIcon className="size-6 text-muted-foreground" />
 				)}
 				<p className="font-medium text-sm">
-					{uploading ? "Uploading…" : "Drag an image here, or click to browse"}
+					{uploading
+						? t("Uploading…")
+						: t("Drag an image here, or click to browse")}
 				</p>
 				<p className="text-muted-foreground text-xs">
-					PNG, JPEG, GIF, WebP, SVG or AVIF.
+					{t("PNG, JPEG, GIF, WebP, SVG or AVIF.")}
 				</p>
 			</button>
 			<input
@@ -99,7 +102,7 @@ export function UploadTab({
 				type="button"
 				variant="outline"
 			>
-				Choose a file
+				{t("Choose a file")}
 			</Button>
 		</div>
 	);

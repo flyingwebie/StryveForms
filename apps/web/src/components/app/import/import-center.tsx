@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { EyeIcon, ShieldIcon, ZapIcon } from "lucide-react";
 import { useState } from "react";
 
@@ -11,9 +12,9 @@ import SourcePicker, { type ImportSourceId, SOURCES } from "./source-picker";
 import WizardSteps from "./wizard-steps";
 
 const TRUST_POINTS = [
-	{ icon: ShieldIcon, text: "Nothing is overwritten until you confirm" },
-	{ icon: EyeIcon, text: "Review every field before anything changes" },
-	{ icon: ZapIcon, text: "Most imports finish in a few minutes" },
+	{ icon: ShieldIcon, text: t("Nothing is overwritten until you confirm") },
+	{ icon: EyeIcon, text: t("Review every field before anything changes") },
+	{ icon: ZapIcon, text: t("Most imports finish in a few minutes") },
 ];
 
 /** Settings → Import: pick a source, then connect, choose, review and import. */
@@ -57,7 +58,7 @@ export default function ImportCenter({
 		return (
 			<div className="mx-auto max-w-4xl space-y-2">
 				<p className="text-muted-foreground text-sm">
-					Importing from {sourceName}
+					{t("Importing from {sourceName}", { sourceName })}
 				</p>
 				<StryveformsImportFlow onCancel={reset} />
 			</div>
@@ -85,10 +86,11 @@ export default function ImportCenter({
 	return (
 		<div className="space-y-8">
 			<div className="max-w-2xl space-y-3">
-				<h2 className="font-display text-4xl">Bring everything over.</h2>
+				<h2 className="font-display text-4xl">{t("Bring everything over.")}</h2>
 				<p className="text-muted-foreground text-sm">
-					Move your forms, submissions, files, and integrations from OpnForm,
-					JotForm, or a StryveForms backup.
+					{t(
+						"Move your forms, submissions, files, and integrations from OpnForm, JotForm, or a StryveForms backup."
+					)}
 				</p>
 				<div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 pt-1">
 					{TRUST_POINTS.map(({ icon: Icon, text }) => (
@@ -105,9 +107,11 @@ export default function ImportCenter({
 
 			<div className="space-y-3">
 				<div>
-					<h3 className="font-semibold text-base">Choose a source</h3>
+					<h3 className="font-semibold text-base">{t("Choose a source")}</h3>
 					<p className="text-muted-foreground text-sm">
-						Pick where you're importing from — you can always import more later.
+						{t(
+							"Pick where you're importing from — you can always import more later."
+						)}
 					</p>
 				</div>
 				<SourcePicker onPick={setSource} />

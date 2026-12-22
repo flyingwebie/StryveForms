@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { ShieldAlertIcon, XIcon } from "lucide-react";
@@ -27,11 +28,12 @@ export default function TwoFactorNudgeBanner() {
 		<div className="flex items-center gap-3 border-b bg-warning-soft px-4 py-2.5 text-sm text-warning">
 			<ShieldAlertIcon className="size-4 shrink-0" />
 			<p className="min-w-0 flex-1 truncate">
-				<span className="font-medium">Secure your account</span>
+				<span className="font-medium">{t("Secure your account")}</span>
 				<span className="hidden text-warning/80 sm:inline">
 					{" "}
-					— Add two-factor authentication to protect your account from
-					unauthorized access.
+					{t(
+						"— Add two-factor authentication to protect your account from unauthorized access."
+					)}
 				</span>
 			</p>
 			<Button
@@ -39,10 +41,10 @@ export default function TwoFactorNudgeBanner() {
 				size="sm"
 				variant="outline"
 			>
-				Enable 2FA
+				{t("Enable 2FA")}
 			</Button>
 			<button
-				aria-label="Dismiss"
+				aria-label={t("Dismiss")}
 				className="shrink-0 text-warning/70 hover:text-warning"
 				onClick={() => {
 					window.localStorage.setItem(DISMISSED_KEY, "1");

@@ -1,4 +1,6 @@
-"use client";
+import { t } from "@StryveForms/i18n/t";
+
+("use client");
 
 import { Button } from "@StryveForms/ui/components/button";
 import { cn } from "@StryveForms/ui/lib/utils";
@@ -108,7 +110,7 @@ function MessageScrollerButton({
 				<>
 					<ArrowDownIcon />
 					<span className="sr-only">
-						{direction === "end" ? "Scroll to end" : "Scroll to start"}
+						{direction === "end" ? t("Scroll to end") : t("Scroll to start")}
 					</span>
 				</>
 			)}

@@ -1,6 +1,7 @@
 import { effectiveFieldWidth } from "@StryveForms/forms/blocks";
 import { usesFieldWidths } from "@StryveForms/forms/presentation";
 import type { FieldWidth, FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { useSortable } from "@dnd-kit/sortable";
@@ -118,9 +119,9 @@ function ResizeHandle({
 
 const VISIBILITY_BADGES: Record<Visibility, string | null> = {
 	always: null,
-	hidden: "Always hidden",
-	"hide-when": "Hidden when its rule matches",
-	"show-when": "Shown only when its rule matches",
+	hidden: t("Always hidden"),
+	"hide-when": t("Hidden when its rule matches"),
+	"show-when": t("Shown only when its rule matches"),
 };
 
 /** Says when a field isn't simply always visible, since the canvas shows every field. */
@@ -138,7 +139,7 @@ function VisibilityBadge({
 	const Icon = hiddenNow ? EyeOffIcon : EyeIcon;
 	return (
 		<Badge className="mb-1.5 w-fit gap-1" variant="outline">
-			<Icon className="size-3" /> {label ?? "Hidden by logic"}
+			<Icon className="size-3" /> {label ?? t("Hidden by logic")}
 		</Badge>
 	);
 }
@@ -166,7 +167,7 @@ function BlockToolbar({
 			}`}
 		>
 			<button
-				aria-label="Drag to reorder"
+				aria-label={t("Drag to reorder")}
 				className="cursor-grab px-1 opacity-80 active:cursor-grabbing"
 				type="button"
 				{...dragAttributes}
@@ -181,7 +182,9 @@ function BlockToolbar({
 						updateField(field.id, { width: nextWidth(field.width ?? "full") })
 					}
 					size="icon-xs"
-					title={`Width: ${widthLabel(field.width ?? "full")}. Click to change.`}
+					title={t("Width: {width}. Click to change.", {
+						width: widthLabel(field.width ?? "full"),
+					})}
 					type="button"
 					variant="ghost"
 				>
@@ -194,7 +197,7 @@ function BlockToolbar({
 				className="text-background hover:bg-background/20 hover:text-background"
 				onClick={() => select(field.id)}
 				size="icon-xs"
-				title="Settings"
+				title={t("Settings")}
 				type="button"
 				variant="ghost"
 			>
@@ -204,7 +207,7 @@ function BlockToolbar({
 				className="text-background hover:bg-background/20 hover:text-background"
 				onClick={() => duplicateField(field.id)}
 				size="icon-xs"
-				title="Duplicate"
+				title={t("Duplicate")}
 				type="button"
 				variant="ghost"
 			>
@@ -214,7 +217,7 @@ function BlockToolbar({
 				className="text-background hover:bg-background/20 hover:text-background"
 				onClick={() => removeField(field.id)}
 				size="icon-xs"
-				title="Delete"
+				title={t("Delete")}
 				type="button"
 				variant="ghost"
 			>
@@ -313,7 +316,7 @@ export function FieldBlock({
 			 */}
 			{/* biome-ignore lint/a11y/useSemanticElements: a <button> here would nest inside field renderers that are themselves buttons (select, date, …), which is invalid HTML */}
 			<div
-				aria-label={`Select ${field.name}`}
+				aria-label={t("Select {name}", { name: field.name })}
 				className={`flex w-full flex-col rounded-lg border-2 p-2 text-left transition-colors ${
 					selected ? "border-primary" : "border-transparent hover:border-border"
 				} ${effectiveHidden ? "opacity-50" : ""}`}
@@ -331,7 +334,7 @@ export function FieldBlock({
 				{isPageBreak ? (
 					<div className="flex items-center gap-2 border-t py-3 text-muted-foreground text-xs">
 						<BlockIcon className="size-3.5" name="SeparatorHorizontal" />
-						Page break
+						{t("Page break")}
 					</div>
 				) : (
 					<div className="pointer-events-none">
@@ -376,7 +379,7 @@ export function FieldBlock({
 			) : null}
 			{readOnly || !onInsertAfter ? null : (
 				<button
-					aria-label={`Insert a block after ${field.name}`}
+					aria-label={t("Insert a block after {name}", { name: field.name })}
 					className="absolute inset-x-0 -bottom-3 z-20 flex justify-center opacity-0 group-hover:opacity-100"
 					onClick={(e) => {
 						e.stopPropagation();

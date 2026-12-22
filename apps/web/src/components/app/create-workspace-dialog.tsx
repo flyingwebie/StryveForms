@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -42,7 +43,7 @@ export default function CreateWorkspaceDialog({
 				await queryClient.invalidateQueries({
 					queryKey: trpc.workspace.list.queryKey(),
 				});
-				toast.success("Workspace created");
+				toast.success(t("Workspace created"));
 				onCreated(data.id);
 				onOpenChange(false);
 				setName("");
@@ -54,9 +55,9 @@ export default function CreateWorkspaceDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent>
 				<DialogHeader>
-					<DialogTitle>New workspace</DialogTitle>
+					<DialogTitle>{t("New workspace")}</DialogTitle>
 					<DialogDescription>
-						A workspace groups forms, folders, and teammates.
+						{t("A workspace groups forms, folders, and teammates.")}
 					</DialogDescription>
 				</DialogHeader>
 				<form
@@ -69,28 +70,28 @@ export default function CreateWorkspaceDialog({
 					}}
 				>
 					<div className="space-y-1.5">
-						<Label>Icon</Label>
+						<Label>{t("Icon")}</Label>
 						<IconPicker
 							color={instance?.primaryColor}
-							label="workspace icon"
+							label={t("workspace icon")}
 							onChange={(next) => setIcon(next ?? DEFAULT_ICON)}
 							value={icon}
 						/>
 					</div>
 					<div className="space-y-2">
-						<Label htmlFor="workspace-name">Name</Label>
+						<Label htmlFor="workspace-name">{t("Name")}</Label>
 						<Input
 							autoFocus
 							id="workspace-name"
 							onChange={(event) => setName(event.target.value)}
-							placeholder="Acme Inc."
+							placeholder={t("Acme Inc.")}
 							value={name}
 						/>
 					</div>
 					<DialogFooter>
 						<Button disabled={!name.trim() || create.isPending} type="submit">
 							<PlusIcon />
-							{create.isPending ? "Creating…" : "Create workspace"}
+							{create.isPending ? t("Creating…") : t("Create workspace")}
 						</Button>
 					</DialogFooter>
 				</form>

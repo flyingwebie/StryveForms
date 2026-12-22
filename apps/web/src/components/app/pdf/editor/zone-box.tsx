@@ -1,4 +1,5 @@
 import type { PdfZone } from "@StryveForms/api/services/pdf/model";
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { useRef } from "react";
 
@@ -84,7 +85,7 @@ export default function ZoneBox({
 				<span className="truncate">{label}</span>
 			</div>
 			<button
-				aria-label="Resize zone"
+				aria-label={t("Resize zone")}
 				className="absolute right-0 bottom-0 size-2.5 translate-x-1/2 translate-y-1/2 cursor-nwse-resize rounded-full border border-background bg-primary opacity-0 group-hover:opacity-100 data-selected:opacity-100"
 				data-selected={selected || undefined}
 				onPointerDown={(e) => startDrag(e, "resize")}

@@ -1,4 +1,5 @@
 import { isJobActive } from "@StryveForms/api/lib/job-lifecycle";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -22,14 +23,21 @@ import {
 	RefreshCwIcon,
 } from "lucide-react";
 import { toast } from "sonner";
-
 import { apiBase } from "@/lib/api-url";
 import { formatTrpcError } from "@/lib/format-trpc-error";
+import { dateLocale } from "@/lib/i18n";
+import { jobStatusLabel } from "@/lib/labels";
 import { type RouterOutputs, useTRPC } from "@/utils/trpc";
 
 type Job = RouterOutputs["backupAdmin"]["jobs"][number];
 
 const POLL_MS = 3000;
+
+const TRIGGER_LABELS: Record<string, string> = {
+	manual: t("Manual"),
+	safety: t("Safety copy"),
+	scheduled: t("Scheduled"),
+};
 
 const STATUS_VARIANT: Record<
 	string,
@@ -49,9 +57,9 @@ function daysUntil(date: string | null): string | null {
 	const MS_PER_DAY = 86_400_000;
 	const days = Math.ceil((new Date(date).getTime() - Date.now()) / MS_PER_DAY);
 	if (days <= 0) {
-		return "today";
+		return t("today");
 	}
-	return `in ${days} day${days === 1 ? "" : "s"}`;
+	return t("in {days, plural, one {# day} other {# days}}", { days });
 }
 
 function formatSize(bytes: number | null): string {
@@ -79,23 +87,26 @@ function JobRow({
 		<TableRow className="h-13">
 			<TableCell>
 				<span className="font-medium">
-					{job.startedAt ? new Date(job.startedAt).toLocaleString() : "—"}
+					{job.startedAt
+						? new Date(job.startedAt).toLocaleString(dateLocale())
+						: "—"}
 				</span>
 				{expiry ? (
 					<span className="block text-subtle-foreground text-xs">
-						Deleted {expiry}
+						{t("Will be deleted {expiry}", { expiry })}
 					</span>
 				) : null}
 			</TableCell>
 			<TableCell className="text-right font-mono text-muted-foreground text-xs">
 				{formatSize(job.sizeBytes)}
 			</TableCell>
-			<TableCell className="text-muted-foreground text-xs capitalize">
-				{job.kind === "instance_restore" ? "Restore" : "Backup"} · {job.trigger}
+			<TableCell className="text-muted-foreground text-xs">
+				{job.kind === "instance_restore" ? t("Restore") : t("Backup")} ·{" "}
+				{TRIGGER_LABELS[job.trigger] ?? job.trigger}
 			</TableCell>
 			<TableCell>
 				<Badge variant={STATUS_VARIANT[job.status] ?? "neutral"}>
-					{job.status}
+					{jobStatusLabel(job.status)}
 				</Badge>
 				{job.error ? (
 					<span className="block max-w-56 truncate text-destructive text-xs">
@@ -106,7 +117,7 @@ function JobRow({
 			<TableCell className="text-right">
 				{job.fileKey ? (
 					<Button
-						aria-label="Download backup"
+						aria-label={t("Download backup")}
 						render={
 							<a href={`${apiBase()}/api/backups/jobs/${job.id}/download`} />
 						}
@@ -118,7 +129,7 @@ function JobRow({
 				) : null}
 				{failed ? (
 					<Button
-						aria-label="Retry backup"
+						aria-label={t("Retry backup")}
 						disabled={retryDisabled}
 						onClick={onRetry}
 						size="icon-sm"
@@ -159,7 +170,7 @@ export default function HistoryCard() {
 		trpc.backupAdmin.backupNow.mutationOptions({
 			onError: (error) => toast.error(formatTrpcError(error)),
 			onSuccess: async () => {
-				toast.success("Backup started");
+				toast.success(t("Backup started"));
 				await queryClient.invalidateQueries({
 					queryKey: trpc.backupAdmin.jobs.queryKey(),
 				});
@@ -171,9 +182,9 @@ export default function HistoryCard() {
 		<section className="space-y-4">
 			<div className="flex items-start justify-between gap-4">
 				<div>
-					<h3 className="font-semibold text-base">Backup history</h3>
+					<h3 className="font-semibold text-base">{t("Backup history")}</h3>
 					<p className="text-[13px] text-subtle-foreground">
-						Manual and scheduled backups.
+						{t("Manual and scheduled backups.")}
 					</p>
 				</div>
 				<Button
@@ -182,16 +193,16 @@ export default function HistoryCard() {
 					type="button"
 				>
 					<ArchiveIcon />
-					{backupNow.isPending ? "Starting…" : "Backup now"}
+					{backupNow.isPending ? t("Starting…") : t("Backup now")}
 				</Button>
 			</div>
 
 			{jobs.data && jobs.data.length === 0 ? (
 				<Empty className="rounded-xl border border-dashed bg-subtle/50">
 					<HistoryIcon className="size-8 text-subtle-foreground" />
-					<EmptyTitle>No backups yet</EmptyTitle>
+					<EmptyTitle>{t("No backups yet")}</EmptyTitle>
 					<EmptyDescription>
-						Run one above, or turn on a schedule.
+						{t("Run one above, or turn on a schedule.")}
 					</EmptyDescription>
 				</Empty>
 			) : null}
@@ -202,16 +213,16 @@ export default function HistoryCard() {
 						<TableHeader>
 							<TableRow className="bg-subtle hover:bg-subtle">
 								<TableHead className="text-subtle-foreground text-xs uppercase tracking-wide">
-									Date
+									{t("Date")}
 								</TableHead>
 								<TableHead className="text-right text-subtle-foreground text-xs uppercase tracking-wide">
-									Size
+									{t("Size")}
 								</TableHead>
 								<TableHead className="text-subtle-foreground text-xs uppercase tracking-wide">
-									Destination
+									{t("Destination")}
 								</TableHead>
 								<TableHead className="text-subtle-foreground text-xs uppercase tracking-wide">
-									Status
+									{t("Status")}
 								</TableHead>
 								<TableHead className="w-10" />
 							</TableRow>

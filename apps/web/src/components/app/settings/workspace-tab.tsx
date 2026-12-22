@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -43,7 +44,7 @@ export default function WorkspaceSettingsTab({
 				await queryClient.invalidateQueries({
 					queryKey: trpc.workspace.list.queryKey(),
 				});
-				toast.success("Workspace updated");
+				toast.success(t("Workspace updated"));
 			},
 		})
 	);
@@ -54,7 +55,7 @@ export default function WorkspaceSettingsTab({
 				await queryClient.invalidateQueries({
 					queryKey: trpc.workspace.list.queryKey(),
 				});
-				toast.success("Workspace deleted");
+				toast.success(t("Workspace deleted"));
 				navigate({ to: "/dashboard" });
 			},
 		})
@@ -73,15 +74,17 @@ export default function WorkspaceSettingsTab({
 		<div className="space-y-10">
 			<SettingsSection>
 				<SettingsRow
-					description="Shown in the sidebar, browser tab, and shared links."
-					label="Workspace icon"
+					description={t(
+						"Shown in the sidebar, browser tab, and shared links."
+					)}
+					label={t("Workspace icon")}
 				>
 					<div className="flex items-center gap-2">
 						<IconPicker
 							allowUpload
 							color={iconColor}
 							disabled={!isAdmin}
-							label="workspace icon"
+							label={t("workspace icon")}
 							onChange={(next) => setIcon(next ?? DEFAULT_ICON)}
 							triggerClassName="size-10"
 							value={icon}
@@ -90,11 +93,11 @@ export default function WorkspaceSettingsTab({
 					</div>
 				</SettingsRow>
 				<SettingsRow
-					description="Appears in page titles, emails, and the sidebar."
-					label="Workspace name"
+					description={t("Appears in page titles, emails, and the sidebar.")}
+					label={t("Workspace name")}
 				>
 					<Input
-						aria-label="Workspace name"
+						aria-label={t("Workspace name")}
 						disabled={!isAdmin}
 						onChange={(event) => setName(event.target.value)}
 						value={name}
@@ -105,7 +108,7 @@ export default function WorkspaceSettingsTab({
 			{isAdmin && dirty ? (
 				<SettingsFooter>
 					<Button onClick={discard} type="button" variant="outline">
-						Discard
+						{t("Discard")}
 					</Button>
 					<Button
 						disabled={update.isPending || !name.trim()}
@@ -117,19 +120,25 @@ export default function WorkspaceSettingsTab({
 							})
 						}
 					>
-						{update.isPending ? "Saving…" : "Save changes"}
+						{update.isPending ? t("Saving…") : t("Save changes")}
 					</Button>
 				</SettingsFooter>
 			) : null}
 
 			{isAdmin && (
 				<SettingsSection
-					description="These actions are irreversible. Please proceed with caution."
-					title="Danger zone"
+					description={t(
+						"These actions are irreversible. Please proceed with caution."
+					)}
+					title={t("Danger zone")}
 				>
 					<SettingsRow
-						description="Permanently deletes this workspace, its forms, submissions, and files. This can't be undone."
-						label={<span className="text-destructive">Delete workspace</span>}
+						description={t(
+							"Permanently deletes this workspace, its forms, submissions, and files. This can't be undone."
+						)}
+						label={
+							<span className="text-destructive">{t("Delete workspace")}</span>
+						}
 					>
 						<div className="flex justify-end sm:justify-start">
 							<Button
@@ -137,22 +146,19 @@ export default function WorkspaceSettingsTab({
 								onClick={() => setDeleteOpen(true)}
 								variant="destructive"
 							>
-								<TrashIcon /> Delete workspace
+								<TrashIcon /> {t("Delete workspace")}
 							</Button>
 						</div>
 						<ConfirmDialog
-							confirmLabel="Delete workspace"
-							description={
-								<>
-									This permanently removes the workspace, its forms, all
-									submissions, and uploaded files. This can't be undone.
-								</>
-							}
+							confirmLabel={t("Delete workspace")}
+							description={t(
+								"This permanently removes the workspace, its forms, all submissions, and uploaded files. This can't be undone."
+							)}
 							loading={remove.isPending}
 							onConfirm={() => remove.mutate({ id: workspace.id })}
 							onOpenChange={setDeleteOpen}
 							open={deleteOpen}
-							title={`Delete "${workspace.name}"?`}
+							title={t('Delete "{name}"?', { name: workspace.name })}
 						/>
 					</SettingsRow>
 				</SettingsSection>

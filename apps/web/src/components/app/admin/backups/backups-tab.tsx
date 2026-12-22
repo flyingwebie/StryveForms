@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { UploadIcon } from "lucide-react";
@@ -31,7 +32,7 @@ export default function AdminBackupsTab() {
 					type="button"
 					variant="outline"
 				>
-					<UploadIcon /> Restore from a backup
+					<UploadIcon /> {t("Restore from a backup")}
 				</Button>
 			</div>
 

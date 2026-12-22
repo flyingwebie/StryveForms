@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 /**
  * The AI chat shown in the editor's left column ("AI" tab, wired up by the
  * editor engineer). A compact, per-form assistant: a dropdown of this
@@ -35,9 +36,9 @@ import { useTRPC } from "@/utils/trpc";
 
 /** Shown as starter chips when this form has no chats yet. */
 const EDITOR_SUGGESTIONS = [
-	"Add a phone field",
-	"Make this form shorter",
-	"Summarise the latest responses",
+	t("Add a phone field"),
+	t("Make this form shorter"),
+	t("Summarise the latest responses"),
 ];
 
 /** No provider configured yet — same message as the Assistant page's empty state, scaled down. */
@@ -48,9 +49,13 @@ function NoProviderEmptyState() {
 				<EmptyMedia variant="icon">
 					<KeyRoundIcon />
 				</EmptyMedia>
-				<EmptyTitle className="text-sm">No AI provider configured</EmptyTitle>
+				<EmptyTitle className="text-sm">
+					{t("No AI provider configured")}
+				</EmptyTitle>
 				<EmptyDescription className="text-xs">
-					Add an API key in Settings → AI assistant to chat about this form.
+					{t(
+						"Add an API key in Settings → AI assistant to chat about this form."
+					)}
 				</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
@@ -59,7 +64,7 @@ function NoProviderEmptyState() {
 					size="sm"
 					variant="outline"
 				>
-					Open settings
+					{t("Open settings")}
 				</Button>
 			</EmptyContent>
 		</Empty>
@@ -75,7 +80,7 @@ function StartState({
 	return (
 		<div className="flex h-full flex-col items-center justify-center gap-3 p-4 text-center">
 			<p className="text-muted-foreground text-xs">
-				Ask the assistant to change this form, or about its responses.
+				{t("Ask the assistant to change this form, or about its responses.")}
 			</p>
 			<div className="flex flex-wrap justify-center gap-1.5">
 				{EDITOR_SUGGESTIONS.map((suggestion) => (
@@ -221,11 +226,11 @@ export default function EditorAiPanel({
 					</Select>
 				) : (
 					<span className="flex-1 truncate text-muted-foreground text-xs">
-						No chats yet for this form
+						{t("No chats yet for this form")}
 					</span>
 				)}
 				<Button
-					aria-label="New chat"
+					aria-label={t("New chat")}
 					disabled={createChat.isPending}
 					onClick={() => startNewChat()}
 					size="icon-sm"

@@ -2,6 +2,7 @@ import {
 	AVAILABILITY_LABELS,
 	type FormAvailability,
 } from "@StryveForms/forms/availability";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
@@ -150,12 +151,12 @@ function FormsTable({
 						<TableHead className="w-10">
 							<Checkbox checked={allSelected} onCheckedChange={onToggleAll} />
 						</TableHead>
-						<TableHead>Title</TableHead>
-						<TableHead>Status</TableHead>
-						<TableHead>Folder</TableHead>
-						<TableHead className="text-right">Submissions</TableHead>
-						<TableHead className="text-right">Views</TableHead>
-						<TableHead>Updated</TableHead>
+						<TableHead>{t("Title")}</TableHead>
+						<TableHead>{t("Status")}</TableHead>
+						<TableHead>{t("Folder")}</TableHead>
+						<TableHead className="text-right">{t("Submissions")}</TableHead>
+						<TableHead className="text-right">{t("Views")}</TableHead>
+						<TableHead>{t("Updated")}</TableHead>
 						<TableHead className="w-10" />
 					</TableRow>
 				</TableHeader>
@@ -191,7 +192,7 @@ function FormsTable({
 									<StatusBadge availability={form.availability} />
 								</TableCell>
 								<TableCell className="text-muted-foreground">
-									{folder?.name ?? "No folder"}
+									{folder?.name ?? t("No folder")}
 								</TableCell>
 								<TableCell className="text-right">
 									{form.submissionsCount}
@@ -254,7 +255,7 @@ function FormsToolbar({
 				<Input
 					className="pl-8"
 					onChange={(event) => onSearchChange(event.target.value)}
-					placeholder="Search forms…"
+					placeholder={t("Search forms…")}
 					value={search}
 				/>
 			</div>
@@ -263,59 +264,60 @@ function FormsToolbar({
 				value={status}
 			>
 				<TabsList>
-					<TabsTrigger value="all">All</TabsTrigger>
+					<TabsTrigger value="all">{t("All")}</TabsTrigger>
 					{FORM_AVAILABILITY_TABS.map((value) => (
 						<TabsTrigger key={value} value={value}>
-							{AVAILABILITY_LABELS[value]}
+							{t(AVAILABILITY_LABELS[value])}
 						</TabsTrigger>
 					))}
 				</TabsList>
 			</Tabs>
 			<Select
 				items={[
-					{ label: "Tags", value: "all" },
-					...tags.map((t) => ({ label: t, value: t })),
+					{ label: t("Tags"), value: "all" },
+					...tags.map((name) => ({ label: name, value: name })),
 				]}
 				onValueChange={(value) => onTagChange(value ?? "all")}
 				value={tag}
 			>
 				<SelectTrigger>
 					<TagIcon className="size-4 text-muted-foreground" />
-					<SelectValue placeholder="Tags" />
+					<SelectValue placeholder={t("Tags")} />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value="all">All tags</SelectItem>
+					<SelectItem value="all">{t("All tags")}</SelectItem>
 					{tags.length === 0 ? (
 						<p className="max-w-56 px-2 py-1.5 text-muted-foreground text-xs">
-							No tags yet. Add them from a form's ⋯ menu → Tags…, or select
-							several forms and use Tags in the action bar.
+							{t(
+								"No tags yet. Add them from a form's ⋯ menu → Tags…, or select several forms and use Tags in the action bar."
+							)}
 						</p>
 					) : null}
-					{tags.map((t) => (
-						<SelectItem key={t} value={t}>
-							{t}
+					{tags.map((name) => (
+						<SelectItem key={name} value={name}>
+							{name}
 						</SelectItem>
 					))}
 				</SelectContent>
 			</Select>
 			<Select
 				items={[
-					{ label: "Last updated", value: "updated" },
-					{ label: "Date created", value: "created" },
-					{ label: "Title", value: "title" },
-					{ label: "Submissions", value: "submissions" },
+					{ label: t("Last updated"), value: "updated" },
+					{ label: t("Date created"), value: "created" },
+					{ label: t("Title"), value: "title" },
+					{ label: t("Submissions"), value: "submissions" },
 				]}
 				onValueChange={(value) => onSortChange(value as SortKey)}
 				value={sortBy}
 			>
-				<SelectTrigger className="w-40">
+				<SelectTrigger className="min-w-40">
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value="updated">Last updated</SelectItem>
-					<SelectItem value="created">Date created</SelectItem>
-					<SelectItem value="title">Title</SelectItem>
-					<SelectItem value="submissions">Submissions</SelectItem>
+					<SelectItem value="updated">{t("Last updated")}</SelectItem>
+					<SelectItem value="created">{t("Date created")}</SelectItem>
+					<SelectItem value="title">{t("Title")}</SelectItem>
+					<SelectItem value="submissions">{t("Submissions")}</SelectItem>
 				</SelectContent>
 			</Select>
 
@@ -326,13 +328,13 @@ function FormsToolbar({
 					size="sm"
 					variant="ghost"
 				>
-					{allSelected ? "Deselect all" : "Select all"}
+					{allSelected ? t("Deselect all") : t("Select all")}
 				</Button>
 			) : null}
 
 			<div className="ml-auto flex items-center gap-1 rounded-lg border border-border p-0.5">
 				<Button
-					aria-label="List view"
+					aria-label={t("List view")}
 					onClick={() => onViewChange("list")}
 					size="icon-sm"
 					variant={view === "list" ? "secondary" : "ghost"}
@@ -340,7 +342,7 @@ function FormsToolbar({
 					<ListIcon />
 				</Button>
 				<Button
-					aria-label="Grid view"
+					aria-label={t("Grid view")}
 					onClick={() => onViewChange("grid")}
 					size="icon-sm"
 					variant={view === "grid" ? "secondary" : "ghost"}
@@ -348,7 +350,7 @@ function FormsToolbar({
 					<LayoutGridIcon />
 				</Button>
 				<Button
-					aria-label="Table view"
+					aria-label={t("Table view")}
 					onClick={() => onViewChange("table")}
 					size="icon-sm"
 					variant={view === "table" ? "secondary" : "ghost"}
@@ -413,19 +415,20 @@ function FormsListContent({
 						<FileTextIcon />
 					</EmptyMedia>
 					<EmptyTitle className="font-display font-normal text-3xl tracking-normal">
-						No forms yet
+						{t("No forms yet")}
 					</EmptyTitle>
 					<EmptyDescription>
-						Create your first form from scratch, start with a template, or bring
-						your forms over from OpnForm.
+						{t(
+							"Create your first form from scratch, start with a template, or bring your forms over from OpnForm."
+						)}
 					</EmptyDescription>
 				</EmptyHeader>
 				<EmptyContent className="flex-row flex-wrap justify-center">
 					<Button onClick={onCreateForm}>
-						<FileTextIcon /> Create form
+						<FileTextIcon /> {t("Create form")}
 					</Button>
 					<Button render={<Link to="/dashboard/templates" />} variant="outline">
-						<LayoutTemplateIcon /> Start from a template
+						<LayoutTemplateIcon /> {t("Start from a template")}
 					</Button>
 					<Button
 						render={
@@ -433,7 +436,7 @@ function FormsListContent({
 						}
 						variant="outline"
 					>
-						<UploadCloudIcon /> Import forms
+						<UploadCloudIcon /> {t("Import forms")}
 					</Button>
 				</EmptyContent>
 			</Empty>
@@ -446,9 +449,9 @@ function FormsListContent({
 					<EmptyMedia variant="icon">
 						<SearchIcon />
 					</EmptyMedia>
-					<EmptyTitle>No matching forms</EmptyTitle>
+					<EmptyTitle>{t("No matching forms")}</EmptyTitle>
 					<EmptyDescription>
-						Try a different search term or clear the filters.
+						{t("Try a different search term or clear the filters.")}
 					</EmptyDescription>
 				</EmptyHeader>
 			</Empty>
@@ -574,7 +577,7 @@ function RouteComponent() {
 	const activeFolderHasChildren =
 		activeFolder && folders.some((f) => f.parentId === activeFolder.id);
 	const title =
-		folder === NO_FOLDER ? "No folder" : (activeFolder?.name ?? "Forms");
+		folder === NO_FOLDER ? t("No folder") : (activeFolder?.name ?? t("Forms"));
 
 	return (
 		<PageBody>
@@ -583,7 +586,7 @@ function RouteComponent() {
 					<>
 						{folder ? (
 							<Button onClick={() => navigate({ search: {} })} variant="ghost">
-								<XIcon /> Clear folder filter
+								<XIcon /> {t("Clear folder filter")}
 							</Button>
 						) : (
 							<Button
@@ -592,20 +595,24 @@ function RouteComponent() {
 								}
 								variant="outline"
 							>
-								<UploadCloudIcon /> Import
+								<UploadCloudIcon /> {t("Import")}
 							</Button>
 						)}
 						<Button onClick={() => setNewFormOpen(true)}>
-							<FileTextIcon /> New form
+							<FileTextIcon /> {t("New form")}
 						</Button>
 					</>
 				}
 				description={
 					activeFolderHasChildren
-						? `Showing forms in ${activeFolder.name} and its subfolders.`
+						? t("Showing forms in {name} and its subfolders.", {
+								name: activeFolder.name,
+							})
 						: undefined
 				}
-				eyebrow={`${allForms.length} form${allForms.length === 1 ? "" : "s"}`}
+				eyebrow={t("{count, plural, one {# form} other {# forms}}", {
+					count: allForms.length,
+				})}
 				title={title}
 			/>
 

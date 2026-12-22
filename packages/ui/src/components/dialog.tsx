@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
@@ -68,7 +69,7 @@ function DialogContent({
 						}
 					>
 						<XIcon />
-						<span className="sr-only">Close</span>
+						<span className="sr-only">{t("Close")}</span>
 					</DialogPrimitive.Close>
 				)}
 			</DialogPrimitive.Popup>
@@ -106,7 +107,7 @@ function DialogFooter({
 			{children}
 			{showCloseButton && (
 				<DialogPrimitive.Close render={<Button variant="outline" />}>
-					Close
+					{t("Close")}
 				</DialogPrimitive.Close>
 			)}
 		</div>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Label } from "@StryveForms/ui/components/label";
 import { useForm } from "@tanstack/react-form";
@@ -28,14 +29,16 @@ function RouteComponent() {
 		defaultValues: { password: "", confirmPassword: "" },
 		onSubmit: async ({ value }) => {
 			if (!token) {
-				toast.error("This reset link is invalid.");
+				toast.error(t("This reset link is invalid."));
 				return;
 			}
 			await authClient.resetPassword(
 				{ newPassword: value.password, token },
 				{
 					onSuccess: () => {
-						toast.success("Password updated. Sign in with your new password.");
+						toast.success(
+							t("Password updated. Sign in with your new password.")
+						);
 						navigate({ to: "/login" });
 					},
 					onError: (resetError) => {
@@ -49,11 +52,13 @@ function RouteComponent() {
 		validators: {
 			onSubmit: z
 				.object({
-					password: z.string().min(8, "Password must be at least 8 characters"),
+					password: z
+						.string()
+						.min(8, t("Password must be at least 8 characters")),
 					confirmPassword: z.string(),
 				})
 				.refine((value) => value.password === value.confirmPassword, {
-					message: "Passwords don't match",
+					message: t("Passwords don't match"),
 					path: ["confirmPassword"],
 				}),
 		},
@@ -71,15 +76,16 @@ function RouteComponent() {
 						</span>
 						<div className="space-y-1">
 							<h1 className="font-semibold text-xl tracking-tight">
-								This link has expired
+								{t("This link has expired")}
 							</h1>
 							<p className="text-muted-foreground text-sm">
-								Password reset links expire after 1 hour. Request a new one to
-								continue.
+								{t(
+									"Password reset links expire after 1 hour. Request a new one to continue."
+								)}
 							</p>
 						</div>
 						<Button className="w-full" render={<Link to="/forgot-password" />}>
-							Request a new one
+							{t("Request a new one")}
 						</Button>
 					</div>
 				) : (
@@ -90,10 +96,10 @@ function RouteComponent() {
 							</span>
 							<div className="space-y-1">
 								<h1 className="font-semibold text-xl tracking-tight">
-									Set a new password
+									{t("Set a new password")}
 								</h1>
 								<p className="text-muted-foreground text-sm">
-									Choose a strong password you haven't used before.
+									{t("Choose a strong password you haven't used before.")}
 								</p>
 							</div>
 						</div>
@@ -108,7 +114,7 @@ function RouteComponent() {
 							<form.Field name="password">
 								{(field) => (
 									<div className="space-y-2">
-										<Label htmlFor={field.name}>New password</Label>
+										<Label htmlFor={field.name}>{t("New password")}</Label>
 										<PasswordInput
 											autoComplete="new-password"
 											id={field.name}
@@ -128,7 +134,7 @@ function RouteComponent() {
 											))
 										) : (
 											<p className="text-subtle-foreground text-xs">
-												At least 8 characters
+												{t("At least 8 characters")}
 											</p>
 										)}
 									</div>
@@ -138,7 +144,7 @@ function RouteComponent() {
 							<form.Field name="confirmPassword">
 								{(field) => (
 									<div className="space-y-2">
-										<Label htmlFor={field.name}>Confirm password</Label>
+										<Label htmlFor={field.name}>{t("Confirm password")}</Label>
 										<PasswordInput
 											autoComplete="new-password"
 											id={field.name}
@@ -171,7 +177,7 @@ function RouteComponent() {
 										disabled={!canSubmit || isSubmitting}
 										type="submit"
 									>
-										{isSubmitting ? "Updating…" : "Update password"}
+										{isSubmitting ? t("Updating…") : t("Update password")}
 									</Button>
 								)}
 							</form.Subscribe>

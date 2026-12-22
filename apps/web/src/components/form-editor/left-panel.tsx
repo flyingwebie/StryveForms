@@ -1,4 +1,5 @@
 import { usesPages } from "@StryveForms/forms/presentation";
+import { t } from "@StryveForms/i18n/t";
 import {
 	Tabs,
 	TabsContent,
@@ -27,32 +28,32 @@ export function LeftPanel() {
 			value={tab}
 		>
 			<div className="border-b px-3">
-				<TabsList className="w-full justify-start gap-4 p-0" variant="line">
+				<TabsList className="w-full justify-start gap-2 p-0" variant="line">
 					<TabsTrigger
 						className="flex-none gap-1 px-0.5 py-3 text-[13px] [&_svg]:size-3.5"
 						value="build"
 					>
-						<LayersIcon /> Build
+						<LayersIcon /> {t("Build")}
 					</TabsTrigger>
 					{showPages ? (
 						<TabsTrigger
 							className="flex-none gap-1 px-0.5 py-3 text-[13px] [&_svg]:size-3.5"
 							value="pages"
 						>
-							<FilesIcon /> Pages
+							<FilesIcon /> {t("Pages")}
 						</TabsTrigger>
 					) : null}
 					<TabsTrigger
 						className="flex-none gap-1 px-0.5 py-3 text-[13px] [&_svg]:size-3.5"
 						value="design"
 					>
-						<PaletteIcon /> Design
+						<PaletteIcon /> {t("Design")}
 					</TabsTrigger>
 					<TabsTrigger
 						className="flex-none gap-1 px-0.5 py-3 text-[13px] [&_svg]:size-3.5"
 						value="ai"
 					>
-						<SparklesIcon /> AI
+						<SparklesIcon /> {t("AI")}
 					</TabsTrigger>
 				</TabsList>
 			</div>

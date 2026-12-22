@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -9,9 +10,9 @@ import AuthShell from "@/components/app/auth/auth-shell";
 import { authClient } from "@/lib/auth-client";
 
 const SCOPE_LABELS: Record<string, string> = {
-	offline_access: "stay connected without signing in again",
-	"mcp:read": "view your workspaces, forms and submissions",
-	"mcp:write": "create, edit and publish forms on your behalf",
+	offline_access: t("stay connected without signing in again"),
+	"mcp:read": t("view your workspaces, forms and submissions"),
+	"mcp:write": t("create, edit and publish forms on your behalf"),
 };
 
 const searchSchema = z.object({ user_code: z.string() });
@@ -51,12 +52,12 @@ function ResultCard({ approved }: { approved: boolean }) {
 			</span>
 			<div className="space-y-1">
 				<h1 className="font-semibold text-xl tracking-tight">
-					{approved ? "Device connected" : "Request denied"}
+					{approved ? t("Device connected") : t("Request denied")}
 				</h1>
 				<p className="text-muted-foreground text-sm">
 					{approved
-						? "You can now close this window and return to your device."
-						: "This device was not approved. You can close this window."}
+						? t("You can now close this window and return to your device.")
+						: t("This device was not approved. You can close this window.")}
 				</p>
 			</div>
 		</div>
@@ -90,7 +91,7 @@ function RouteComponent() {
 		setPending(false);
 		if (respondError) {
 			setError(
-				respondError.error_description ?? "Something went wrong. Try again."
+				respondError.error_description ?? t("Something went wrong. Try again.")
 			);
 			return;
 		}
@@ -115,10 +116,12 @@ function RouteComponent() {
 							</span>
 							<div className="space-y-1">
 								<h1 className="font-semibold text-xl tracking-tight">
-									Approve this device?
+									{t("Approve this device?")}
 								</h1>
 								<p className="text-muted-foreground text-sm">
-									It will sign in as you — {session?.user.email ?? "you"}.
+									{t("It will sign in as you — {email}.", {
+										email: session?.user.email ?? t("you"),
+									})}
 								</p>
 							</div>
 						</div>
@@ -129,10 +132,13 @@ function RouteComponent() {
 							</span>
 							<div className="min-w-0">
 								<p className="truncate font-semibold text-sm">
-									{request.data?.client_id ?? "This device"}
+									{request.data?.client_id ?? t("This device")}
 								</p>
 								<p className="truncate text-muted-foreground text-xs">
-									Code <span className="font-mono">{userCode}</span>
+									{tr("Code <0>{userCode}</0>", {
+										0: (text) => <span className="font-mono">{text}</span>,
+										userCode,
+									})}
 								</p>
 							</div>
 						</div>
@@ -140,7 +146,9 @@ function RouteComponent() {
 						{scopes.length > 0 ? (
 							<ul className="space-y-1.5 text-muted-foreground text-sm">
 								{scopes.map((label) => (
-									<li key={label}>It will be able to {label}.</li>
+									<li key={label}>
+										{t("It will be able to {label}.", { label })}
+									</li>
 								))}
 							</ul>
 						) : null}
@@ -154,14 +162,14 @@ function RouteComponent() {
 								onClick={() => respond("deny")}
 								variant="outline"
 							>
-								Deny
+								{t("Deny")}
 							</Button>
 							<Button
 								className="flex-1"
 								disabled={pending}
 								onClick={() => respond("approve")}
 							>
-								Approve
+								{t("Approve")}
 							</Button>
 						</div>
 					</div>

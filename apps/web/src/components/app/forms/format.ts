@@ -1,3 +1,5 @@
+import { t } from "@StryveForms/i18n/t";
+
 const MINUTE = 60;
 const HOUR = MINUTE * 60;
 const DAY = HOUR * 24;
@@ -14,22 +16,34 @@ export function formatRelativeTime(value: Date | string): string {
 	);
 
 	if (diffSeconds < MINUTE) {
-		return "just now";
+		return t("just now");
 	}
 	if (diffSeconds < HOUR) {
-		return `${Math.round(diffSeconds / MINUTE)}m ago`;
+		return t("{diffSeconds}m ago", {
+			diffSeconds: Math.round(diffSeconds / MINUTE),
+		});
 	}
 	if (diffSeconds < DAY) {
-		return `${Math.round(diffSeconds / HOUR)}h ago`;
+		return t("{diffSeconds}h ago", {
+			diffSeconds: Math.round(diffSeconds / HOUR),
+		});
 	}
 	if (diffSeconds < WEEK) {
-		return `${Math.round(diffSeconds / DAY)}d ago`;
+		return t("{diffSeconds}d ago", {
+			diffSeconds: Math.round(diffSeconds / DAY),
+		});
 	}
 	if (diffSeconds < MONTH) {
-		return `${Math.round(diffSeconds / WEEK)}w ago`;
+		return t("{diffSeconds}w ago", {
+			diffSeconds: Math.round(diffSeconds / WEEK),
+		});
 	}
 	if (diffSeconds < YEAR) {
-		return `${Math.round(diffSeconds / MONTH)}mo ago`;
+		return t("{diffSeconds}mo ago", {
+			diffSeconds: Math.round(diffSeconds / MONTH),
+		});
 	}
-	return `${Math.round(diffSeconds / YEAR)}y ago`;
+	return t("{diffSeconds}y ago", {
+		diffSeconds: Math.round(diffSeconds / YEAR),
+	});
 }

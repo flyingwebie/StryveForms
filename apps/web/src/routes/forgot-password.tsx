@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
@@ -39,7 +40,7 @@ function RouteComponent() {
 			);
 		},
 		validators: {
-			onSubmit: z.object({ email: z.email("Invalid email address") }),
+			onSubmit: z.object({ email: z.email(t("Invalid email address")) }),
 		},
 	});
 
@@ -53,11 +54,13 @@ function RouteComponent() {
 						</span>
 						<div className="space-y-1">
 							<h1 className="font-semibold text-xl tracking-tight">
-								Check your inbox
+								{t("Check your inbox")}
 							</h1>
 							<p className="text-muted-foreground text-sm">
-								We've sent a password reset link to {sentEmail}. The link
-								expires in 1 hour.
+								{t(
+									"We've sent a password reset link to {sentEmail}. The link expires in 1 hour.",
+									{ sentEmail }
+								)}
 							</p>
 						</div>
 						<Button
@@ -65,7 +68,7 @@ function RouteComponent() {
 							render={<Link to="/login" />}
 							variant="outline"
 						>
-							<ArrowLeftIcon /> Back to sign in
+							<ArrowLeftIcon /> {t("Back to sign in")}
 						</Button>
 					</div>
 				) : (
@@ -76,10 +79,10 @@ function RouteComponent() {
 							</span>
 							<div className="space-y-1">
 								<h1 className="font-semibold text-xl tracking-tight">
-									Forgot your password?
+									{t("Forgot your password?")}
 								</h1>
 								<p className="text-muted-foreground text-sm">
-									Enter your email and we'll send you a link to reset it.
+									{t("Enter your email and we'll send you a link to reset it.")}
 								</p>
 							</div>
 						</div>
@@ -94,7 +97,7 @@ function RouteComponent() {
 							<form.Field name="email">
 								{(field) => (
 									<div className="space-y-2">
-										<Label htmlFor={field.name}>Email</Label>
+										<Label htmlFor={field.name}>{t("Email")}</Label>
 										<Input
 											autoComplete="email"
 											id={field.name}
@@ -129,7 +132,7 @@ function RouteComponent() {
 										disabled={!canSubmit || isSubmitting}
 										type="submit"
 									>
-										{isSubmitting ? "Sending…" : "Send reset link"}
+										{isSubmitting ? t("Sending…") : t("Send reset link")}
 									</Button>
 								)}
 							</form.Subscribe>
@@ -137,7 +140,7 @@ function RouteComponent() {
 
 						<p className="text-center text-sm">
 							<Link className="text-primary hover:underline" to="/login">
-								← Back to sign in
+								{t("← Back to sign in")}
 							</Link>
 						</p>
 					</div>

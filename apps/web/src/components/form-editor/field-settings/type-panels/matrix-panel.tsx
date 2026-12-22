@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	FieldDescription,
@@ -11,12 +12,17 @@ import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useEditor } from "../../state/editor-context";
 
 function StringListEditor({
+	addLabel,
 	description,
+	itemLabel,
 	items,
 	label,
 	onChange,
 }: {
+	addLabel: string;
 	description: string;
+	/** What a new item is called, before its number. */
+	itemLabel: string;
 	items: string[];
 	label: string;
 	onChange: (items: string[]) => void;
@@ -50,14 +56,12 @@ function StringListEditor({
 				);
 			})}
 			<Button
-				onClick={() =>
-					onChange([...items, `${label.slice(0, -1)} ${items.length + 1}`])
-				}
+				onClick={() => onChange([...items, `${itemLabel} ${items.length + 1}`])}
 				size="sm"
 				type="button"
 				variant="outline"
 			>
-				<PlusIcon /> Add {label.toLowerCase().slice(0, -1)}
+				<PlusIcon /> {addLabel}
 			</Button>
 		</FieldSet>
 	);
@@ -71,15 +75,21 @@ export function MatrixPanel({ field }: { field: FormField }) {
 	return (
 		<FieldSet>
 			<StringListEditor
-				description="One question per row; respondents pick a column for each."
+				addLabel={t("Add row")}
+				description={t(
+					"One question per row; respondents pick a column for each."
+				)}
+				itemLabel="Row"
 				items={rows}
-				label="Rows"
+				label={t("Rows")}
 				onChange={(next) => updateField(field.id, { rows: next })}
 			/>
 			<StringListEditor
-				description="The answer choices available for every row."
+				addLabel={t("Add column")}
+				description={t("The answer choices available for every row.")}
+				itemLabel="Column"
 				items={columns}
-				label="Columns"
+				label={t("Columns")}
 				onChange={(next) => updateField(field.id, { columns: next })}
 			/>
 		</FieldSet>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { CheckIcon, CopyIcon } from "lucide-react";
@@ -7,11 +8,11 @@ import { toast } from "sonner";
 /** A small icon button that copies `text` to the clipboard, with a brief check mark and toast. */
 export default function CopyButton({
 	className,
-	label = "Copy",
+	label = t("Copy"),
 	text,
 }: {
 	className?: string;
-	/** Plain-language label for the toast and screen readers, e.g. "Copy submission id". */
+	/** Plain-language label for screen readers, e.g. "Copy submission id". */
 	label?: string;
 	text: string;
 }) {
@@ -21,10 +22,10 @@ export default function CopyButton({
 		try {
 			await navigator.clipboard.writeText(text);
 			setCopied(true);
-			toast.success(`${label} copied`);
+			toast.success(t("Copied to clipboard"));
 			setTimeout(() => setCopied(false), 1500);
 		} catch {
-			toast.error("Couldn't copy to clipboard");
+			toast.error(t("Couldn't copy to clipboard"));
 		}
 	};
 

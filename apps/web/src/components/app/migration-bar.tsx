@@ -1,4 +1,5 @@
 import { isJobActive } from "@StryveForms/api/lib/job-lifecycle";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { ArrowRightLeftIcon, RefreshCwIcon } from "lucide-react";
@@ -22,7 +23,7 @@ export default function MigrationBar() {
 		return null;
 	}
 
-	const names = [...new Set(rows.map((s) => s.sourceName))].join(" and ");
+	const names = [...new Set(rows.map((s) => s.sourceName))].join(", ");
 	const syncing = rows.some((s) => isJobActive(s.lastJob?.status));
 	const failed = rows.some(
 		(s) => s.lastError || s.lastJob?.status === "failed"
@@ -31,11 +32,13 @@ export default function MigrationBar() {
 		.map((s) => s.lastSyncAt ?? s.createdAt)
 		.sort()
 		.at(-1);
-	let status = lastSync ? `last synced ${formatAgo(lastSync)}` : "";
+	let status = lastSync
+		? t("last synced {lastSync}", { lastSync: formatAgo(lastSync) })
+		: "";
 	if (syncing) {
-		status = "syncing now…";
+		status = t("syncing now…");
 	} else if (failed) {
-		status = "the last sync failed";
+		status = t("the last sync failed");
 	}
 
 	return (
@@ -49,10 +52,13 @@ export default function MigrationBar() {
 		>
 			<ArrowRightLeftIcon aria-hidden="true" className="size-4 shrink-0" />
 			<p className="min-w-0 flex-1 truncate">
-				<span className="font-medium">Migration from {names} in progress</span>
+				<span className="font-medium">
+					{t("Migration from {names} in progress", { names })}
+				</span>
 				<span className="hidden opacity-80 sm:inline">
-					{status ? ` · ${status}` : ""} · Disconnect once everything has moved
-					over.
+					{status ? ` · ${status}` : ""}
+					{" · "}
+					{t("Disconnect once everything has moved over.")}
 				</span>
 			</p>
 			<Button
@@ -66,13 +72,13 @@ export default function MigrationBar() {
 				variant="outline"
 			>
 				<RefreshCwIcon className={syncing ? "animate-spin" : ""} />
-				<span className="hidden sm:inline">Sync now</span>
+				<span className="hidden sm:inline">{t("Sync now")}</span>
 			</Button>
 			<Button
 				render={<Link search={{ tab: "import" }} to="/dashboard/settings" />}
 				size="sm"
 			>
-				Manage
+				{t("Manage")}
 			</Button>
 		</div>
 	);

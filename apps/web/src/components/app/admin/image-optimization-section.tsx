@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	NativeSelect,
 	NativeSelectOption,
@@ -14,11 +15,11 @@ import { useTRPC } from "@/utils/trpc";
 import { SettingsRow, SettingsSection } from "./settings-row";
 
 const DIMENSION_LABELS: Record<number, string> = {
-	1280: "1280 px — small, fine for web",
+	1280: t("1280 px — small, fine for web"),
 	1600: "1600 px",
-	2048: "2048 px — recommended",
+	2048: t("2048 px — recommended"),
 	2560: "2560 px",
-	3840: "3840 px — 4K, largest files",
+	3840: t("3840 px — 4K, largest files"),
 };
 
 /**
@@ -45,7 +46,7 @@ export default function ImageOptimizationSection() {
 				await queryClient.invalidateQueries({
 					queryKey: trpc.media.admin.imageOptimization.queryKey(),
 				});
-				toast.success("Upload settings saved");
+				toast.success(t("Upload settings saved"));
 			},
 		})
 	);
@@ -58,15 +59,19 @@ export default function ImageOptimizationSection() {
 
 	return (
 		<SettingsSection
-			description="Phone photos are often 5–15 MB. Shrinking them before they're stored keeps the storage server from filling up, and they still look sharp on screen and in PDFs."
-			title="Uploaded images"
+			description={t(
+				"Phone photos are often 5–15 MB. Shrinking them before they're stored keeps the storage server from filling up, and they still look sharp on screen and in PDFs."
+			)}
+			title={t("Uploaded images")}
 		>
 			<SettingsRow
-				description="Applies to new uploads in forms, images added in the form builder and files brought in by an import. Photos keep their format (JPEG stays JPEG). Videos and documents are stored as they are."
-				label="Optimise uploaded images"
+				description={t(
+					"Applies to new uploads in forms, images added in the form builder and files brought in by an import. Photos keep their format (JPEG stays JPEG). Videos and documents are stored as they are."
+				)}
+				label={t("Optimise uploaded images")}
 			>
 				<Switch
-					aria-label="Optimise uploaded images"
+					aria-label={t("Optimise uploaded images")}
 					checked={data.optimizeImages}
 					disabled={save.isPending}
 					onCheckedChange={(optimizeImages) => save.mutate({ optimizeImages })}
@@ -74,9 +79,11 @@ export default function ImageOptimizationSection() {
 			</SettingsRow>
 
 			<SettingsRow
-				description="Images larger than this are scaled down so their longest side fits. Smaller images are never enlarged."
+				description={t(
+					"Images larger than this are scaled down so their longest side fits. Smaller images are never enlarged."
+				)}
 				htmlFor="image-max-dimension"
-				label="Maximum size"
+				label={t("Maximum size")}
 			>
 				<NativeSelect
 					disabled={off || save.isPending}
@@ -88,18 +95,22 @@ export default function ImageOptimizationSection() {
 				>
 					{data.dimensions.map((size) => (
 						<NativeSelectOption key={size} value={String(size)}>
-							{DIMENSION_LABELS[size] ?? `${size} px`}
+							{DIMENSION_LABELS[size] ?? t("{size} px", { size })}
 						</NativeSelectOption>
 					))}
 				</NativeSelect>
 			</SettingsRow>
 
 			<SettingsRow
-				description="Lower means smaller files. 80% is hard to tell apart from the original."
-				label={`Quality · ${quality ?? data.imageQuality}%`}
+				description={t(
+					"Lower means smaller files. 80% is hard to tell apart from the original."
+				)}
+				label={t("Quality · {quality}%", {
+					quality: quality ?? data.imageQuality,
+				})}
 			>
 				<Slider
-					aria-label="Image quality"
+					aria-label={t("Image quality")}
 					disabled={off || save.isPending}
 					max={data.qualityRange.max}
 					min={data.qualityRange.min}
@@ -118,11 +129,13 @@ export default function ImageOptimizationSection() {
 			</SettingsRow>
 
 			<SettingsRow
-				description="Removes the camera model, date taken and GPS location from photos. Respondents often don't know their photos carry where they live."
-				label="Remove photo details and location"
+				description={t(
+					"Removes the camera model, date taken and GPS location from photos. Respondents often don't know their photos carry where they live."
+				)}
+				label={t("Remove photo details and location")}
 			>
 				<Switch
-					aria-label="Remove photo details and location"
+					aria-label={t("Remove photo details and location")}
 					checked={data.stripImageMetadata}
 					disabled={off || save.isPending}
 					onCheckedChange={(stripImageMetadata) =>

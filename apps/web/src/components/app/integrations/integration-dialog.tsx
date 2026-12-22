@@ -2,6 +2,7 @@ import type { FormDto } from "@StryveForms/api/lib/serialize";
 import { SYSTEM_VARIABLES } from "@StryveForms/forms/system-variables";
 import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -81,10 +82,14 @@ const CHAT_TARGETS: Record<
 	discord: {
 		app: "discord",
 		key: "discord_webhook_url",
-		label: "Discord webhook URL",
+		label: t("Discord webhook URL"),
 	},
-	slack: { app: "slack", key: "slack_webhook_url", label: "Slack webhook URL" },
-	telegram: { app: "telegram", key: "chat_id", label: "Chat ID" },
+	slack: {
+		app: "slack",
+		key: "slack_webhook_url",
+		label: t("Slack webhook URL"),
+	},
+	telegram: { app: "telegram", key: "chat_id", label: t("Chat ID") },
 };
 
 function FieldsFor({
@@ -112,7 +117,7 @@ function FieldsFor({
 	const chatMentions = [
 		...mentions,
 		...computedVariables.map((v) => ({ id: v.id, label: v.name })),
-		...SYSTEM_VARIABLES,
+		...SYSTEM_VARIABLES.map((v) => ({ id: v.id, label: t(v.label) })),
 	];
 
 	if (integrationId === "email") {
@@ -228,7 +233,7 @@ export default function IntegrationDialog({
 		trpc.pdf.list.queryOptions({ formId: form.id })
 	);
 	const pdfTemplates: PdfTemplateOption[] = (pdfTemplatesQuery.data ?? []).map(
-		(t) => ({ id: t.id, name: t.name })
+		(template) => ({ id: template.id, name: template.name })
 	);
 
 	useEffect(() => {
@@ -248,7 +253,7 @@ export default function IntegrationDialog({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Integration added");
+				toast.success(t("Integration added"));
 				onOpenChange(false);
 			},
 		})
@@ -258,7 +263,7 @@ export default function IntegrationDialog({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Integration updated");
+				toast.success(t("Integration updated"));
 				onOpenChange(false);
 			},
 		})
@@ -391,7 +396,7 @@ export default function IntegrationDialog({
 				)}
 
 				<div className="flex items-center justify-between gap-3 border-border border-t pt-4">
-					<Label htmlFor="integration-active">Active</Label>
+					<Label htmlFor="integration-active">{t("Active")}</Label>
 					<Switch
 						checked={active}
 						id="integration-active"
@@ -404,7 +409,7 @@ export default function IntegrationDialog({
 						disabled={isPending || (isIncoming && !incomingId)}
 						onClick={save}
 					>
-						{isPending ? "Saving…" : "Save"}
+						{isPending ? t("Saving…") : t("Save")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -440,12 +445,12 @@ function IncomingBody({
 		return (
 			<div className="space-y-3 rounded-xl border border-border border-dashed p-4 text-sm">
 				<p>
-					Get a URL that other tools can send leads to. Each request becomes a
-					submission of this form, with the same notifications and integrations
-					as any other.
+					{t(
+						"Get a URL that other tools can send leads to. Each request becomes a submission of this form, with the same notifications and integrations as any other."
+					)}
 				</p>
 				<Button disabled={starting} onClick={onStart} type="button">
-					{starting ? "Creating…" : "Create webhook URL"}
+					{starting ? t("Creating…") : t("Create webhook URL")}
 				</Button>
 			</div>
 		);
@@ -546,8 +551,9 @@ function OutgoingBody({
 						/>
 					) : (
 						<p className="text-muted-foreground text-xs">
-							Send test adds a real item to the list, with "[Test]" in front of
-							its Title, using your latest submission or sample answers.
+							{t(
+								'Send test adds a real item to the list, with "[Test]" in front of its Title, using your latest submission or sample answers.'
+							)}
 						</p>
 					)}
 					<TestSendButton

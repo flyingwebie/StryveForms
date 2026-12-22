@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	ResizableHandle,
 	ResizablePanel,
@@ -83,7 +84,7 @@ function NarrowEditorBody({
 				open={!left.collapsed}
 			>
 				<SheetContent className="w-80 p-0" side="left">
-					<SheetTitle className="sr-only">Build &amp; design</SheetTitle>
+					<SheetTitle className="sr-only">{t("Build & design")}</SheetTitle>
 					<LeftPanel />
 				</SheetContent>
 			</Sheet>
@@ -92,7 +93,7 @@ function NarrowEditorBody({
 				open={!right.collapsed}
 			>
 				<SheetContent className="w-80 p-0" side="right">
-					<SheetTitle className="sr-only">Field settings</SheetTitle>
+					<SheetTitle className="sr-only">{t("Field settings")}</SheetTitle>
 					<FieldSettingsPanel />
 				</SheetContent>
 			</Sheet>
@@ -220,7 +221,7 @@ export function EditorShell() {
 			/>
 			{readOnly ? (
 				<div className="border-b bg-amber-50 px-3 py-1.5 text-amber-800 text-xs dark:bg-amber-950 dark:text-amber-200">
-					You have read-only access to this form. Changes can't be saved.
+					{t("You have read-only access to this form. Changes can't be saved.")}
 				</div>
 			) : null}
 			<EditorBody left={left} right={right} />

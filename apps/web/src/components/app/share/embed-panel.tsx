@@ -8,6 +8,7 @@ import {
 	type FormTranslations,
 	languageName,
 } from "@StryveForms/forms/localization";
+import { appLocale, t, tr } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
@@ -108,7 +109,7 @@ function EmbedLanguageSelect({
 }) {
 	return (
 		<div className="space-y-1.5">
-			<Label htmlFor="embed-language">Language</Label>
+			<Label htmlFor="embed-language">{t("Language")}</Label>
 			<NativeSelect
 				className="w-full"
 				id="embed-language"
@@ -116,22 +117,26 @@ function EmbedLanguageSelect({
 				value={value}
 			>
 				<NativeSelectOption value="">
-					Visitor's device language
+					{t("Visitor's device language")}
 				</NativeSelectOption>
 				<NativeSelectOption value={FOLLOW_PAGE}>
-					Same as the website
+					{t("Same as the website")}
 				</NativeSelectOption>
 				{languages.map((code) => (
 					<NativeSelectOption key={code} value={code}>
-						Always {languageName(code, "en")}
+						{t("Always {code}", { code: languageName(code, appLocale()) })}
 					</NativeSelectOption>
 				))}
 			</NativeSelect>
 			{value === FOLLOW_PAGE ? (
 				<p className="text-muted-foreground text-xs">
-					Uses the language set on the page (<code>&lt;html lang&gt;</code>).
-					Pages in a language the form doesn't have show it in{" "}
-					{languageName(languages[0] ?? "en", "en")}.
+					{tr(
+						"Uses the language set on the page (<0>'<'html lang></0>). Pages in a language the form doesn't have show it in {value}.",
+						{
+							0: (text) => <code>{text}</code>,
+							value: languageName(languages[0] ?? "en", appLocale()),
+						}
+					)}
 				</p>
 			) : null}
 		</div>
@@ -139,16 +144,16 @@ function EmbedLanguageSelect({
 }
 
 const CURATED_ICONS = [
-	{ Icon: MessageCircle, id: "message-circle", label: "Message" },
-	{ Icon: HelpCircle, id: "help-circle", label: "Help" },
-	{ Icon: Mail, id: "mail", label: "Mail" },
-	{ Icon: Calendar, id: "calendar", label: "Calendar" },
-	{ Icon: Clipboard, id: "clipboard", label: "Clipboard" },
-	{ Icon: Sparkles, id: "sparkles", label: "Sparkles" },
-	{ Icon: Info, id: "info", label: "Info" },
-	{ Icon: Phone, id: "phone", label: "Phone" },
-	{ Icon: Headphones, id: "headphones", label: "Support" },
-	{ Icon: Send, id: "send", label: "Send" },
+	{ Icon: MessageCircle, id: "message-circle", label: t("Message") },
+	{ Icon: HelpCircle, id: "help-circle", label: t("Help") },
+	{ Icon: Mail, id: "mail", label: t("Mail") },
+	{ Icon: Calendar, id: "calendar", label: t("Calendar") },
+	{ Icon: Clipboard, id: "clipboard", label: t("Clipboard") },
+	{ Icon: Sparkles, id: "sparkles", label: t("Sparkles") },
+	{ Icon: Info, id: "info", label: t("Info") },
+	{ Icon: Phone, id: "phone", label: t("Phone") },
+	{ Icon: Headphones, id: "headphones", label: t("Support") },
+	{ Icon: Send, id: "send", label: t("Send") },
 ] as const satisfies readonly { Icon: LucideIcon; id: string; label: string }[];
 
 type EmbedIconId = (typeof CURATED_ICONS)[number]["id"];
@@ -331,7 +336,7 @@ ${snippetHtml}
 				<span className="size-2.5 rounded-full bg-amber-400" />
 				<span className="size-2.5 rounded-full bg-emerald-400" />
 				<span className="ml-2 truncate rounded-md bg-background px-2 py-0.5 text-[11px] text-muted-foreground">
-					yourwebsite.com
+					{t("yourwebsite.com")}
 				</span>
 			</div>
 			{/* Runs the exact snippet above inside a sandboxed, same-origin iframe. */}
@@ -340,7 +345,7 @@ ${snippetHtml}
 				sandbox="allow-scripts allow-same-origin allow-forms allow-popups"
 				srcDoc={doc}
 				style={{ height }}
-				title="Embed preview"
+				title={t("Embed preview")}
 			/>
 		</div>
 	);
@@ -368,7 +373,7 @@ function IconPicker({
 		try {
 			onUploadImage(await uploadAsset(file));
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Upload failed");
+			toast.error(error instanceof Error ? error.message : t("Upload failed"));
 		} finally {
 			setUploading(false);
 		}
@@ -376,10 +381,11 @@ function IconPicker({
 
 	return (
 		<div className="space-y-2">
-			<Label>Launcher icon</Label>
+			<Label>{t("Launcher icon")}</Label>
 			<p className="text-muted-foreground text-xs">
-				Shown on the floating button. Pick one of these, or upload your own
-				square image.
+				{t(
+					"Shown on the floating button. Pick one of these, or upload your own square image."
+				)}
 			</p>
 			<div className="grid grid-cols-5 gap-2">
 				{CURATED_ICONS.map(({ Icon, id, label }) => (
@@ -400,7 +406,7 @@ function IconPicker({
 				{iconUrl ? (
 					<>
 						<img
-							alt="Custom launcher icon"
+							alt={t("Custom launcher icon")}
 							className="size-8 rounded-lg border border-border object-contain"
 							height={32}
 							src={iconUrl}
@@ -412,7 +418,7 @@ function IconPicker({
 							type="button"
 							variant="outline"
 						>
-							<XIcon /> Remove image
+							<XIcon /> {t("Remove image")}
 						</Button>
 					</>
 				) : (
@@ -428,7 +434,7 @@ function IconPicker({
 						) : (
 							<UploadIcon />
 						)}
-						Upload custom icon
+						{t("Upload custom icon")}
 					</Button>
 				)}
 				<input
@@ -473,11 +479,12 @@ function PopupCustomizer({
 				<div className="flex items-center justify-between gap-3">
 					<div>
 						<Label htmlFor="embed-popup-workspace-style">
-							Use workspace style
+							{t("Use workspace style")}
 						</Label>
 						<p className="text-muted-foreground text-xs">
-							Matches your workspace's brand colour automatically. Turn off to
-							pick a colour just for this popup.
+							{t(
+								"Matches your workspace's brand colour automatically. Turn off to pick a colour just for this popup."
+							)}
 						</p>
 					</div>
 					<Switch
@@ -498,13 +505,13 @@ function PopupCustomizer({
 				</div>
 				{settings.useWorkspaceStyle ? (
 					<p className="text-muted-foreground text-xs italic">
-						Using your workspace colour ({brandColor}).
+						{t("Using your workspace colour ({brandColor}).", { brandColor })}
 					</p>
 				) : (
 					<div className="space-y-3 pt-1">
 						<div className="space-y-1.5">
 							<Label className="text-muted-foreground text-xs">
-								Button colour
+								{t("Button colour")}
 							</Label>
 							<ColorPicker
 								onChange={(bgcolor) => patch({ bgcolor })}
@@ -513,7 +520,7 @@ function PopupCustomizer({
 						</div>
 						<div className="space-y-1.5">
 							<Label className="text-muted-foreground text-xs">
-								Icon colour
+								{t("Icon colour")}
 							</Label>
 							<ColorPicker
 								onChange={(iconColor) => patch({ iconColor })}
@@ -535,9 +542,9 @@ function PopupCustomizer({
 
 			<div className="grid grid-cols-2 gap-4">
 				<div className="space-y-1.5">
-					<Label>Position</Label>
+					<Label>{t("Position")}</Label>
 					<p className="text-muted-foreground text-xs">
-						Which bottom corner the button sits in.
+						{t("Which bottom corner the button sits in.")}
 					</p>
 					<div className="flex gap-2">
 						<Button
@@ -546,7 +553,7 @@ function PopupCustomizer({
 							type="button"
 							variant={settings.position === "left" ? "default" : "outline"}
 						>
-							Bottom left
+							{t("Bottom left")}
 						</Button>
 						<Button
 							onClick={() => patch({ position: "right" })}
@@ -554,14 +561,14 @@ function PopupCustomizer({
 							type="button"
 							variant={settings.position === "right" ? "default" : "outline"}
 						>
-							Bottom right
+							{t("Bottom right")}
 						</Button>
 					</div>
 				</div>
 				<div className="space-y-1.5">
-					<Label>Button size</Label>
+					<Label>{t("Button size")}</Label>
 					<p className="text-muted-foreground text-xs">
-						How big the launcher button is.
+						{t("How big the launcher button is.")}
 					</p>
 					<div className="flex gap-2">
 						{SIZE_PRESETS.map((preset) => (
@@ -581,22 +588,24 @@ function PopupCustomizer({
 
 			<div className="grid grid-cols-2 gap-4">
 				<div className="space-y-1.5">
-					<Label htmlFor="embed-popup-label">Label text (optional)</Label>
+					<Label htmlFor="embed-popup-label">
+						{t("Label text (optional)")}
+					</Label>
 					<p className="text-muted-foreground text-xs">
-						A short pill next to the button, e.g. "Contact us".
+						{t('A short pill next to the button, e.g. "Contact us".')}
 					</p>
 					<Input
 						id="embed-popup-label"
 						maxLength={60}
 						onChange={(event) => patch({ label: event.target.value })}
-						placeholder="Contact us"
+						placeholder={t("Contact us")}
 						value={settings.label}
 					/>
 				</div>
 				<div className="space-y-1.5">
-					<Label htmlFor="embed-popup-width">Panel width (px)</Label>
+					<Label htmlFor="embed-popup-width">{t("Panel width (px)")}</Label>
 					<p className="text-muted-foreground text-xs">
-						How wide the form panel opens.
+						{t("How wide the form panel opens.")}
 					</p>
 					<Input
 						id="embed-popup-width"
@@ -616,10 +625,13 @@ function PopupCustomizer({
 			<div className="space-y-3 rounded-xl border border-border p-3">
 				<div className="flex items-center justify-between gap-3">
 					<div>
-						<Label htmlFor="embed-popup-auto-open">Open automatically</Label>
+						<Label htmlFor="embed-popup-auto-open">
+							{t("Open automatically")}
+						</Label>
 						<p className="text-muted-foreground text-xs">
-							Pops the panel open on its own after visitors arrive, instead of
-							waiting for a click.
+							{t(
+								"Pops the panel open on its own after visitors arrive, instead of waiting for a click."
+							)}
 						</p>
 					</div>
 					<Switch
@@ -636,7 +648,7 @@ function PopupCustomizer({
 							className="text-muted-foreground text-xs"
 							htmlFor="embed-popup-delay"
 						>
-							Delay (seconds)
+							{t("Delay (seconds)")}
 						</Label>
 						<Input
 							className="w-20"
@@ -653,9 +665,11 @@ function PopupCustomizer({
 				)}
 				<div className="flex items-center justify-between gap-3 border-border border-t pt-3">
 					<div>
-						<Label htmlFor="embed-popup-hide-mobile">Hide on mobile</Label>
+						<Label htmlFor="embed-popup-hide-mobile">
+							{t("Hide on mobile")}
+						</Label>
 						<p className="text-muted-foreground text-xs">
-							Don't show the floating button on small screens.
+							{t("Don't show the floating button on small screens.")}
 						</p>
 					</div>
 					<Switch
@@ -708,7 +722,7 @@ export function EmbedPanel({
 				await queryClient.invalidateQueries({
 					queryKey: trpc.form.get.queryKey({ id: form.id }),
 				});
-				toast.success("Popup customization saved");
+				toast.success(t("Popup customization saved"));
 			},
 		})
 	);
@@ -749,12 +763,12 @@ export function EmbedPanel({
 	);
 	const previewBackgroundPicker = (
 		<div className="flex items-center justify-between gap-3">
-			<Label>Live preview</Label>
+			<Label>{t("Live preview")}</Label>
 			<label
 				className="flex items-center gap-2 text-muted-foreground text-xs"
 				htmlFor="embed-preview-background"
 			>
-				Website background
+				{t("Website background")}
 				<input
 					className="size-6 cursor-pointer rounded border border-border bg-transparent"
 					id="embed-preview-background"
@@ -769,8 +783,8 @@ export function EmbedPanel({
 	return (
 		<Tabs className="min-w-0" defaultValue="iframe">
 			<TabsList>
-				<TabsTrigger value="iframe">Iframe</TabsTrigger>
-				<TabsTrigger value="popup">Popup launcher</TabsTrigger>
+				<TabsTrigger value="iframe">{t("Iframe")}</TabsTrigger>
+				<TabsTrigger value="popup">{t("Popup launcher")}</TabsTrigger>
 			</TabsList>
 			<TabsContent className="min-w-0" value="iframe">
 				<div className="grid min-w-0 gap-6 lg:grid-cols-[minmax(0,440px)_1fr]">
@@ -786,12 +800,12 @@ export function EmbedPanel({
 								onChange={(event) => setFixedHeight(event.target.checked)}
 								type="checkbox"
 							/>
-							Fixed height
+							{t("Fixed height")}
 						</label>
 						{fixedHeight ? (
 							<div className="flex items-center gap-2">
 								<Label className="text-muted-foreground" htmlFor="embed-height">
-									Height (px)
+									{t("Height (px)")}
 								</Label>
 								<Input
 									className="w-24"
@@ -806,12 +820,13 @@ export function EmbedPanel({
 							</div>
 						) : (
 							<p className="text-muted-foreground text-xs">
-								Turn off fixed height to auto-resize the iframe to fit the form
-								content.
+								{t(
+									"Turn off fixed height to auto-resize the iframe to fit the form content."
+								)}
 							</p>
 						)}
 						{styleControls}
-						<Label>Embed code</Label>
+						<Label>{t("Embed code")}</Label>
 						<CodeBlock code={iframeCode} filename="embed.html" />
 					</div>
 					<div className="min-w-0 space-y-3 lg:sticky lg:top-0 lg:self-start">
@@ -842,11 +857,11 @@ export function EmbedPanel({
 								})
 							}
 						>
-							{save.isPending ? "Saving…" : "Save customization"}
+							{save.isPending ? t("Saving…") : t("Save customization")}
 						</Button>
 						{styleControls}
 						<div className="space-y-2">
-							<Label>Embed code</Label>
+							<Label>{t("Embed code")}</Label>
 							<CodeBlock code={popupCode} filename="popup.html" />
 						</div>
 					</div>

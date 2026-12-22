@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { FieldLabel, FieldSet } from "@StryveForms/ui/components/field";
 import { ImageLayoutEditor } from "../shared/image-layout-editor";
 import { useEditor } from "../state/editor-context";
@@ -14,10 +15,11 @@ export function FocusedImagePanel({ field }: { field: FormField }) {
 
 	return (
 		<FieldSet>
-			<FieldLabel>Question image</FieldLabel>
+			<FieldLabel>{t("Question image")}</FieldLabel>
 			<p className="text-muted-foreground text-xs">
-				Shown only in focused mode (one question at a time). A page with several
-				questions uses the Pages tab's page image instead.
+				{t(
+					"Shown only in focused mode (one question at a time). A page with several questions uses the Pages tab's page image instead."
+				)}
 			</p>
 			<ImageLayoutEditor
 				idPrefix={field.id}

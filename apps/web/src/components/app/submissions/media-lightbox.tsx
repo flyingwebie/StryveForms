@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -294,7 +295,7 @@ export function MediaLightbox({
 						<>
 							<ToolbarButton
 								disabled={view.zoom <= MIN_ZOOM}
-								label="Zoom out (−)"
+								label={t("Zoom out (−)")}
 								onClick={() => zoomBy(1 / ZOOM_STEP)}
 							>
 								<ZoomOutIcon />
@@ -302,37 +303,37 @@ export function MediaLightbox({
 							<button
 								className="min-w-12 rounded-md px-1 text-center text-white/70 text-xs tabular-nums hover:text-white"
 								onClick={() => setView(START_VIEW)}
-								title="Reset (0)"
+								title={t("Reset (0)")}
 								type="button"
 							>
 								{Math.round(view.zoom * 100)}%
 							</button>
 							<ToolbarButton
 								disabled={view.zoom >= MAX_ZOOM}
-								label="Zoom in (+)"
+								label={t("Zoom in (+)")}
 								onClick={() => zoomBy(ZOOM_STEP)}
 							>
 								<ZoomInIcon />
 							</ToolbarButton>
 							<ToolbarButton
-								label="Rotate left (Shift+R)"
+								label={t("Rotate left (Shift+R)")}
 								onClick={() => rotate(-90)}
 							>
 								<RotateCcwIcon />
 							</ToolbarButton>
 							<ToolbarButton
-								label="Rotate right (R)"
+								label={t("Rotate right (R)")}
 								onClick={() => rotate(90)}
 							>
 								<RotateCwIcon />
 							</ToolbarButton>
 						</>
 					) : null}
-					<ToolbarButton label="Download" onClick={download}>
+					<ToolbarButton label={t("Download")} onClick={download}>
 						<DownloadIcon />
 					</ToolbarButton>
 					<ToolbarButton
-						label="Close (Esc)"
+						label={t("Close (Esc)")}
 						onClick={() => onOpenChange(false)}
 					>
 						<XIcon />
@@ -356,7 +357,7 @@ export function MediaLightbox({
 					{hasMany ? (
 						<>
 							<Button
-								aria-label="Previous file"
+								aria-label={t("Previous file")}
 								className="absolute top-1/2 left-3 -translate-y-1/2 rounded-full bg-black/50 text-white hover:bg-black/70 hover:text-white"
 								onClick={() => go(-1)}
 								size="icon"
@@ -365,7 +366,7 @@ export function MediaLightbox({
 								<ChevronLeftIcon />
 							</Button>
 							<Button
-								aria-label="Next file"
+								aria-label={t("Next file")}
 								className="absolute top-1/2 right-3 -translate-y-1/2 rounded-full bg-black/50 text-white hover:bg-black/70 hover:text-white"
 								onClick={() => go(1)}
 								size="icon"

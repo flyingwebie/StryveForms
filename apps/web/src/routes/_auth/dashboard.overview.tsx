@@ -1,4 +1,5 @@
 import type { FormAvailability } from "@StryveForms/forms/availability";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -26,9 +27,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
-
 import { formatRelativeTime } from "@/components/app/forms/format";
 import PageHeader, { PageBody } from "@/components/app/page-header";
+import { dateLocale } from "@/lib/i18n";
 import { useWorkspaces } from "@/lib/workspace";
 import { useTRPC } from "@/utils/trpc";
 
@@ -37,8 +38,8 @@ export const Route = createFileRoute("/_auth/dashboard/overview")({
 });
 
 const CHART_CONFIG = {
-	submissions: { color: "var(--chart-2)", label: "Submissions" },
-	views: { color: "var(--chart-1)", label: "Views" },
+	submissions: { color: "var(--chart-2)", label: t("Submissions") },
+	views: { color: "var(--chart-1)", label: t("Views") },
 };
 
 const RANGES = [7, 30, 90] as const;
@@ -70,23 +71,28 @@ interface AttentionItem {
 /** Why a form needs a look, or null when it is fine. One reason per form, most urgent first. */
 function attentionReason(form: OverviewForm, now: number): string | null {
 	if (form.availability === "full") {
-		return "Reached its submission limit";
+		return t("Reached its submission limit");
 	}
 	if (form.availability === "draft") {
-		return "Still a draft";
+		return t("Still a draft");
 	}
 	if (form.availability !== "open") {
 		return null;
 	}
 	const limit = form.maxSubmissionsCount ?? 0;
 	if (limit > 0 && form.submissionsCount >= limit * NEARLY_FULL_RATIO) {
-		return `${form.submissionsCount} of ${limit} submissions`;
+		return t("{submissionsCount} of {limit} submissions", {
+			submissionsCount: form.submissionsCount,
+			limit,
+		});
 	}
 	if (form.closesAt) {
 		const daysLeft = (new Date(form.closesAt).getTime() - now) / DAY_MS;
 		if (daysLeft >= 0 && daysLeft <= CLOSING_SOON_DAYS) {
 			const days = Math.ceil(daysLeft);
-			return days <= 1 ? "Closes within a day" : `Closes in ${days} days`;
+			return days <= 1
+				? t("Closes within a day")
+				: t("Closes in {days} days", { days });
 		}
 	}
 	return null;
@@ -107,11 +113,13 @@ function needsAttention(forms: OverviewForm[]): AttentionItem[] {
 /** "+12% vs previous 30 days", or null when there is nothing to compare against. */
 function changeLabel(current: number, previous: number, days: number) {
 	if (previous === 0) {
-		return current > 0 ? `New this period (previous ${days} days: 0)` : null;
+		return current > 0
+			? t("New this period (previous {days} days: 0)", { days })
+			: null;
 	}
 	const change = Math.round(((current - previous) / previous) * PERCENT);
 	const sign = change > 0 ? "+" : "";
-	return `${sign}${change}% vs previous ${days} days`;
+	return t("{sign}{change}% vs previous {days} days", { sign, change, days });
 }
 
 function Tile({
@@ -166,7 +174,9 @@ function TopForms({ forms }: { forms: OverviewForm[] }) {
 		.sort((a, b) => b.submissionsCount - a.submissionsCount)
 		.slice(0, TOP_FORMS);
 	if (top.length === 0) {
-		return <p className="text-muted-foreground text-sm">No submissions yet</p>;
+		return (
+			<p className="text-muted-foreground text-sm">{t("No submissions yet")}</p>
+		);
 	}
 	const max = top[0]?.submissionsCount ?? 1;
 	return (
@@ -181,7 +191,7 @@ function TopForms({ forms }: { forms: OverviewForm[] }) {
 					<div className="flex items-center justify-between gap-2 text-sm">
 						<span className="truncate hover:underline">{form.title}</span>
 						<span className="shrink-0 font-mono tabular-nums">
-							{form.submissionsCount.toLocaleString()}
+							{form.submissionsCount.toLocaleString(dateLocale())}
 						</span>
 					</div>
 					<div className="h-1.5 w-full rounded-full bg-muted">
@@ -202,7 +212,7 @@ function AttentionList({ items }: { items: AttentionItem[] }) {
 	if (items.length === 0) {
 		return (
 			<p className="text-muted-foreground text-sm">
-				Nothing needs your attention.
+				{t("Nothing needs your attention.")}
 			</p>
 		);
 	}
@@ -242,7 +252,9 @@ function RecentSubmissions({
 		return <Skeleton className="h-40 w-full" />;
 	}
 	if (items.length === 0) {
-		return <p className="text-muted-foreground text-sm">No submissions yet</p>;
+		return (
+			<p className="text-muted-foreground text-sm">{t("No submissions yet")}</p>
+		);
 	}
 	return (
 		<ul className="divide-y divide-border">
@@ -305,22 +317,26 @@ function RouteComponent() {
 			<PageHeader
 				actions={
 					<Button render={<Link to="/dashboard" />} variant="outline">
-						<FileTextIcon /> All forms
+						<FileTextIcon /> {t("All forms")}
 					</Button>
 				}
 				description={
 					workspaceName
-						? `Everything in ${workspaceName} at a glance.`
+						? t("Everything in {workspaceName} at a glance.", { workspaceName })
 						: undefined
 				}
-				title="Dashboard"
+				title={t("Dashboard")}
 			/>
 
 			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				<Tile
-					hint={formsQuery.data ? `${liveForms} taking responses` : null}
+					hint={
+						formsQuery.data
+							? t("{liveForms} taking responses", { liveForms })
+							: null
+					}
 					icon={FileTextIcon}
-					label="Forms"
+					label={t("Forms")}
 					value={formsQuery.data ? String(forms.length) : "—"}
 				/>
 				<Tile
@@ -334,8 +350,10 @@ function RouteComponent() {
 							: null
 					}
 					icon={InboxIcon}
-					label={`Submissions · ${days} days`}
-					value={stats ? stats.totals.submissions.toLocaleString() : "—"}
+					label={t("Submissions · {days} days", { days })}
+					value={
+						stats ? stats.totals.submissions.toLocaleString(dateLocale()) : "—"
+					}
 				/>
 				<Tile
 					hint={
@@ -344,20 +362,20 @@ function RouteComponent() {
 							: null
 					}
 					icon={EyeIcon}
-					label={`Views · ${days} days`}
-					value={stats ? stats.totals.views.toLocaleString() : "—"}
+					label={t("Views · {days} days", { days })}
+					value={stats ? stats.totals.views.toLocaleString(dateLocale()) : "—"}
 				/>
 				<Tile
-					hint="Submissions per view"
+					hint={t("Submissions per view")}
 					icon={CheckCircle2Icon}
-					label="Completion rate"
+					label={t("Completion rate")}
 					value={completionRate}
 				/>
 			</div>
 
 			<Card>
 				<CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
-					<CardTitle>Activity across all forms</CardTitle>
+					<CardTitle>{t("Activity across all forms")}</CardTitle>
 					<Tabs
 						onValueChange={(value) => setDays(Number(value) as Range)}
 						value={String(days)}
@@ -365,7 +383,7 @@ function RouteComponent() {
 						<TabsList>
 							{RANGES.map((range) => (
 								<TabsTrigger key={range} value={String(range)}>
-									{range} days
+									{t("{range} days", { range })}
 								</TabsTrigger>
 							))}
 						</TabsList>
@@ -375,11 +393,11 @@ function RouteComponent() {
 					<div className="flex items-center gap-4">
 						<ChartLegendSwatch
 							colorVar={CHART_CONFIG.views.color}
-							label="Views"
+							label={t("Views")}
 						/>
 						<ChartLegendSwatch
 							colorVar={CHART_CONFIG.submissions.color}
-							label="Submissions"
+							label={t("Submissions")}
 						/>
 					</div>
 					{stats ? (
@@ -393,7 +411,7 @@ function RouteComponent() {
 									axisLine={false}
 									dataKey="date"
 									tickFormatter={(value: string) =>
-										new Date(value).toLocaleDateString(undefined, {
+										new Date(value).toLocaleDateString(dateLocale(), {
 											day: "numeric",
 											month: "short",
 										})
@@ -424,8 +442,8 @@ function RouteComponent() {
 			<div className="grid gap-4 lg:grid-cols-3">
 				<Card>
 					<CardHeader>
-						<CardTitle>Top forms</CardTitle>
-						<CardDescription>By submissions, all time</CardDescription>
+						<CardTitle>{t("Top forms")}</CardTitle>
+						<CardDescription>{t("By submissions, all time")}</CardDescription>
 					</CardHeader>
 					<CardContent>
 						{formsQuery.data ? (
@@ -437,9 +455,9 @@ function RouteComponent() {
 				</Card>
 				<Card>
 					<CardHeader>
-						<CardTitle>Needs attention</CardTitle>
+						<CardTitle>{t("Needs attention")}</CardTitle>
 						<CardDescription>
-							Drafts, full forms and forms closing soon
+							{t("Drafts, full forms and forms closing soon")}
 						</CardDescription>
 					</CardHeader>
 					<CardContent>
@@ -452,8 +470,8 @@ function RouteComponent() {
 				</Card>
 				<Card>
 					<CardHeader>
-						<CardTitle>Recent submissions</CardTitle>
-						<CardDescription>Latest across every form</CardDescription>
+						<CardTitle>{t("Recent submissions")}</CardTitle>
+						<CardDescription>{t("Latest across every form")}</CardDescription>
 					</CardHeader>
 					<CardContent>
 						<RecentSubmissions isLoading={!stats} items={stats?.recent ?? []} />

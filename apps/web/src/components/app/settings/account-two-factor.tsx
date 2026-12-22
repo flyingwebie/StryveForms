@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -55,7 +56,7 @@ function BackupCodesActions({ codes }: { codes: string[] }) {
 				variant="outline"
 			>
 				{copied ? <CheckIcon /> : <CopyIcon />}
-				{copied ? "Copied" : "Copy"}
+				{copied ? t("Copied") : t("Copy")}
 			</Button>
 			<Button
 				onClick={() => {
@@ -71,7 +72,7 @@ function BackupCodesActions({ codes }: { codes: string[] }) {
 				type="button"
 				variant="outline"
 			>
-				<DownloadIcon /> Download
+				<DownloadIcon /> {t("Download")}
 			</Button>
 		</div>
 	);
@@ -89,8 +90,9 @@ function BackupCodesStep({
 	return (
 		<div className="space-y-4">
 			<p className="text-muted-foreground text-sm">
-				Save these codes somewhere safe. Each one lets you sign in once if you
-				lose access to your authenticator app — they won't be shown again.
+				{t(
+					"Save these codes somewhere safe. Each one lets you sign in once if you lose access to your authenticator app — they won't be shown again."
+				)}
 			</p>
 			<div className="grid grid-cols-2 gap-2 rounded-lg border bg-muted/40 p-4 font-mono text-sm">
 				{codes.map((code) => (
@@ -104,11 +106,11 @@ function BackupCodesStep({
 					onChange={(event) => setSaved(event.target.checked)}
 					type="checkbox"
 				/>
-				I've saved these codes
+				{t("I've saved these codes")}
 			</label>
 			<DialogFooter>
 				<Button disabled={!saved} onClick={onDone} type="button">
-					Done
+					{t("Done")}
 				</Button>
 			</DialogFooter>
 		</div>
@@ -216,21 +218,25 @@ function EnableTwoFactorDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="rounded-xl">
 				<DialogHeader>
-					<DialogTitle>Turn on two-factor authentication</DialogTitle>
+					<DialogTitle>{t("Turn on two-factor authentication")}</DialogTitle>
 					<DialogDescription>
 						{step.kind === "password" &&
-							"Confirm your password to get started."}
+							t("Confirm your password to get started.")}
 						{step.kind === "verify" &&
-							"Scan this QR code with an authenticator app (like Google Authenticator or 1Password), then enter the 6-digit code it shows."}
+							t(
+								"Scan this QR code with an authenticator app (like Google Authenticator or 1Password), then enter the 6-digit code it shows."
+							)}
 						{step.kind === "backup-codes" &&
-							"Two-factor authentication is on. Save your backup codes."}
+							t("Two-factor authentication is on. Save your backup codes.")}
 					</DialogDescription>
 				</DialogHeader>
 
 				{step.kind === "password" ? (
 					<div className="space-y-4">
 						<div className="space-y-2">
-							<Label htmlFor="tfa-enable-password">Current password</Label>
+							<Label htmlFor="tfa-enable-password">
+								{t("Current password")}
+							</Label>
 							<Input
 								autoComplete="current-password"
 								id="tfa-enable-password"
@@ -245,7 +251,7 @@ function EnableTwoFactorDialog({
 								onClick={submitPassword}
 								type="button"
 							>
-								{busy ? "Checking…" : "Continue"}
+								{busy ? t("Checking…") : t("Continue")}
 							</Button>
 						</DialogFooter>
 					</div>
@@ -256,7 +262,7 @@ function EnableTwoFactorDialog({
 						<div className="flex justify-center">
 							{qrDataUrl ? (
 								<img
-									alt="QR code for your authenticator app"
+									alt={t("QR code for your authenticator app")}
 									className="rounded-lg border"
 									height={200}
 									src={qrDataUrl}
@@ -267,13 +273,13 @@ function EnableTwoFactorDialog({
 							)}
 						</div>
 						<div className="space-y-1">
-							<Label>Can't scan it? Enter this key manually</Label>
+							<Label>{t("Can't scan it? Enter this key manually")}</Label>
 							<code className="block break-all rounded-lg bg-muted px-3 py-2 font-mono text-xs">
 								{manualKeyFromTotpUri(step.totpUri)}
 							</code>
 						</div>
 						<div className="flex flex-col items-center gap-2">
-							<Label htmlFor="tfa-verify-code">6-digit code</Label>
+							<Label htmlFor="tfa-verify-code">{t("6-digit code")}</Label>
 							<InputOTP
 								id="tfa-verify-code"
 								maxLength={6}
@@ -293,7 +299,7 @@ function EnableTwoFactorDialog({
 								onClick={submitCode}
 								type="button"
 							>
-								{busy ? "Verifying…" : "Verify & turn on"}
+								{busy ? t("Verifying…") : t("Verify & turn on")}
 							</Button>
 						</DialogFooter>
 					</div>
@@ -336,14 +342,15 @@ function DisableTwoFactorDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="rounded-xl">
 				<DialogHeader>
-					<DialogTitle>Turn off two-factor authentication?</DialogTitle>
+					<DialogTitle>{t("Turn off two-factor authentication?")}</DialogTitle>
 					<DialogDescription>
-						Your account will only need a password to sign in. Confirm your
-						password to continue.
+						{t(
+							"Your account will only need a password to sign in. Confirm your password to continue."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="space-y-2">
-					<Label htmlFor="tfa-disable-password">Current password</Label>
+					<Label htmlFor="tfa-disable-password">{t("Current password")}</Label>
 					<Input
 						autoComplete="current-password"
 						id="tfa-disable-password"
@@ -366,7 +373,7 @@ function DisableTwoFactorDialog({
 									onSuccess: () => {
 										onOpenChange(false);
 										onDisabled();
-										toast.success("Two-factor authentication turned off");
+										toast.success(t("Two-factor authentication turned off"));
 									},
 								}
 							);
@@ -375,7 +382,7 @@ function DisableTwoFactorDialog({
 						type="button"
 						variant="destructive"
 					>
-						{busy ? "Turning off…" : "Turn off"}
+						{busy ? t("Turning off…") : t("Turn off")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -406,11 +413,13 @@ function RegenerateBackupCodesDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="rounded-xl">
 				<DialogHeader>
-					<DialogTitle>Regenerate backup codes</DialogTitle>
+					<DialogTitle>{t("Regenerate backup codes")}</DialogTitle>
 					<DialogDescription>
 						{codes
-							? "Your old codes no longer work. Save these new ones."
-							: "Confirm your password. Your current backup codes will stop working."}
+							? t("Your old codes no longer work. Save these new ones.")
+							: t(
+									"Confirm your password. Your current backup codes will stop working."
+								)}
 					</DialogDescription>
 				</DialogHeader>
 				{codes ? (
@@ -418,7 +427,9 @@ function RegenerateBackupCodesDialog({
 				) : (
 					<>
 						<div className="space-y-2">
-							<Label htmlFor="tfa-regen-password">Current password</Label>
+							<Label htmlFor="tfa-regen-password">
+								{t("Current password")}
+							</Label>
 							<Input
 								autoComplete="current-password"
 								id="tfa-regen-password"
@@ -452,7 +463,7 @@ function RegenerateBackupCodesDialog({
 								}}
 								type="button"
 							>
-								{busy ? "Generating…" : "Regenerate"}
+								{busy ? t("Generating…") : t("Regenerate")}
 							</Button>
 						</DialogFooter>
 					</>
@@ -473,17 +484,17 @@ export default function AccountTwoFactorCard() {
 
 	return (
 		<SettingsSection
-			description="Add an extra layer of security to your account."
-			title="Two-factor authentication"
+			description={t("Add an extra layer of security to your account.")}
+			title={t("Two-factor authentication")}
 		>
 			<SettingsRow
-				description="Protect your account with an authenticator app."
+				description={t("Protect your account with an authenticator app.")}
 				label={
 					<span className="flex items-center gap-1.5">
 						{enabled ? (
-							<Badge variant="success">Enabled</Badge>
+							<Badge variant="success">{t("Enabled")}</Badge>
 						) : (
-							<Badge variant="neutral">Not enabled</Badge>
+							<Badge variant="neutral">{t("Not enabled")}</Badge>
 						)}
 					</span>
 				}
@@ -496,19 +507,19 @@ export default function AccountTwoFactorCard() {
 								type="button"
 								variant="outline"
 							>
-								Regenerate backup codes
+								{t("Regenerate backup codes")}
 							</Button>
 							<Button
 								onClick={() => setDisableOpen(true)}
 								type="button"
 								variant="outline"
 							>
-								Turn off
+								{t("Turn off")}
 							</Button>
 						</>
 					) : (
 						<Button onClick={() => setEnableOpen(true)} type="button">
-							<ShieldCheckIcon /> Enable two-factor authentication
+							<ShieldCheckIcon /> {t("Enable two-factor authentication")}
 						</Button>
 					)}
 				</div>

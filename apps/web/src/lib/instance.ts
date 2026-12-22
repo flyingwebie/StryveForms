@@ -1,3 +1,4 @@
+import { msg } from "@StryveForms/i18n/t";
 /**
  * Instance-wide branding and access settings (name, logo, colors, sign-up
  * rules). Fetched once in the root route and cached by react-query, so any
@@ -10,9 +11,10 @@ import { useTRPC } from "@/utils/trpc";
 /** The project's own site, always credited in the footer even when white-labelled. */
 export const STRYVEFORMS_URL = "https://stryveforms.com";
 
-export const DEFAULT_HERO_TITLE = "Build forms people love to fill";
-export const DEFAULT_HERO_SUBTITLE =
-	"Create forms, collect submissions and automate your workflow.";
+export const DEFAULT_HERO_TITLE = msg("Build forms people love to fill");
+export const DEFAULT_HERO_SUBTITLE = msg(
+	"Create forms, collect submissions and automate your workflow."
+);
 
 export function useInstance() {
 	const trpc = useTRPC();

@@ -3,6 +3,7 @@ import {
 	displayValueToText,
 	formatFieldValue,
 } from "@StryveForms/forms/values";
+import { t } from "@StryveForms/i18n/t";
 
 /** Device/browser recorded at submit time (services/submissions.ts buildMeta). */
 export interface ParsedDevice {
@@ -22,9 +23,12 @@ export function formatCompletionTime(
 	const minutes = Math.floor(whole / 60);
 	const rest = whole % 60;
 	if (minutes === 0) {
-		return `Took ${rest}s`;
+		return t("Took {rest}s", { rest });
 	}
-	return `Took ${minutes}m ${String(rest).padStart(2, "0")}s`;
+	return t("Took {minutes}m {value}s", {
+		minutes,
+		value: String(rest).padStart(2, "0"),
+	});
 }
 
 /** "Chrome on macOS" / "Safari on iOS (Mobile)"; "Not recorded" when absent. */
@@ -32,11 +36,15 @@ export function formatDeviceLabel(
 	device: ParsedDevice | null | undefined
 ): string {
 	if (!device) {
-		return "Not recorded";
+		return t("Not recorded");
 	}
 	const suffix =
 		device.device && device.device !== "Desktop" ? ` (${device.device})` : "";
-	return `${device.browser} on ${device.os}${suffix}`;
+	return t("{browser} on {os}{suffix}", {
+		browser: device.browser,
+		os: device.os,
+		suffix,
+	});
 }
 
 /** The plain-text form of an answer, with no field name attached. */
@@ -47,7 +55,7 @@ export function answerValueText(field: FormField, value: unknown): string {
 
 /** One "Label: value" line for "Copy all as text". */
 export function answerToText(field: FormField, value: unknown): string {
-	return `${field.name}: ${answerValueText(field, value) || "No answer"}`;
+	return `${field.name}: ${answerValueText(field, value) || t("No answer")}`;
 }
 
 /** How many of the `max` stars are filled for a rating answer. */

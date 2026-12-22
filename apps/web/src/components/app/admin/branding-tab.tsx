@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Input } from "@StryveForms/ui/components/input";
 import { Textarea } from "@StryveForms/ui/components/textarea";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -93,7 +94,7 @@ export default function AdminBrandingTab() {
 						queryKey: trpc.instance.get.queryKey(),
 					}),
 				]);
-				toast.success("Branding updated");
+				toast.success(t("Branding updated"));
 			},
 		})
 	);
@@ -112,9 +113,9 @@ export default function AdminBrandingTab() {
 			<div className="min-w-0 space-y-6 pb-20">
 				<div>
 					<SettingsRow
-						description="Shown in the browser tab and emails."
+						description={t("Shown in the browser tab and emails.")}
 						htmlFor="admin-name"
-						label="Product name"
+						label={t("Product name")}
 					>
 						<Input
 							id="admin-name"
@@ -123,9 +124,9 @@ export default function AdminBrandingTab() {
 						/>
 					</SettingsRow>
 					<SettingsRow
-						description="Shown on the sign-in screen."
+						description={t("Shown on the sign-in screen.")}
 						htmlFor="admin-tagline"
-						label="Tagline"
+						label={t("Tagline")}
 					>
 						<Textarea
 							id="admin-tagline"
@@ -136,10 +137,13 @@ export default function AdminBrandingTab() {
 					<div className="space-y-4 border-border border-b py-6">
 						<div className="flex flex-wrap items-end justify-between gap-3">
 							<div className="space-y-1">
-								<h3 className="font-semibold text-base">Logo, icon & colour</h3>
+								<h3 className="font-semibold text-base">
+									{t("Logo, icon & colour")}
+								</h3>
 								<p className="text-muted-foreground text-sm">
-									Set them for light mode, then adjust dark mode if needed.
-									Anything you leave empty in dark mode uses the light one.
+									{t(
+										"Set them for light mode, then adjust dark mode if needed. Anything you leave empty in dark mode uses the light one."
+									)}
 								</p>
 							</div>
 							<BrandModeSwitch onChange={setMode} value={mode} />
@@ -147,26 +151,26 @@ export default function AdminBrandingTab() {
 						<LogoGuide mode={mode} onChange={patchBrand} values={brand} />
 					</div>
 					<SettingsRow
-						description="The big line on your public sign-in page."
+						description={t("The big line on your public sign-in page.")}
 						htmlFor="admin-hero-title"
-						label="Homepage headline"
+						label={t("Homepage headline")}
 					>
 						<Input
 							id="admin-hero-title"
 							onChange={(event) => setHeroTitle(event.target.value)}
-							placeholder={DEFAULT_HERO_TITLE}
+							placeholder={t(DEFAULT_HERO_TITLE)}
 							value={heroTitle}
 						/>
 					</SettingsRow>
 					<SettingsRow
-						description="A short supporting line underneath."
+						description={t("A short supporting line underneath.")}
 						htmlFor="admin-hero-subtitle"
-						label="Homepage subheadline"
+						label={t("Homepage subheadline")}
 					>
 						<Textarea
 							id="admin-hero-subtitle"
 							onChange={(event) => setHeroSubtitle(event.target.value)}
-							placeholder={DEFAULT_HERO_SUBTITLE}
+							placeholder={t(DEFAULT_HERO_SUBTITLE)}
 							value={heroSubtitle}
 						/>
 					</SettingsRow>
@@ -186,7 +190,7 @@ export default function AdminBrandingTab() {
 					mode={mode}
 					value={{
 						...brand,
-						heroTitle: heroTitle || DEFAULT_HERO_TITLE,
+						heroTitle: heroTitle || t(DEFAULT_HERO_TITLE),
 						name: name || "StryveForms",
 					}}
 				/>

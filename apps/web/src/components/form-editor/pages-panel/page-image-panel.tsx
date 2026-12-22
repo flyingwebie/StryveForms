@@ -1,4 +1,5 @@
 import type { BlockImage } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	Popover,
 	PopoverContent,
@@ -32,7 +33,7 @@ export function PageImagePanel({
 			<PopoverTrigger
 				render={
 					<button
-						aria-label={`${label} image`}
+						aria-label={t("{label} image", { label })}
 						className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted/40 text-muted-foreground transition-colors hover:border-primary"
 						type="button"
 					/>
@@ -52,10 +53,11 @@ export function PageImagePanel({
 			</PopoverTrigger>
 			<PopoverContent align="start" className="w-80" key={pageKey}>
 				<div className="flex flex-col gap-3">
-					<p className="font-medium text-sm">{label} image</p>
+					<p className="font-medium text-sm">{t("{label} image", { label })}</p>
 					<p className="text-muted-foreground text-xs">
-						Shown only in focused mode, behind or alongside every field on this
-						page.
+						{t(
+							"Shown only in focused mode, behind or alongside every field on this page."
+						)}
 					</p>
 					<ImageLayoutEditor
 						idPrefix={pageKey}

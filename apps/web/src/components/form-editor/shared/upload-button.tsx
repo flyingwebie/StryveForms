@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Spinner } from "@StryveForms/ui/components/spinner";
 import { UploadIcon } from "lucide-react";
@@ -9,7 +10,7 @@ import { uploadAsset } from "../utils/upload-asset";
 
 export function UploadButton({
 	accept,
-	label = "Upload",
+	label = t("Upload"),
 	onUploaded,
 }: {
 	accept?: string;
@@ -31,7 +32,7 @@ export function UploadButton({
 			const url = await uploadAsset(file, meta.workspaceId);
 			onUploaded(url);
 		} catch {
-			toast.error("Upload failed");
+			toast.error(t("Upload failed"));
 		} finally {
 			setUploading(false);
 		}

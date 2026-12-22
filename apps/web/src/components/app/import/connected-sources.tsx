@@ -1,4 +1,5 @@
 import { isJobActive } from "@StryveForms/api/lib/job-lifecycle";
+import { t, tr } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -9,17 +10,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { PlugZapIcon, RefreshCwIcon, UnplugIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-
 import ConfirmDialog from "@/components/app/confirm-dialog";
+import { countLabel } from "@/lib/labels";
 import { useTRPC } from "@/utils/trpc";
 
-import { formatAgo, plural } from "./format";
+import { formatAgo } from "./format";
 import ImportNotices from "./import-notices";
 
 const SCHEDULE_LABELS = {
-	daily: "Every day",
-	hourly: "Every hour",
-	off: "Only when I click Sync now",
+	daily: t("Every day"),
+	hourly: t("Every hour"),
+	off: t("Only when I click Sync now"),
 } as const;
 const ACTIVE_POLL_MS = 3000;
 const IDLE_POLL_MS = 60_000;
@@ -55,7 +56,7 @@ export function useSourceActions() {
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await refresh();
-				toast.success("Sync started. New submissions will appear shortly.");
+				toast.success(t("Sync started. New submissions will appear shortly."));
 			},
 		})
 	);
@@ -70,7 +71,7 @@ export function useSourceActions() {
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await refresh();
-				toast.success("Disconnected. Your token was deleted.");
+				toast.success(t("Disconnected. Your token was deleted."));
 			},
 		})
 	);
@@ -83,18 +84,23 @@ function syncStatus(source: {
 	lastSyncAt: string | null;
 }): { text: string; tone: "error" | "muted" | "running" } {
 	if (isJobActive(source.lastJob?.status)) {
-		return { text: "Syncing…", tone: "running" };
+		return { text: t("Syncing…"), tone: "running" };
 	}
 	if (source.lastError) {
-		return { text: `Last sync failed: ${source.lastError}`, tone: "error" };
+		return {
+			text: t("Last sync failed: {lastError}", { lastError: source.lastError }),
+			tone: "error",
+		};
 	}
 	if (source.lastJob?.status === "failed") {
-		return { text: "Last sync failed. See Recent imports.", tone: "error" };
+		return { text: t("Last sync failed. See Recent imports."), tone: "error" };
 	}
 	return {
 		text: source.lastSyncAt
-			? `Last synced ${formatAgo(source.lastSyncAt)}`
-			: "Imported, not synced yet",
+			? t("Last synced {lastSyncAt}", {
+					lastSyncAt: formatAgo(source.lastSyncAt),
+				})
+			: t("Imported, not synced yet"),
 		tone: "muted",
 	};
 }
@@ -122,11 +128,12 @@ export default function ConnectedSources() {
 		<div className="space-y-3">
 			<div>
 				<h3 className="flex items-center gap-2 font-semibold text-base">
-					<PlugZapIcon className="size-4" /> Connected sources
+					<PlugZapIcon className="size-4" /> {t("Connected sources")}
 				</h3>
 				<p className="text-muted-foreground text-sm">
-					Kept in sync until you've finished moving. A sync adds new forms and
-					submissions and never overwrites changes made here.
+					{t(
+						"Kept in sync until you've finished moving. A sync adds new forms and submissions and never overwrites changes made here."
+					)}
 				</p>
 			</div>
 			<div className="divide-y rounded-xl border bg-card">
@@ -142,8 +149,11 @@ export default function ConnectedSources() {
 										<Badge variant="outline">{source.label}</Badge>
 									</p>
 									<p className="text-muted-foreground text-xs">
-										{plural(source.formCount, "form")} · token ending{" "}
-										<code>{source.credentialHint}</code>
+										{tr("{formCount} · token ending <0>{credentialHint}</0>", {
+											formCount: countLabel(source.formCount, "form"),
+											0: (text) => <code>{text}</code>,
+											credentialHint: source.credentialHint,
+										})}
 									</p>
 									<p className={`text-xs ${TONE_CLASS[status.tone]}`}>
 										{status.text}
@@ -151,7 +161,9 @@ export default function ConnectedSources() {
 								</div>
 								<div className="flex flex-wrap items-center gap-2">
 									<NativeSelect
-										aria-label={`Sync schedule for ${source.sourceName}`}
+										aria-label={t("Sync schedule for {sourceName}", {
+											sourceName: source.sourceName,
+										})}
 										onChange={(event) =>
 											schedule.mutate({
 												id: source.id,
@@ -174,7 +186,7 @@ export default function ConnectedSources() {
 										variant="outline"
 									>
 										<RefreshCwIcon className={running ? "animate-spin" : ""} />
-										Sync now
+										{t("Sync now")}
 									</Button>
 									<Button
 										onClick={() =>
@@ -186,7 +198,7 @@ export default function ConnectedSources() {
 										size="sm"
 										variant="ghost"
 									>
-										<UnplugIcon /> Disconnect
+										<UnplugIcon /> {t("Disconnect")}
 									</Button>
 								</div>
 							</div>
@@ -196,8 +208,10 @@ export default function ConnectedSources() {
 				})}
 			</div>
 			<ConfirmDialog
-				confirmLabel="Disconnect"
-				description="Your token is deleted and syncing stops. Everything already imported stays. You can connect again later from this page."
+				confirmLabel={t("Disconnect")}
+				description={t(
+					"Your token is deleted and syncing stops. Everything already imported stays. You can connect again later from this page."
+				)}
 				loading={disconnect.isPending}
 				onConfirm={() =>
 					disconnecting &&
@@ -212,7 +226,9 @@ export default function ConnectedSources() {
 					}
 				}}
 				open={Boolean(disconnecting)}
-				title={`Disconnect ${disconnecting?.name ?? "this source"}?`}
+				title={t("Disconnect {name}?", {
+					name: disconnecting?.name ?? t("this source"),
+				})}
 			/>
 		</div>
 	);

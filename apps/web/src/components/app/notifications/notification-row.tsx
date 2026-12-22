@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -21,6 +22,7 @@ import {
 	PencilIcon,
 	Trash2Icon,
 } from "lucide-react";
+import { dateLocale } from "@/lib/i18n";
 
 const RECIPIENT_SPLIT = /[\n,;]+/;
 const TAG = /<[^>]+>/g;
@@ -76,10 +78,10 @@ export function NotificationRow({
 						{title ||
 							(recipients.length > 0
 								? recipients.join(", ")
-								: "No recipients set")}
+								: t("No recipients set"))}
 					</button>
 					{notification.logic ? (
-						<Badge variant="info">Conditional</Badge>
+						<Badge variant="info">{t("Conditional")}</Badge>
 					) : null}
 				</ItemTitle>
 				{description ? (
@@ -90,10 +92,12 @@ export function NotificationRow({
 				<p className="line-clamp-1 text-muted-foreground text-xs">
 					{title && recipients.length > 0 ? (
 						<span className="text-foreground/80">
-							To {recipients.join(", ")} ·{" "}
+							{t("To {recipients} ·", {
+								recipients: recipients.join(", "),
+							})}{" "}
 						</span>
 					) : null}
-					{subject || "(no subject yet)"}
+					{subject || t("(no subject yet)")}
 				</p>
 			</ItemContent>
 			<ItemActions>
@@ -105,8 +109,8 @@ export function NotificationRow({
 								: "text-destructive text-xs"
 						}
 					>
-						{lastRun.type === "success" ? "Sent " : "Failed "}
-						{new Date(lastRun.createdAt).toLocaleString()}
+						{lastRun.type === "success" ? `${t("Sent")} ` : `${t("Failed")} `}
+						{new Date(lastRun.createdAt).toLocaleString(dateLocale())}
 					</span>
 				) : null}
 				<Switch
@@ -121,13 +125,13 @@ export function NotificationRow({
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
 						<DropdownMenuItem onClick={onEdit}>
-							<PencilIcon /> Edit
+							<PencilIcon /> {t("Edit")}
 						</DropdownMenuItem>
 						<DropdownMenuItem onClick={onDuplicate}>
-							<CopyIcon /> Duplicate
+							<CopyIcon /> {t("Duplicate")}
 						</DropdownMenuItem>
 						<DropdownMenuItem onClick={onDelete} variant="destructive">
-							<Trash2Icon /> Delete
+							<Trash2Icon /> {t("Delete")}
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>

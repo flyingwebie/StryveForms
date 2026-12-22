@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	Field,
 	FieldDescription,
@@ -26,7 +27,7 @@ export function PrivacyPolicyPanel({ field }: { field: FormField }) {
 		<FieldSet>
 			<Field>
 				<FieldLabel htmlFor={`${field.id}-privacy-url`}>
-					Privacy policy URL
+					{t("Privacy policy URL")}
 				</FieldLabel>
 				<Input
 					id={`${field.id}-privacy-url`}
@@ -38,30 +39,36 @@ export function PrivacyPolicyPanel({ field }: { field: FormField }) {
 					value={field.privacy_policy_url ?? ""}
 				/>
 				<FieldDescription>
-					Opens in a new tab when a respondent clicks the link below.
+					{t("Opens in a new tab when a respondent clicks the link below.")}
 				</FieldDescription>
 			</Field>
 			<Field>
 				<FieldLabel htmlFor={`${field.id}-privacy-text`}>
-					Consent text
+					{t("Consent text")}
 				</FieldLabel>
 				<Input
 					id={`${field.id}-privacy-text`}
 					onChange={(e) =>
 						updateField(field.id, { privacy_policy_text: e.target.value })
 					}
-					placeholder="I have read and accept the {{link}}."
+					placeholder={t("I have read and accept the {{link}}.")}
 					value={field.privacy_policy_text ?? ""}
 				/>
 				<FieldDescription>
-					Shown next to the checkbox. Include {LINK_PLACEHOLDER} where the
-					policy link should appear
-					{hasPlaceholder ? "" : " — it's missing, so no link will show"}.
+					{t(
+						"Shown next to the checkbox. Include {value} where the policy link should appear{value2}.",
+						{
+							value: LINK_PLACEHOLDER,
+							value2: hasPlaceholder
+								? ""
+								: ` ${t("— it's missing, so no link will show")}`,
+						}
+					)}
 				</FieldDescription>
 			</Field>
 			<Field>
 				<FieldLabel htmlFor={`${field.id}-privacy-link-text`}>
-					Link text
+					{t("Link text")}
 				</FieldLabel>
 				<Input
 					id={`${field.id}-privacy-link-text`}
@@ -70,12 +77,14 @@ export function PrivacyPolicyPanel({ field }: { field: FormField }) {
 							privacy_policy_link_text: e.target.value,
 						})
 					}
-					placeholder="Privacy Policy"
+					placeholder={t("Privacy Policy")}
 					value={field.privacy_policy_link_text ?? ""}
 				/>
 				<FieldDescription>
-					The clickable words that replace {LINK_PLACEHOLDER} in the consent
-					text above.
+					{t(
+						"The clickable words that replace {value} in the consent text above.",
+						{ value: LINK_PLACEHOLDER }
+					)}
 				</FieldDescription>
 			</Field>
 		</FieldSet>

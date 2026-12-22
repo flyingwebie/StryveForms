@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { apiBase } from "@/lib/api-url";
 
 /**
@@ -17,7 +18,7 @@ export async function uploadAsset(
 		method: "POST",
 	});
 	if (!response.ok) {
-		throw new Error("Upload failed");
+		throw new Error(t("Upload failed"));
 	}
 	const data = (await response.json()) as { url: string };
 	return data.url;

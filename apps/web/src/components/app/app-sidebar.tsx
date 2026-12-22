@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Kbd } from "@StryveForms/ui/components/kbd";
 import {
 	Sidebar,
@@ -42,10 +43,18 @@ const ACTIVE_ITEM =
 	"data-active:font-medium data-active:shadow-xs data-active:ring-1 data-active:ring-sidebar-border data-active:[&>svg]:text-primary";
 
 const PRIMARY_NAV = [
-	{ icon: LayoutDashboardIcon, label: "Dashboard", to: "/dashboard/overview" },
-	{ icon: FileTextIcon, label: "Forms", to: "/dashboard" },
-	{ icon: LayoutTemplateIcon, label: "Templates", to: "/dashboard/templates" },
-	{ icon: SparklesIcon, label: "Assistant", to: "/dashboard/assistant" },
+	{
+		icon: LayoutDashboardIcon,
+		label: t("Dashboard"),
+		to: "/dashboard/overview",
+	},
+	{ icon: FileTextIcon, label: t("Forms"), to: "/dashboard" },
+	{
+		icon: LayoutTemplateIcon,
+		label: t("Templates"),
+		to: "/dashboard/templates",
+	},
+	{ icon: SparklesIcon, label: t("Assistant"), to: "/dashboard/assistant" },
 ] as const;
 
 /** Recent chats + "New chat", read-only view of the Assistant page's own chat list. */
@@ -83,13 +92,13 @@ function AssistantSubNav({
 					type="button"
 				>
 					<PlusIcon />
-					<span>New chat</span>
+					<span>{t("New chat")}</span>
 				</button>
 			</SidebarMenuSubItem>
 			{chats.length === 0 ? (
 				<SidebarMenuSubItem>
 					<span className="block px-2 py-1 text-muted-foreground text-xs">
-						No chats yet
+						{t("No chats yet")}
 					</span>
 				</SidebarMenuSubItem>
 			) : null}
@@ -102,7 +111,7 @@ function AssistantSubNav({
 						to="/dashboard/assistant"
 					>
 						<MessageSquareIcon />
-						<span className="truncate">{chat.title ?? "Untitled chat"}</span>
+						<span className="truncate">{chat.title ?? t("Untitled chat")}</span>
 					</Link>
 				</SidebarMenuSubItem>
 			))}
@@ -119,10 +128,12 @@ function SearchButton() {
 				<SidebarMenuButton
 					className="h-8.5 border border-sidebar-border bg-background text-muted-foreground shadow-xs hover:bg-background hover:text-foreground group-data-[collapsible=icon]:border-0 group-data-[collapsible=icon]:shadow-none"
 					onClick={openCommandMenu}
-					tooltip="Search (⌘K)"
+					tooltip={t("Search (⌘K)")}
 				>
 					<SearchIcon />
-					<span className="flex-1 text-[13px]">Search or jump to…</span>
+					<span className="flex-1 truncate text-[13px]">
+						{t("Search or jump to…")}
+					</span>
 					<Kbd className="group-data-[collapsible=icon]:hidden">⌘K</Kbd>
 				</SidebarMenuButton>
 			</SidebarMenuItem>
@@ -240,7 +251,7 @@ export default function AppSidebar({
 
 				<SidebarGroup className="mt-auto">
 					<SidebarGroupLabel className="text-[11px] uppercase tracking-wider">
-						Manage
+						{t("Manage")}
 					</SidebarGroupLabel>
 					<SidebarGroupContent>
 						<SidebarMenu className="gap-0.5">
@@ -249,10 +260,10 @@ export default function AppSidebar({
 									className={ACTIVE_ITEM}
 									isActive={pathname.startsWith("/dashboard/settings")}
 									render={<Link to="/dashboard/settings" />}
-									tooltip="Settings"
+									tooltip={t("Settings")}
 								>
 									<SettingsIcon />
-									<span>Settings</span>
+									<span>{t("Settings")}</span>
 								</SidebarMenuButton>
 							</SidebarMenuItem>
 							{isAdmin ? (
@@ -261,10 +272,10 @@ export default function AppSidebar({
 										className={ACTIVE_ITEM}
 										isActive={pathname.startsWith("/dashboard/admin")}
 										render={<Link to="/dashboard/admin" />}
-										tooltip="Admin"
+										tooltip={t("Admin")}
 									>
 										<ShieldCheckIcon />
-										<span>Admin</span>
+										<span>{t("Admin")}</span>
 									</SidebarMenuButton>
 								</SidebarMenuItem>
 							) : null}

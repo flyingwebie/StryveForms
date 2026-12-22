@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import {
 	Command,
 	CommandDialog,
@@ -81,7 +82,7 @@ export default function CommandMenu({
 
 	return (
 		<CommandDialog
-			description="Search forms, jump to a section, or run a command."
+			description={t("Search forms, jump to a section, or run a command.")}
 			onOpenChange={(next) => {
 				onOpenChange(next);
 				if (!next) {
@@ -89,19 +90,19 @@ export default function CommandMenu({
 				}
 			}}
 			open={open}
-			title="Command palette"
+			title={t("Command palette")}
 		>
 			<Command shouldFilter={false}>
 				<CommandInput
 					onValueChange={setSearch}
-					placeholder="Search forms or run a command…"
+					placeholder={t("Search forms or run a command…")}
 					value={search}
 				/>
 				<CommandList>
-					<CommandEmpty>No results found.</CommandEmpty>
+					<CommandEmpty>{t("No results found.")}</CommandEmpty>
 
 					{(formsQuery.data ?? []).length > 0 ? (
-						<CommandGroup heading="Forms">
+						<CommandGroup heading={t("Forms")}>
 							{(formsQuery.data ?? []).slice(0, 8).map((form) => (
 								<CommandItem
 									key={form.id}
@@ -116,46 +117,46 @@ export default function CommandMenu({
 
 					<CommandSeparator />
 
-					<CommandGroup heading="Actions">
+					<CommandGroup heading={t("Actions")}>
 						<CommandItem onSelect={onNewForm} value="new form create">
-							<PlusIcon /> New form
+							<PlusIcon /> {t("New form")}
 						</CommandItem>
 						<CommandItem
 							onSelect={() => goTo("/dashboard/templates")}
 							value="templates"
 						>
-							<LayoutTemplateIcon /> Browse templates
+							<LayoutTemplateIcon /> {t("Browse templates")}
 						</CommandItem>
 						<CommandItem
 							onSelect={() => goToImport("opnform")}
 							value="import opnform migrate"
 						>
-							<UploadCloudIcon /> Import from OpnForm
+							<UploadCloudIcon /> {t("Import from OpnForm")}
 						</CommandItem>
 						<CommandItem
 							onSelect={() => goToImport("jotform")}
 							value="import jotform migrate"
 						>
-							<UploadCloudIcon /> Import from JotForm
+							<UploadCloudIcon /> {t("Import from JotForm")}
 						</CommandItem>
 						<CommandItem
 							onSelect={() => goToImport("stryveforms")}
 							value="import workspace stryveforms backup restore"
 						>
-							<UploadCloudIcon /> Import a workspace
+							<UploadCloudIcon /> {t("Import a workspace")}
 						</CommandItem>
 						<CommandItem
 							onSelect={() => goTo("/dashboard/settings")}
 							value="settings"
 						>
-							<SettingsIcon /> Settings
+							<SettingsIcon /> {t("Settings")}
 						</CommandItem>
 						{isAdmin ? (
 							<CommandItem
 								onSelect={() => goTo("/dashboard/admin")}
 								value="admin"
 							>
-								<ShieldIcon /> Admin
+								<ShieldIcon /> {t("Admin")}
 							</CommandItem>
 						) : null}
 					</CommandGroup>
@@ -163,7 +164,7 @@ export default function CommandMenu({
 					{workspaces.length > 1 ? (
 						<>
 							<CommandSeparator />
-							<CommandGroup heading="Switch workspace">
+							<CommandGroup heading={t("Switch workspace")}>
 								{workspaces.map((workspace) => (
 									<CommandItem
 										key={workspace.id}
@@ -191,41 +192,50 @@ export default function CommandMenu({
 					) : null}
 
 					<CommandSeparator />
-					<CommandGroup heading="Theme">
+					<CommandGroup heading={t("Theme")}>
 						<CommandItem onSelect={() => setTheme("light")} value="theme light">
-							<SunIcon /> Light
+							<SunIcon /> {t("Light")}
 							<CommandShortcut>L</CommandShortcut>
 						</CommandItem>
 						<CommandItem onSelect={() => setTheme("dark")} value="theme dark">
-							<MoonIcon /> Dark
+							<MoonIcon /> {t("Dark")}
 							<CommandShortcut>D</CommandShortcut>
 						</CommandItem>
 						<CommandItem
 							onSelect={() => setTheme("system")}
 							value="theme system"
 						>
-							<MonitorIcon /> System
+							<MonitorIcon /> {t("System")}
 						</CommandItem>
 					</CommandGroup>
 				</CommandList>
 				<div className="flex items-center gap-3 border-border border-t px-3 py-2 text-subtle-foreground text-xs">
 					<span className="flex items-center gap-1">
-						<kbd className="rounded border border-border bg-muted px-1 font-sans">
-							↑↓
-						</kbd>
-						Navigate
+						{tr("<0>↑↓</0>Navigate", {
+							0: (text) => (
+								<kbd className="rounded border border-border bg-muted px-1 font-sans">
+									{text}
+								</kbd>
+							),
+						})}
 					</span>
 					<span className="flex items-center gap-1">
-						<kbd className="rounded border border-border bg-muted px-1 font-sans">
-							↵
-						</kbd>
-						Select
+						{tr("<0>↵</0>Select", {
+							0: (text) => (
+								<kbd className="rounded border border-border bg-muted px-1 font-sans">
+									{text}
+								</kbd>
+							),
+						})}
 					</span>
 					<span className="flex items-center gap-1">
-						<kbd className="rounded border border-border bg-muted px-1 font-sans">
-							esc
-						</kbd>
-						Close
+						{tr("<0>esc</0>Close", {
+							0: (text) => (
+								<kbd className="rounded border border-border bg-muted px-1 font-sans">
+									{text}
+								</kbd>
+							),
+						})}
 					</span>
 				</div>
 			</Command>

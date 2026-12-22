@@ -1,4 +1,5 @@
 import type { VISIBILITIES } from "@StryveForms/forms/settings";
+import { t } from "@StryveForms/i18n/t";
 
 export type Visibility = (typeof VISIBILITIES)[number];
 
@@ -18,21 +19,22 @@ export const VISIBILITY_META: Record<
 > = {
 	closed: {
 		badgeVariant: "warning",
-		description:
-			"The form is visible but no longer accepting responses — submissions stay closed until you publish it again.",
+		description: t(
+			"The form is visible but no longer accepting responses — submissions stay closed until you publish it again."
+		),
 		dotClassName: "bg-warning",
-		label: "Closed",
+		label: t("Closed"),
 	},
 	draft: {
 		badgeVariant: "neutral",
-		description: "Only you and workspace members can see this form.",
+		description: t("Only you and workspace members can see this form."),
 		dotClassName: "bg-muted-foreground",
-		label: "Draft",
+		label: t("Draft"),
 	},
 	public: {
 		badgeVariant: "success",
-		description: "Published — anyone with the link can view and respond.",
+		description: t("Published — anyone with the link can view and respond."),
 		dotClassName: "bg-success",
-		label: "Live",
+		label: t("Live"),
 	},
 };

@@ -1,5 +1,6 @@
 import type { IntegrationPreview } from "@StryveForms/api/services/integrations/test-send";
 import type { ChatElement } from "@StryveForms/forms/chat-markup";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Tabs,
@@ -114,14 +115,14 @@ function VariablePaths({
 		const join = path.startsWith("[") ? "" : ".";
 		const text = isN8n ? `{{ $json.body${join}${path} }}` : path;
 		navigator.clipboard.writeText(text);
-		toast.success(`Copied ${text}`);
+		toast.success(t("Copied {text}", { text }));
 	};
 	return (
 		<div className="space-y-2">
 			<p className="text-muted-foreground text-xs">
 				{isN8n
-					? "Click a variable to copy it as an n8n expression."
-					: "Click a variable to copy its path in the JSON."}
+					? t("Click a variable to copy it as an n8n expression.")
+					: t("Click a variable to copy its path in the JSON.")}
 			</p>
 			<div className="flex flex-wrap gap-1.5">
 				{paths.map((path) => (
@@ -157,13 +158,13 @@ function PreviewBody({
 		>
 			<TabsList>
 				{preview.message ? (
-					<TabsTrigger value="message">Message</TabsTrigger>
+					<TabsTrigger value="message">{t("Message")}</TabsTrigger>
 				) : null}
-				<TabsTrigger value="json">JSON</TabsTrigger>
+				<TabsTrigger value="json">{t("JSON")}</TabsTrigger>
 				{preview.message ? null : (
-					<TabsTrigger value="variables">Variables</TabsTrigger>
+					<TabsTrigger value="variables">{t("Variables")}</TabsTrigger>
 				)}
-				<TabsTrigger value="headers">Headers</TabsTrigger>
+				<TabsTrigger value="headers">{t("Headers")}</TabsTrigger>
 			</TabsList>
 			{preview.message ? (
 				<TabsContent className="pt-2" value="message">
@@ -227,7 +228,9 @@ export function DeliveryPreview({
 			} catch (cause) {
 				if (!stale) {
 					setError(
-						cause instanceof Error ? cause.message : "Preview isn't available"
+						cause instanceof Error
+							? cause.message
+							: t("Preview isn't available")
 					);
 				}
 			}
@@ -241,7 +244,7 @@ export function DeliveryPreview({
 	return (
 		<section className="min-w-0 space-y-3">
 			<div className="flex flex-wrap items-center justify-between gap-2">
-				<h3 className="font-medium text-sm">Preview</h3>
+				<h3 className="font-medium text-sm">{t("Preview")}</h3>
 				<div className="flex gap-2">
 					{(["sample", "latest"] as const).map((option) => (
 						<Button
@@ -252,14 +255,16 @@ export function DeliveryPreview({
 							type="button"
 							variant={source === option ? "default" : "outline"}
 						>
-							{option === "sample" ? "Sample answers" : "Latest submission"}
+							{option === "sample"
+								? t("Sample answers")
+								: t("Latest submission")}
 						</Button>
 					))}
 				</div>
 			</div>
 			{preview && source === "latest" && preview.source === "sample" ? (
 				<p className="text-muted-foreground text-xs">
-					No completed submission yet, so this uses sample answers.
+					{t("No completed submission yet, so this uses sample answers.")}
 				</p>
 			) : null}
 			{error ? <p className="text-destructive text-xs">{error}</p> : null}

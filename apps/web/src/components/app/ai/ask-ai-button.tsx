@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import { SparklesIcon } from "lucide-react";
@@ -24,7 +25,7 @@ export function AskAiButton({
 			size={size}
 			variant={variant}
 		>
-			<SparklesIcon /> Ask AI
+			<SparklesIcon /> {t("Ask AI")}
 		</Button>
 	);
 }

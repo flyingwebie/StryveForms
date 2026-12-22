@@ -1,4 +1,5 @@
 import { isJobActive } from "@StryveForms/api/lib/job-lifecycle";
+import { t } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -114,7 +115,7 @@ export default function BackupExportSection({
 				onError: (error) => toast.error(error.message),
 				onSuccess: (data) => {
 					setActiveJobId(data.jobId);
-					toast.success("Export started");
+					toast.success(t("Export started"));
 				},
 			}
 		);
@@ -125,24 +126,29 @@ export default function BackupExportSection({
 	return (
 		<div className="max-w-3xl space-y-8">
 			<p className="text-muted-foreground text-sm">
-				Download everything in "{workspace.name}" as one file. Load it into this
-				or another StryveForms instance later to get it all back as a new
-				workspace.
+				{t(
+					'Download everything in "{name}" as one file. Load it into this or another StryveForms instance later to get it all back as a new workspace.',
+					{ name: workspace.name }
+				)}
 			</p>
 
 			<div className="space-y-4 rounded-2xl border border-border bg-card p-6">
 				<OptionRow
 					checked={includeUploads}
-					description="Files people uploaded with their submissions, and signatures. Usually the biggest part of the file. Brand logos, PDF templates and option images are always included."
+					description={t(
+						"Files people uploaded with their submissions, and signatures. Usually the biggest part of the file. Brand logos, PDF templates and option images are always included."
+					)}
 					id="export-include-uploads"
-					label="Include files people uploaded with submissions"
+					label={t("Include files people uploaded with submissions")}
 					onChange={setIncludeUploads}
 				/>
 				<OptionRow
 					checked={includeSecrets}
-					description="Webhook signing keys, integration tokens, SMTP passwords and the AI provider key, encrypted with a passphrase you choose. Left off, these integrations come in switched off and marked “Needs reconnecting”."
+					description={t(
+						"Webhook signing keys, integration tokens, SMTP passwords and the AI provider key, encrypted with a passphrase you choose. Left off, these integrations come in switched off and marked “Needs reconnecting”."
+					)}
 					id="export-include-secrets"
-					label="Include secrets"
+					label={t("Include secrets")}
 					onChange={(checked) => {
 						setIncludeSecrets(checked);
 						if (!checked) {
@@ -155,7 +161,7 @@ export default function BackupExportSection({
 						<div className="mt-4 space-y-3 border-border border-t pt-4">
 							<div className="grid gap-3 sm:grid-cols-2">
 								<div className="space-y-1.5">
-									<Label htmlFor="export-passphrase">Passphrase</Label>
+									<Label htmlFor="export-passphrase">{t("Passphrase")}</Label>
 									<PasswordInput
 										autoComplete="new-password"
 										id="export-passphrase"
@@ -164,13 +170,15 @@ export default function BackupExportSection({
 									/>
 									{passphraseTooShort ? (
 										<p className="text-destructive text-xs">
-											At least {MIN_PASSPHRASE_LENGTH} characters.
+											{t("At least {value} characters.", {
+												value: MIN_PASSPHRASE_LENGTH,
+											})}
 										</p>
 									) : null}
 								</div>
 								<div className="space-y-1.5">
 									<Label htmlFor="export-passphrase-confirm">
-										Confirm passphrase
+										{t("Confirm passphrase")}
 									</Label>
 									<PasswordInput
 										autoComplete="new-password"
@@ -179,16 +187,19 @@ export default function BackupExportSection({
 										value={confirmPassphrase}
 									/>
 									{passphraseMismatch ? (
-										<p className="text-destructive text-xs">Doesn't match.</p>
+										<p className="text-destructive text-xs">
+											{t("Doesn't match.")}
+										</p>
 									) : null}
 								</div>
 							</div>
 							<Alert variant="destructive">
 								<AlertTriangleIcon />
-								<AlertTitle>Keep this passphrase safe</AlertTitle>
+								<AlertTitle>{t("Keep this passphrase safe")}</AlertTitle>
 								<AlertDescription>
-									If you lose this passphrase, the secrets can't be recovered —
-									not even by an instance admin.
+									{t(
+										"If you lose this passphrase, the secrets can't be recovered — not even by an instance admin."
+									)}
 								</AlertDescription>
 							</Alert>
 						</div>
@@ -201,7 +212,7 @@ export default function BackupExportSection({
 					}
 					onClick={startExport}
 				>
-					{exportMutation.isPending ? "Starting…" : "Export workspace"}
+					{exportMutation.isPending ? t("Starting…") : t("Export workspace")}
 				</Button>
 			</div>
 

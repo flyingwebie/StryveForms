@@ -1,6 +1,6 @@
 {
   "name": "StryveForms",
-  "version": "1.15.0",
+  "version": "1.16.0",
   "private": true,
   "type": "module",
   "workspaces": {
@@ -48,6 +48,7 @@
     "env:generate": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
     "fix": "ultracite fix",
     "format": "vp fmt",
+    "i18n": "bun packages/i18n/scripts/sync.ts",
     "postinstall": "varlock codegen --path ./apps/web/ && varlock codegen --path ./apps/server/ && varlock codegen --path ./packages/db/",
     "lint": "vp lint",
     "prepare": "husky",

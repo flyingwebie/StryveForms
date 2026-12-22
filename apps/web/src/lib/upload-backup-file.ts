@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { apiBase } from "@/lib/api-url";
 
 /**
@@ -17,7 +18,9 @@ export async function uploadBackupFile(
 	});
 	if (!response.ok) {
 		throw new Error(
-			`Upload failed (${response.status}). Check the file and try again.`
+			t("Upload failed ({status}). Check the file and try again.", {
+				status: response.status,
+			})
 		);
 	}
 	return (await response.json()) as { sizeBytes: number; uploadKey: string };

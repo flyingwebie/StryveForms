@@ -1,4 +1,5 @@
 import type { ImportNotice } from "@StryveForms/api/lib/import-notices";
+import { t, tr } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -11,35 +12,43 @@ function JotformFilesLocked() {
 	return (
 		<Alert className="border-warning/40 bg-warning-soft/40 text-left">
 			<LockIcon />
-			<AlertTitle>Some uploaded files stayed on JotForm</AlertTitle>
+			<AlertTitle>{t("Some uploaded files stayed on JotForm")}</AlertTitle>
 			<AlertDescription className="space-y-2">
 				<p>
-					JotForm only hands uploaded files to someone signed in to your JotForm
-					account. The importer connects with your API key, which JotForm
-					doesn't accept for files, so those files were skipped. Everything else
-					was imported.
+					{t(
+						"JotForm only hands uploaded files to someone signed in to your JotForm account. The importer connects with your API key, which JotForm doesn't accept for files, so those files were skipped. Everything else was imported."
+					)}
 				</p>
 				<ol className="list-decimal space-y-1 pl-4">
 					<li>
-						In JotForm, open <strong>Settings → Security</strong> and untick{" "}
-						<strong>“Require log-in to view uploaded files”</strong>.
+						{tr(
+							"In JotForm, open <0>Settings → Security</0> and untick <1>“Require log-in to view uploaded files”</1>.",
+							{
+								0: (text) => <strong>{text}</strong>,
+								1: (text) => <strong>{text}</strong>,
+							}
+						)}
 					</li>
 					<li>
-						Already unticked? JotForm is still enforcing it because{" "}
-						<strong>identity verification</strong> is on for the account
-						(JotForm turns it on when a form collects sensitive data, such as ID
-						photos). Remove it under <strong>Settings → Data</strong>, or ask
-						JotForm support to lift the sign-in requirement for uploads.
+						{tr(
+							"Already unticked? JotForm is still enforcing it because <0>identity verification</0> is on for the account (JotForm turns it on when a form collects sensitive data, such as ID photos). Remove it under <1>Settings → Data</1>, or ask JotForm support to lift the sign-in requirement for uploads.",
+							{
+								0: (text) => <strong>{text}</strong>,
+								1: (text) => <strong>{text}</strong>,
+							}
+						)}
 					</li>
 					<li>
-						Press <strong>Sync now</strong> on the connected JotForm source (or
-						run the import again). Only the missing files are copied; nothing is
-						duplicated.
+						{tr(
+							"Press <0>Sync now</0> on the connected JotForm source (or run the import again). Only the missing files are copied; nothing is duplicated.",
+							{ 0: (text) => <strong>{text}</strong> }
+						)}
 					</li>
 				</ol>
 				<p className="text-xs">
-					You can turn the setting back on in JotForm once the files are here.
-					While it's off, anyone with a file's link can open it.
+					{t(
+						"You can turn the setting back on in JotForm once the files are here. While it's off, anyone with a file's link can open it."
+					)}
 				</p>
 			</AlertDescription>
 		</Alert>

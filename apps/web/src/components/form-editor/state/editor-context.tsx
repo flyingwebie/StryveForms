@@ -7,6 +7,7 @@ import {
 import { removePageBreak } from "@StryveForms/forms/presentation";
 import type { FormSettings } from "@StryveForms/forms/settings";
 import type { BlockImage, FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	createContext,
 	type Dispatch,
@@ -260,9 +261,10 @@ export function EditorProvider({
 
 	const reloadFromServer = useCallback(async () => {
 		if (state.version !== state.savedVersion) {
-			toast.warning("Didn't refresh: you have unsaved changes", {
-				description:
-					"Save or undo your edits first, then try again to pick up the latest version.",
+			toast.warning(t("Didn't refresh: you have unsaved changes"), {
+				description: t(
+					"Save or undo your edits first, then try again to pick up the latest version."
+				),
 			});
 			return false;
 		}

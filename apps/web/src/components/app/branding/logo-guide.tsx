@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { Link } from "@tanstack/react-router";
@@ -50,12 +51,16 @@ function GuideCard({
 				<p className="text-muted-foreground text-sm">{description}</p>
 				{recommended ? (
 					<p className="text-xs">
-						<span className="font-medium text-foreground">Recommended: </span>
+						<span className="font-medium text-foreground">
+							{t("Recommended:")}{" "}
+						</span>
 						<span className="text-muted-foreground">{recommended}</span>
 					</p>
 				) : null}
 				<div className="flex flex-wrap items-center gap-1.5">
-					<span className="text-subtle-foreground text-xs">Shown in</span>
+					<span className="text-subtle-foreground text-xs">
+						{t("Shown in")}
+					</span>
 					{shownIn.map((place) => (
 						<span
 							className="rounded-md bg-secondary px-1.5 py-0.5 text-[11px] text-muted-foreground"
@@ -79,8 +84,8 @@ export function BrandModeSwitch({
 	value: BrandMode;
 }) {
 	const options = [
-		{ icon: SunIcon, label: "Light mode", value: "light" as const },
-		{ icon: MoonIcon, label: "Dark mode", value: "dark" as const },
+		{ icon: SunIcon, label: t("Light mode"), value: "light" as const },
+		{ icon: MoonIcon, label: t("Dark mode"), value: "dark" as const },
 	];
 	return (
 		<div className="inline-flex rounded-lg bg-secondary p-1">
@@ -124,34 +129,40 @@ export default function LogoGuide({
 		return (
 			<div className="space-y-3">
 				<GuideCard
-					description="Your full logo on a transparent background, for light backgrounds. A horizontal wordmark (symbol + name) works best: it's shown instead of the product name. A square symbol works too, with the product name next to it."
-					recommended="SVG, or a transparent PNG at least 360×72 px"
-					shownIn={["Sidebar", "Emails"]}
-					title="Logo"
+					description={t(
+						"Your full logo on a transparent background, for light backgrounds. A horizontal wordmark (symbol + name) works best: it's shown instead of the product name. A square symbol works too, with the product name next to it."
+					)}
+					recommended={t("SVG, or a transparent PNG at least 360×72 px")}
+					shownIn={[t("Sidebar"), t("Emails")]}
+					title={t("Logo")}
 				>
 					<LogoUpload
-						label="Logo"
+						label={t("Logo")}
 						onChange={(url) => onChange({ logoUrl: url })}
 						value={values.logoUrl}
 					/>
 				</GuideCard>
 				<GuideCard
-					description="A square icon: just your symbol, without the name. Used wherever there's only room for a small square."
-					recommended="SVG, or a 512×512 px PNG"
-					shownIn={["Browser tab", "Collapsed sidebar", "Form editor"]}
-					title="App icon & favicon"
+					description={t(
+						"A square icon: just your symbol, without the name. Used wherever there's only room for a small square."
+					)}
+					recommended={t("SVG, or a 512×512 px PNG")}
+					shownIn={[t("Browser tab"), t("Collapsed sidebar"), t("Form editor")]}
+					title={t("App icon & favicon")}
 				>
 					<LogoUpload
 						kind="icon"
-						label="App icon"
+						label={t("App icon")}
 						onChange={(url) => onChange({ faviconUrl: url })}
 						value={values.faviconUrl}
 					/>
 				</GuideCard>
 				<GuideCard
-					description="Buttons, links, the active menu item, focus rings and soft highlights."
-					shownIn={["Buttons", "Links", "Sidebar", "Sign-in page"]}
-					title="Brand colour"
+					description={t(
+						"Buttons, links, the active menu item, focus rings and soft highlights."
+					)}
+					shownIn={[t("Buttons"), t("Links"), t("Sidebar"), t("Sign-in page")]}
+					title={t("Brand colour")}
 				>
 					<ColorPicker
 						onChange={(color) => onChange({ primaryColor: color })}
@@ -166,39 +177,51 @@ export default function LogoGuide({
 	return (
 		<div className="space-y-3">
 			<GuideCard
-				description="A light or white version of your logo, for dark mode and the coloured sign-in panel. Until you add one, your light logo is shown on a small white tile so it stays readable."
-				fallback={values.logoDarkUrl ? null : "Using your light logo"}
-				recommended="Same size and format as the light logo, in white or light colours"
-				shownIn={["Dark mode sidebar", "Sign-in panel"]}
-				title="Logo"
+				description={t(
+					"A light or white version of your logo, for dark mode and the coloured sign-in panel. Until you add one, your light logo is shown on a small white tile so it stays readable."
+				)}
+				fallback={values.logoDarkUrl ? null : t("Using your light logo")}
+				recommended={t(
+					"Same size and format as the light logo, in white or light colours"
+				)}
+				shownIn={[t("Dark mode sidebar"), t("Sign-in panel")]}
+				title={t("Logo")}
 			>
 				<LogoUpload
 					backdrop="dark"
-					label="Dark mode logo"
+					label={t("Dark mode logo")}
 					onChange={(url) => onChange({ logoDarkUrl: url })}
 					value={values.logoDarkUrl}
 				/>
 			</GuideCard>
 			<GuideCard
-				description="Only needed if your light icon is hard to see on dark backgrounds (for example a black symbol). Browsers pick it automatically when the device is in dark mode."
-				fallback={values.faviconDarkUrl ? null : "Using your light icon"}
-				recommended="SVG, or a 512×512 px PNG"
-				shownIn={["Browser tab (dark)", "Collapsed sidebar", "Form editor"]}
-				title="App icon & favicon"
+				description={t(
+					"Only needed if your light icon is hard to see on dark backgrounds (for example a black symbol). Browsers pick it automatically when the device is in dark mode."
+				)}
+				fallback={values.faviconDarkUrl ? null : t("Using your light icon")}
+				recommended={t("SVG, or a 512×512 px PNG")}
+				shownIn={[
+					t("Browser tab (dark)"),
+					t("Collapsed sidebar"),
+					t("Form editor"),
+				]}
+				title={t("App icon & favicon")}
 			>
 				<LogoUpload
 					backdrop="dark"
 					kind="icon"
-					label="Dark mode app icon"
+					label={t("Dark mode app icon")}
 					onChange={(url) => onChange({ faviconDarkUrl: url })}
 					value={values.faviconDarkUrl}
 				/>
 			</GuideCard>
 			<GuideCard
-				description="Dark backgrounds usually need a slightly lighter, brighter version of your brand colour to keep enough contrast."
-				fallback={values.primaryColorDark ? null : "Same as light mode"}
-				shownIn={["Buttons", "Links", "Sidebar", "Sign-in page"]}
-				title="Brand colour"
+				description={t(
+					"Dark backgrounds usually need a slightly lighter, brighter version of your brand colour to keep enough contrast."
+				)}
+				fallback={values.primaryColorDark ? null : t("Same as light mode")}
+				shownIn={[t("Buttons"), t("Links"), t("Sidebar"), t("Sign-in page")]}
+				title={t("Brand colour")}
 			>
 				{values.primaryColorDark ? (
 					<div className="space-y-2">
@@ -212,7 +235,7 @@ export default function LogoGuide({
 							type="button"
 							variant="ghost"
 						>
-							Use the light colour
+							{t("Use the light colour")}
 						</Button>
 					</div>
 				) : (
@@ -234,7 +257,7 @@ export default function LogoGuide({
 							type="button"
 							variant="outline"
 						>
-							Set a dark mode colour
+							{t("Set a dark mode colour")}
 						</Button>
 					</div>
 				)}
@@ -249,16 +272,20 @@ function FormsNote() {
 		<p className="flex items-start gap-2 rounded-lg bg-info-soft px-3 py-2.5 text-info text-sm">
 			<InfoIcon className="mt-0.5 size-4 shrink-0" />
 			<span>
-				These brand the app itself. To put a logo on your forms, set it per
-				workspace in{" "}
-				<Link
-					className="font-medium underline underline-offset-2"
-					search={{ tab: "brand" }}
-					to="/dashboard/settings"
-				>
-					Settings → Brand
-				</Link>
-				.
+				{tr(
+					"These brand the app itself. To put a logo on your forms, set it per workspace in <0>Settings → Brand</0>.",
+					{
+						0: (text) => (
+							<Link
+								className="font-medium underline underline-offset-2"
+								search={{ tab: "brand" }}
+								to="/dashboard/settings"
+							>
+								{text}
+							</Link>
+						),
+					}
+				)}
 			</span>
 		</p>
 	);

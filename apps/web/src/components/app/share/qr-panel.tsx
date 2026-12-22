@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { CheckIcon, CopyIcon, DownloadIcon } from "lucide-react";
@@ -57,10 +58,10 @@ export function QrPanel({
 				new ClipboardItem({ "image/png": blob }),
 			]);
 			setCopied(true);
-			toast.success("QR code copied to clipboard");
+			toast.success(t("QR code copied to clipboard"));
 			setTimeout(() => setCopied(false), 1500);
 		} catch {
-			toast.error("Couldn't copy the image — try downloading it instead");
+			toast.error(t("Couldn't copy the image — try downloading it instead"));
 		}
 	};
 
@@ -68,7 +69,7 @@ export function QrPanel({
 		<div className="flex flex-col items-start gap-6 sm:flex-row">
 			{pngUrl ? (
 				<img
-					alt="QR code linking to the form"
+					alt={t("QR code linking to the form")}
 					className="size-56 shrink-0 rounded-xl border border-border p-3"
 					height={320}
 					src={pngUrl}
@@ -78,28 +79,29 @@ export function QrPanel({
 				<Skeleton className="size-56 shrink-0 rounded-xl" />
 			)}
 			<div className="flex flex-col gap-3 pt-1">
-				<h2 className="font-semibold text-base">Scan to open</h2>
+				<h2 className="font-semibold text-base">{t("Scan to open")}</h2>
 				<p className="max-w-sm text-muted-foreground text-sm">
-					Print this code on flyers, posters, or receipts so people can open the
-					form straight from their phone camera.
+					{t(
+						"Print this code on flyers, posters, or receipts so people can open the form straight from their phone camera."
+					)}
 				</p>
 				<div className="flex flex-wrap gap-2">
 					<Button disabled={!pngUrl} onClick={copyImage}>
-						{copied ? <CheckIcon /> : <CopyIcon />} Copy image
+						{copied ? <CheckIcon /> : <CopyIcon />} {t("Copy image")}
 					</Button>
 					<Button
 						disabled={!pngUrl}
 						render={<a download={`${slug}-qr.png`} href={pngUrl ?? "#"} />}
 						variant="outline"
 					>
-						<DownloadIcon /> PNG
+						<DownloadIcon /> {t("PNG")}
 					</Button>
 					<Button
 						disabled={!svgUrl}
 						render={<a download={`${slug}-qr.svg`} href={svgUrl ?? "#"} />}
 						variant="outline"
 					>
-						<DownloadIcon /> SVG
+						<DownloadIcon /> {t("SVG")}
 					</Button>
 				</div>
 			</div>

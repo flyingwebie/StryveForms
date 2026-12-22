@@ -59,7 +59,7 @@ async function requireUnsplashKey(ctx: {
 		throw new TRPCError({
 			code: "PRECONDITION_FAILED",
 			message:
-				"Unsplash isn't enabled on this instance yet. Ask an administrator to add a free Access Key in Admin → Images & Unsplash.",
+				"Unsplash isn't enabled on this instance yet. Ask an administrator to add a free Access Key in Admin → Images & uploads.",
 		});
 	}
 	try {
@@ -73,7 +73,7 @@ async function requireUnsplashKey(ctx: {
 			cause,
 			code: "INTERNAL_SERVER_ERROR",
 			message:
-				"The saved Unsplash key couldn't be decrypted. Ask an administrator to re-enter it in Admin → Images & Unsplash.",
+				"The saved Unsplash key couldn't be decrypted. Ask an administrator to re-enter it in Admin → Images & uploads.",
 		});
 	}
 }
@@ -93,7 +93,7 @@ export const mediaRouter = router({
 			}),
 	}),
 
-	/** Admin-only: the instance's Unsplash Access Key and enable switch (Admin → "Images & Unsplash"). */
+	/** Admin-only: the instance's Unsplash Access Key and enable switch (Admin → "Images & uploads"). */
 	admin: router({
 		get: adminProcedure.query(async ({ ctx }) => {
 			const settings = await getInstanceSettings(ctx.db);

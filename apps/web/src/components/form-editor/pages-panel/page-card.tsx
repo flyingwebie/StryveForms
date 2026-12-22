@@ -1,5 +1,6 @@
 import type { BlockImage, FormField } from "@StryveForms/forms/types";
 import { resolvePageImage } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -95,9 +96,13 @@ export function PageCard({
 		>
 			<div className="flex items-center justify-between gap-2">
 				<div className="flex items-center gap-2">
-					<p className="font-medium text-sm">Page {index + 1}</p>
+					<p className="font-medium text-sm">
+						{t("Page {index}", { index: index + 1 })}
+					</p>
 					<Badge variant="neutral">
-						{page.fields.length} field{page.fields.length === 1 ? "" : "s"}
+						{t("{count, plural, one {# field} other {# fields}}", {
+							count: page.fields.length,
+						})}
 					</Badge>
 				</div>
 				{readOnly ? null : (
@@ -106,7 +111,7 @@ export function PageCard({
 							<Button
 								onClick={() => onRemove(index)}
 								size="icon-xs"
-								title="Remove this empty page"
+								title={t("Remove this empty page")}
 								type="button"
 								variant="ghost"
 							>
@@ -124,20 +129,20 @@ export function PageCard({
 									disabled={isFirst}
 									onClick={() => onMoveUp(index)}
 								>
-									<ArrowUpIcon /> Move page up
+									<ArrowUpIcon /> {t("Move page up")}
 								</DropdownMenuItem>
 								<DropdownMenuItem
 									disabled={isLast}
 									onClick={() => onMoveDown(index)}
 								>
-									<ArrowDownIcon /> Move page down
+									<ArrowDownIcon /> {t("Move page down")}
 								</DropdownMenuItem>
 								<DropdownMenuSeparator />
 								<DropdownMenuItem
 									disabled={isLast}
 									onClick={() => onMergeWithNext(index)}
 								>
-									<MergeIcon /> Merge with next page
+									<MergeIcon /> {t("Merge with next page")}
 								</DropdownMenuItem>
 							</DropdownMenuContent>
 						</DropdownMenu>
@@ -147,14 +152,14 @@ export function PageCard({
 			<div className="flex gap-2">
 				<PageImagePanel
 					image={resolvedImage}
-					label={`Page ${index + 1}`}
+					label={t("Page {index}", { index: index + 1 })}
 					onChange={(patch) => onImageChange(index, patch)}
 					pageKey={page.key}
 				/>
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					{page.fields.length === 0 ? (
 						<p className="rounded-lg border border-dashed p-3 text-center text-muted-foreground text-xs">
-							No fields yet — drag one here from another page.
+							{t("No fields yet — drag one here from another page.")}
 						</p>
 					) : (
 						page.fields.map((field, i) => (

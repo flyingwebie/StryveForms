@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -131,7 +132,9 @@ export default function FolderRow({
 					<button
 						aria-expanded={expanded}
 						aria-label={
-							expanded ? `Collapse ${row.name}` : `Expand ${row.name}`
+							expanded
+								? t("Collapse {name}", { name: row.name })
+								: t("Expand {name}", { name: row.name })
 						}
 						className="absolute flex size-5 items-center justify-center rounded-sm text-muted-foreground opacity-0 outline-hidden hover:bg-sidebar-border hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring group-hover/folder-row:opacity-100"
 						onClick={() => onToggleExpand(row.id)}
@@ -150,36 +153,36 @@ export default function FolderRow({
 				) : null}
 				<DropdownMenu>
 					<DropdownMenuTrigger
-						aria-label={`Folder actions for ${row.name}`}
+						aria-label={t("Folder actions for {name}", { name: row.name })}
 						className="absolute right-1 flex size-6 items-center justify-center rounded-md text-muted-foreground opacity-0 outline-hidden transition-opacity hover:bg-sidebar-border hover:text-foreground focus-visible:opacity-100 focus-visible:ring-2 focus-visible:ring-sidebar-ring group-focus-within/folder-row:opacity-100 group-hover/folder-row:opacity-100 aria-expanded:opacity-100 [&>svg]:size-4"
 					>
 						<MoreHorizontalIcon />
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="start" side="right">
 						<DropdownMenuItem onClick={() => onEdit(row)}>
-							<PencilIcon /> Edit folder
+							<PencilIcon /> {t("Edit folder")}
 						</DropdownMenuItem>
 						<DropdownMenuItem onClick={() => onNewSubfolder(row.id)}>
-							<FolderPlusIcon /> New subfolder
+							<FolderPlusIcon /> {t("New subfolder")}
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							disabled={!canMoveUp}
 							onClick={() => onMoveUp(row)}
 						>
-							<MoveUpIcon /> Move up
+							<MoveUpIcon /> {t("Move up")}
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							disabled={!canMoveDown}
 							onClick={() => onMoveDown(row)}
 						>
-							<MoveDownIcon /> Move down
+							<MoveDownIcon /> {t("Move down")}
 						</DropdownMenuItem>
 						<DropdownMenuSeparator />
 						<DropdownMenuItem
 							onClick={() => onDelete(row)}
 							variant="destructive"
 						>
-							<Trash2Icon /> Delete folder
+							<Trash2Icon /> {t("Delete folder")}
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>

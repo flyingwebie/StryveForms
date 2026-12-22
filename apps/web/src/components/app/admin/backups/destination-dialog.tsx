@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Alert, AlertDescription } from "@StryveForms/ui/components/alert";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -45,7 +46,7 @@ export interface ClientDestination {
 
 const KIND_OPTIONS = [
 	{ label: "S3-compatible", value: "s3" },
-	{ label: "Instance storage", value: "server" },
+	{ label: t("Instance storage"), value: "server" },
 ] as const;
 
 interface FormState {
@@ -66,7 +67,7 @@ const EMPTY_FORM: FormState = {
 	bucket: "",
 	endpoint: "",
 	kind: "server",
-	label: "This instance's storage",
+	label: t("This instance's storage"),
 	pathStyle: true,
 	prefix: "backups/",
 	preset: "custom",
@@ -79,10 +80,13 @@ function secretKeyHelp(
 	presetHelp: string | undefined
 ): string {
 	if (!destination) {
-		return presetHelp ?? "";
+		return presetHelp ? t(presetHelp) : "";
 	}
 	const masked = destination.secretMasked ?? "unset";
-	return `${presetHelp ?? ""} Leave empty to keep the one already saved (currently ${masked}).`;
+	return t(
+		"{presetHelp} Leave empty to keep the one already saved (currently {masked}).",
+		{ presetHelp: presetHelp ? t(presetHelp) : "", masked }
+	);
 }
 
 /** Create or edit a backup destination. Picking a preset fills in sensible defaults and per-field help. */
@@ -139,7 +143,7 @@ export default function DestinationDialog({
 			onError: (error) => toast.error(formatTrpcError(error)),
 			onSuccess: async () => {
 				await invalidateDestinations();
-				toast.success("Destination added");
+				toast.success(t("Destination added"));
 				onOpenChange(false);
 			},
 		})
@@ -149,7 +153,7 @@ export default function DestinationDialog({
 			onError: (error) => toast.error(formatTrpcError(error)),
 			onSuccess: async () => {
 				await invalidateDestinations();
-				toast.success("Destination updated");
+				toast.success(t("Destination updated"));
 				onOpenChange(false);
 			},
 		})
@@ -218,17 +222,20 @@ export default function DestinationDialog({
 			<DialogContent className="max-h-[85vh] max-w-lg overflow-y-auto">
 				<DialogHeader>
 					<DialogTitle>
-						{destination ? "Edit destination" : "Add a backup destination"}
+						{destination
+							? t("Edit destination")
+							: t("Add a backup destination")}
 					</DialogTitle>
 					<DialogDescription>
-						Where scheduled and manual backups are sent. You can add more than
-						one.
+						{t(
+							"Where scheduled and manual backups are sent. You can add more than one."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 
 				<div className="space-y-4">
 					<div className="space-y-2">
-						<Label htmlFor="dest-kind-s3">Where to send backups</Label>
+						<Label htmlFor="dest-kind-s3">{t("Where to send backups")}</Label>
 						<Tabs
 							onValueChange={(value) =>
 								value &&
@@ -251,13 +258,13 @@ export default function DestinationDialog({
 					</div>
 
 					<div className="space-y-2">
-						<Label htmlFor="dest-label">Name</Label>
+						<Label htmlFor="dest-label">{t("Name")}</Label>
 						<Input
 							id="dest-label"
 							onChange={(event) =>
 								setForm((prev) => ({ ...prev, label: event.target.value }))
 							}
-							placeholder="e.g. Production R2 bucket"
+							placeholder={t("e.g. Production R2 bucket")}
 							value={form.label}
 						/>
 					</div>
@@ -265,7 +272,7 @@ export default function DestinationDialog({
 					{form.kind === "s3" ? (
 						<>
 							<div className="space-y-2">
-								<Label htmlFor="dest-preset">Provider</Label>
+								<Label htmlFor="dest-preset">{t("Provider")}</Label>
 								<Select
 									items={Object.values(presets.data ?? {}).map((p) => ({
 										label: p.label,
@@ -297,7 +304,7 @@ export default function DestinationDialog({
 													rel="noopener noreferrer"
 													target="_blank"
 												>
-													Create access keys
+													{t("Create access keys")}
 													<ExternalLinkIcon className="size-3" />
 												</a>
 											</>
@@ -309,7 +316,7 @@ export default function DestinationDialog({
 							<FieldInput
 								help={preset?.fields.endpoint.help}
 								id="dest-endpoint"
-								label="Endpoint"
+								label={t("Endpoint")}
 								mono
 								onChange={(value) =>
 									setForm((prev) => ({ ...prev, endpoint: value }))
@@ -321,7 +328,7 @@ export default function DestinationDialog({
 								<FieldInput
 									help={preset?.fields.region.help}
 									id="dest-region"
-									label="Region"
+									label={t("Region")}
 									mono
 									onChange={(value) =>
 										setForm((prev) => ({ ...prev, region: value }))
@@ -331,7 +338,7 @@ export default function DestinationDialog({
 								<FieldInput
 									help={preset?.fields.bucket.help}
 									id="dest-bucket"
-									label="Bucket"
+									label={t("Bucket")}
 									mono
 									onChange={(value) =>
 										setForm((prev) => ({ ...prev, bucket: value }))
@@ -342,7 +349,7 @@ export default function DestinationDialog({
 							<FieldInput
 								help={preset?.fields.accessKeyId.help}
 								id="dest-access-key"
-								label="Access key"
+								label={t("Access key")}
 								mono
 								onChange={(value) =>
 									setForm((prev) => ({ ...prev, accessKeyId: value }))
@@ -350,7 +357,7 @@ export default function DestinationDialog({
 								value={form.accessKeyId}
 							/>
 							<div className="space-y-2">
-								<Label htmlFor="dest-secret-key">Secret key</Label>
+								<Label htmlFor="dest-secret-key">{t("Secret key")}</Label>
 								<PasswordInput
 									id="dest-secret-key"
 									onChange={(value) =>
@@ -367,10 +374,13 @@ export default function DestinationDialog({
 							</div>
 							<div className="flex items-start justify-between gap-4 rounded-lg border border-border p-3">
 								<span className="space-y-0.5">
-									<Label className="text-sm">Path-style addressing</Label>
+									<Label className="text-sm">
+										{t("Path-style addressing")}
+									</Label>
 									<p className="text-muted-foreground text-xs">
-										Most self-hosted services (RustFS, MinIO) need this on. AWS
-										S3 and Cloudflare R2 usually work with it off.
+										{t(
+											"Most self-hosted services (RustFS, MinIO) need this on. AWS S3 and Cloudflare R2 usually work with it off."
+										)}
 									</p>
 								</span>
 								<Switch
@@ -384,9 +394,11 @@ export default function DestinationDialog({
 					) : null}
 
 					<FieldInput
-						help="Where inside storage backups are kept. Default is fine for most setups."
+						help={t(
+							"Where inside storage backups are kept. Default is fine for most setups."
+						)}
 						id="dest-prefix"
-						label="Path prefix"
+						label={t("Path prefix")}
 						onChange={(value) =>
 							setForm((prev) => ({ ...prev, prefix: value }))
 						}
@@ -408,10 +420,10 @@ export default function DestinationDialog({
 						type="button"
 						variant="outline"
 					>
-						{test.isPending ? "Testing…" : "Test"}
+						{test.isPending ? t("Testing…") : t("Test")}
 					</Button>
 					<Button disabled={saving} onClick={handleSave} type="button">
-						{saving ? "Saving…" : "Save destination"}
+						{saving ? t("Saving…") : t("Save destination")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -450,7 +462,9 @@ function FieldInput({
 				type={type}
 				value={value}
 			/>
-			{help ? <p className="text-subtle-foreground text-xs">{help}</p> : null}
+			{help ? (
+				<p className="text-subtle-foreground text-xs">{t(help)}</p>
+			) : null}
 		</div>
 	);
 }

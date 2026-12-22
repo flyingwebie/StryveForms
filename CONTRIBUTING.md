@@ -66,6 +66,7 @@ packages/
   auth/             Better Auth setup shared by server and web
   db/               Drizzle ORM schema, migrations, and the Postgres connection
   forms/            The shared form model: fields, blocks, conditional logic, formulas, mentions — used by both browser and server
+  i18n/             The app's own languages: `t()`, the catalogs and the `bun run i18n` script
   emails/           React Email templates + Nodemailer sending
   ui/               Shared shadcn/ui components (`@StryveForms/ui/components/<name>`)
   opnform-import/   OpnForm API client + import/mapping logic
@@ -90,6 +91,7 @@ Unit tests live next to the logic they cover and run with `bun test` from inside
 
 ```bash
 cd packages/forms && bun test
+cd packages/i18n && bun test
 cd packages/opnform-import && bun test
 cd packages/jotform-import && bun test
 ```
@@ -142,7 +144,7 @@ Great places to start if you're not sure where to dig in:
 
 - **Integrations** — new destinations under `packages/api/src/services/integrations/` (another chat app, another automation platform).
 - **Importers** — improving coverage in `packages/opnform-import` / `packages/jotform-import` for fields or settings that don't map cleanly yet.
-- **Translations** — the UI isn't fully internationalized yet; help design and wire up the i18n approach, or add a locale once it exists.
+- **Translations** — the app speaks English, Italian, French, Spanish and German. Correct a text in `packages/i18n/src/catalogs/<language>.json`, or add a language: list it in `packages/i18n/src/locales.ts`, create its catalog, load it in `apps/web/src/lib/i18n.ts` and `i18n-server.ts`, run `bun run i18n` and translate the entries. `bun test` in `packages/i18n` checks that nothing is missing.
 - **Templates** — starter form templates for common use cases (contact forms, RSVPs, surveys, intake forms).
 
 Check open issues labeled `good first issue` or `help wanted` on GitHub, or open a new issue to discuss an idea before investing a lot of time — especially for anything that touches the form data model or auth.

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { mergeProps } from "@base-ui/react/merge-props";
 import { useRender } from "@base-ui/react/use-render";
@@ -7,7 +8,7 @@ import * as React from "react";
 function Breadcrumb({ className, ...props }: React.ComponentProps<"nav">) {
 	return (
 		<nav
-			aria-label="breadcrumb"
+			aria-label={t("breadcrumb")}
 			className={cn(className)}
 			data-slot="breadcrumb"
 			{...props}
@@ -105,7 +106,7 @@ function BreadcrumbEllipsis({
 			{...props}
 		>
 			<MoreHorizontalIcon />
-			<span className="sr-only">More</span>
+			<span className="sr-only">{t("More")}</span>
 		</span>
 	);
 }

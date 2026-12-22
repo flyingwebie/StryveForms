@@ -6,6 +6,7 @@ import {
 	type FileMessages,
 } from "@StryveForms/forms/file-messages";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Collapsible,
@@ -49,7 +50,9 @@ function FileCountFields({ field }: { field: FormField }) {
 		<div className="flex flex-col gap-2">
 			<div className="grid grid-cols-2 gap-3">
 				<Field>
-					<FieldLabel htmlFor={`${field.id}-min-files`}>Min files</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-min-files`}>
+						{t("Min files")}
+					</FieldLabel>
 					<Input
 						id={`${field.id}-min-files`}
 						min={1}
@@ -58,13 +61,15 @@ function FileCountFields({ field }: { field: FormField }) {
 								min_files: countFromInput(e.target.value),
 							})
 						}
-						placeholder="No minimum"
+						placeholder={t("No minimum")}
 						type="number"
 						value={field.min_files ?? ""}
 					/>
 				</Field>
 				<Field>
-					<FieldLabel htmlFor={`${field.id}-max-files`}>Max files</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-max-files`}>
+						{t("Max files")}
+					</FieldLabel>
 					<Input
 						id={`${field.id}-max-files`}
 						min={1}
@@ -73,7 +78,7 @@ function FileCountFields({ field }: { field: FormField }) {
 								max_files: countFromInput(e.target.value),
 							})
 						}
-						placeholder="No limit"
+						placeholder={t("No limit")}
 						type="number"
 						value={field.max_files ?? ""}
 					/>
@@ -81,8 +86,12 @@ function FileCountFields({ field }: { field: FormField }) {
 			</div>
 			<FieldDescription className={invalid ? "text-destructive" : undefined}>
 				{invalid
-					? "Min files is higher than max files, so max files is used for both."
-					: "The minimum applies once someone uploads; turn on Required to make at least one file mandatory."}
+					? t(
+							"Min files is higher than max files, so max files is used for both."
+						)
+					: t(
+							"The minimum applies once someone uploads; turn on Required to make at least one file mandatory."
+						)}
 			</FieldDescription>
 		</div>
 	);
@@ -114,10 +123,10 @@ function FileMessagesEditor({ field }: { field: FormField }) {
 				}
 			>
 				<span>
-					Error messages
+					{t("Error messages")}
 					{customised.length > 0 ? (
 						<span className="ml-1.5 font-normal text-muted-foreground">
-							({customised.length} customised)
+							{t("({count} customised)", { count: customised.length })}
 						</span>
 					) : null}
 				</span>
@@ -125,13 +134,14 @@ function FileMessagesEditor({ field }: { field: FormField }) {
 			</CollapsibleTrigger>
 			<CollapsibleContent className="flex flex-col gap-3 pt-1">
 				<p className="text-muted-foreground text-xs">
-					Leave a message blank to use the default. Words in braces are filled
-					in for the respondent.
+					{t(
+						"Leave a message blank to use the default. Words in braces are filled in for the respondent."
+					)}
 				</p>
 				{FILE_MESSAGE_KEYS.map((key) => (
 					<Field key={key}>
 						<FieldLabel htmlFor={`${field.id}-msg-${key}`}>
-							{FILE_MESSAGE_LABELS[key]}
+							{t(FILE_MESSAGE_LABELS[key])}
 						</FieldLabel>
 						<Input
 							id={`${field.id}-msg-${key}`}
@@ -141,7 +151,7 @@ function FileMessagesEditor({ field }: { field: FormField }) {
 							value={messages[key] ?? ""}
 						/>
 						<FieldDescription>
-							Placeholders: {PLACEHOLDER_HINTS[key]}
+							{t("Placeholders: {value}", { value: PLACEHOLDER_HINTS[key] })}
 						</FieldDescription>
 					</Field>
 				))}
@@ -165,10 +175,10 @@ export function FilesPanel({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-multiple`}>
-						Allow multiple files
+						{t("Allow multiple files")}
 					</FieldLabel>
 					<FieldDescription>
-						Lets respondents attach more than one file.
+						{t("Lets respondents attach more than one file.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -183,32 +193,32 @@ export function FilesPanel({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-camera`}>
-						Allow capturing from camera
+						{t("Allow capturing from camera")}
 					</FieldLabel>
 					<FieldDescription>
-						Adds a "take a photo" option on devices with a camera.
+						{t('Adds a "take a photo" option on devices with a camera.')}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
 			<Field>
 				<FieldLabel htmlFor={`${field.id}-allowed-types`}>
-					Allowed file types
+					{t("Allowed file types")}
 				</FieldLabel>
 				<Input
 					id={`${field.id}-allowed-types`}
 					onChange={(e) =>
 						updateField(field.id, { allowed_file_types: e.target.value })
 					}
-					placeholder=".pdf,.png,.jpg"
+					placeholder={t(".pdf,.png,.jpg")}
 					value={field.allowed_file_types ?? ""}
 				/>
 				<FieldDescription>
-					Comma-separated extensions. Leave empty to allow any file.
+					{t("Comma-separated extensions. Leave empty to allow any file.")}
 				</FieldDescription>
 			</Field>
 			<Field>
 				<FieldLabel htmlFor={`${field.id}-max-size`}>
-					Max file size (MB)
+					{t("Max file size (MB)")}
 				</FieldLabel>
 				<Input
 					id={`${field.id}-max-size`}
@@ -223,7 +233,9 @@ export function FilesPanel({ field }: { field: FormField }) {
 					value={field.max_file_size ?? ""}
 				/>
 				<FieldDescription>
-					Largest a single upload can be. Leave blank for the account default.
+					{t(
+						"Largest a single upload can be. Leave blank for the account default."
+					)}
 				</FieldDescription>
 			</Field>
 			<FileMessagesEditor field={field} />

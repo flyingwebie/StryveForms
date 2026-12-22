@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Field,
@@ -10,11 +11,11 @@ import {
 import { useEditor } from "../../state/editor-context";
 
 const DECODERS = [
-	{ label: "QR code", value: "qr_reader" },
+	{ label: t("QR code"), value: "qr_reader" },
 	{ label: "EAN-13", value: "ean_reader" },
 	{ label: "EAN-8", value: "ean_8_reader" },
-	{ label: "Code 128", value: "code_128_reader" },
-	{ label: "Code 39", value: "code_39_reader" },
+	{ label: t("Code 128"), value: "code_128_reader" },
+	{ label: t("Code 39"), value: "code_39_reader" },
 	{ label: "UPC", value: "upc_reader" },
 	{ label: "UPC-E", value: "upc_e_reader" },
 ];
@@ -32,10 +33,11 @@ export function BarcodePanel({ field }: { field: FormField }) {
 
 	return (
 		<FieldSet className="gap-2">
-			<FieldLabel>Scannable formats</FieldLabel>
+			<FieldLabel>{t("Scannable formats")}</FieldLabel>
 			<FieldDescription>
-				Which barcode/QR formats the camera scanner recognizes. Pick only what
-				you need — fewer formats scan faster.
+				{t(
+					"Which barcode/QR formats the camera scanner recognizes. Pick only what you need — fewer formats scan faster."
+				)}
 			</FieldDescription>
 			{DECODERS.map((decoder) => (
 				<Field key={decoder.value} orientation="horizontal">

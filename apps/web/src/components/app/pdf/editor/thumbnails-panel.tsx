@@ -1,4 +1,5 @@
 import type { PdfPage } from "@StryveForms/api/services/pdf/model";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { PlusIcon, Trash2Icon } from "lucide-react";
@@ -38,10 +39,12 @@ export default function ThumbnailsPanel({
 						<span className="text-muted-foreground text-xs">{index + 1}</span>
 					</button>
 					<div className="mt-1 flex items-center justify-between px-0.5">
-						<span className="font-medium text-xs">Page {index + 1}</span>
+						<span className="font-medium text-xs">
+							{t("Page {index}", { index: index + 1 })}
+						</span>
 						{canEditPages && pages.length > 1 ? (
 							<button
-								aria-label={`Delete page ${index + 1}`}
+								aria-label={t("Delete page {index}", { index: index + 1 })}
 								className="opacity-0 group-hover:opacity-100"
 								onClick={() => onRemovePage(index)}
 								type="button"
@@ -59,7 +62,7 @@ export default function ThumbnailsPanel({
 					size="sm"
 					variant="outline"
 				>
-					<PlusIcon /> Add page
+					<PlusIcon /> {t("Add page")}
 				</Button>
 			) : null}
 		</div>

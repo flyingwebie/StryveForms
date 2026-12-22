@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Avatar,
 	AvatarFallback,
@@ -38,7 +39,7 @@ export default function UserMenu() {
 	if (!session) {
 		return (
 			<Link className="text-xs underline" to="/login">
-				Sign in
+				{t("Sign in")}
 			</Link>
 		);
 	}
@@ -72,7 +73,7 @@ export default function UserMenu() {
 				<DropdownMenuItem
 					render={<Link search={{ tab: "account" }} to="/dashboard/settings" />}
 				>
-					<SettingsIcon /> Account settings
+					<SettingsIcon /> {t("Account settings")}
 				</DropdownMenuItem>
 				<DropdownMenuSeparator />
 				<DropdownMenuItem
@@ -85,7 +86,7 @@ export default function UserMenu() {
 					}}
 					variant="destructive"
 				>
-					<LogOutIcon /> Sign out
+					<LogOutIcon /> {t("Sign out")}
 				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>

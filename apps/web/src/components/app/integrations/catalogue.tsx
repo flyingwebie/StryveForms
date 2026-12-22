@@ -1,26 +1,32 @@
+import { t } from "@StryveForms/i18n/t";
 import { PlusIcon } from "lucide-react";
 
 import { IntegrationBadge } from "./brand-icons";
 
 /** One-line, plain-language description of what each integration does. */
 export const DESCRIPTIONS: Record<string, string> = {
-	activepieces: "Trigger an Activepieces flow with the submission data.",
-	albato: "Trigger an Albato automation with the submission data.",
-	discord: "Post new submissions to a Discord channel.",
-	incoming_webhook:
-		"Receive leads from Zapier, Make, a CRM or any tool that can send a webhook.",
-	email: "Email a notification to one or more addresses on every submission.",
-	make: "Trigger a Make (Integromat) scenario.",
-	n8n: "Trigger an n8n workflow with the submission data.",
-	pabbly: "Trigger a Pabbly Connect workflow.",
-	power_automate:
-		"Trigger a Power Automate flow, e.g. add each submission to a SharePoint list.",
-	sharepoint:
-		"Add each submission as an item in a SharePoint list, with its files attached.",
-	slack: "Post new submissions to a Slack channel.",
-	telegram: "Send new submissions to a Telegram chat.",
-	webhook: "POST a JSON payload to any URL you control.",
-	zapier: "Trigger a Zap with the submission data.",
+	activepieces: t("Trigger an Activepieces flow with the submission data."),
+	albato: t("Trigger an Albato automation with the submission data."),
+	discord: t("Post new submissions to a Discord channel."),
+	incoming_webhook: t(
+		"Receive leads from Zapier, Make, a CRM or any tool that can send a webhook."
+	),
+	email: t(
+		"Email a notification to one or more addresses on every submission."
+	),
+	make: t("Trigger a Make (Integromat) scenario."),
+	n8n: t("Trigger an n8n workflow with the submission data."),
+	pabbly: t("Trigger a Pabbly Connect workflow."),
+	power_automate: t(
+		"Trigger a Power Automate flow, e.g. add each submission to a SharePoint list."
+	),
+	sharepoint: t(
+		"Add each submission as an item in a SharePoint list, with its files attached."
+	),
+	slack: t("Post new submissions to a Slack channel."),
+	telegram: t("Send new submissions to a Telegram chat."),
+	webhook: t("POST a JSON payload to any URL you control."),
+	zapier: t("Trigger a Zap with the submission data."),
 };
 
 /** Grouped "add an integration" catalogue: icon, name, one-liner, hover state. */
@@ -70,7 +76,7 @@ export function IntegrationCatalogue({
 							</div>
 							<p className="line-clamp-2 text-muted-foreground text-xs">
 								{DESCRIPTIONS[item.id] ??
-									`Automate this form with ${item.name}.`}
+									t("Automate this form with {name}.", { name: item.name })}
 							</p>
 						</div>
 					</button>

@@ -1,4 +1,5 @@
 import type { ConditionLeaf } from "@StryveForms/forms/logic";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Select,
@@ -86,15 +87,15 @@ export function ConditionLeafRow({
 				<SelectTrigger
 					className="w-44"
 					size="sm"
-					title="The field (or computed variable) this condition checks."
+					title={t("The field (or computed variable) this condition checks.")}
 				>
-					<SelectValue placeholder="Choose a field" />
+					<SelectValue placeholder={t("Choose a field")} />
 				</SelectTrigger>
 				<SelectContent>
 					{fieldOptions.map((option) => (
 						<SelectItem key={option.id} value={option.id}>
 							{option.name}
-							{option.type === "computed" ? " (variable)" : ""}
+							{option.type === "computed" ? ` ${t("(variable)")}` : ""}
 						</SelectItem>
 					))}
 				</SelectContent>
@@ -108,9 +109,9 @@ export function ConditionLeafRow({
 					<SelectTrigger
 						className="w-44"
 						size="sm"
-						title="How the field's answer is compared to the value."
+						title={t("How the field's answer is compared to the value.")}
 					>
-						<SelectValue placeholder="Choose an operator" />
+						<SelectValue placeholder={t("Choose an operator")} />
 					</SelectTrigger>
 					<SelectContent>
 						{operators.map((op) => (
@@ -132,7 +133,7 @@ export function ConditionLeafRow({
 			<Button
 				onClick={onRemove}
 				size="icon-sm"
-				title="Remove this condition"
+				title={t("Remove this condition")}
 				type="button"
 				variant="ghost"
 			>

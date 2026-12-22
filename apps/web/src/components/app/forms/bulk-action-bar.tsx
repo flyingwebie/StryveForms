@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -68,7 +69,11 @@ export default function BulkActionBar({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success(`Moved ${selectedIds.length} form(s)`);
+				toast.success(
+					t("Moved {count, plural, one {# form} other {# forms}}", {
+						count: selectedIds.length,
+					})
+				);
 				onClear();
 			},
 		})
@@ -78,7 +83,7 @@ export default function BulkActionBar({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Status updated");
+				toast.success(t("Status updated"));
 				onClear();
 			},
 		})
@@ -88,7 +93,11 @@ export default function BulkActionBar({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success(`Duplicated ${selectedIds.length} form(s)`);
+				toast.success(
+					t("Duplicated {count, plural, one {# form} other {# forms}}", {
+						count: selectedIds.length,
+					})
+				);
 				onClear();
 			},
 		})
@@ -98,7 +107,7 @@ export default function BulkActionBar({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Moved to workspace");
+				toast.success(t("Moved to workspace"));
 				onClear();
 			},
 		})
@@ -108,7 +117,11 @@ export default function BulkActionBar({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success(`Deleted ${selectedIds.length} form(s)`);
+				toast.success(
+					t("Deleted {count, plural, one {# form} other {# forms}}", {
+						count: selectedIds.length,
+					})
+				);
 				setDeleteOpen(false);
 				onClear();
 			},
@@ -127,7 +140,7 @@ export default function BulkActionBar({
 		<>
 			<div className="fixed bottom-6 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 rounded-xl bg-foreground px-2 py-1.5 text-background shadow-lg">
 				<span className="px-2 font-medium text-sm">
-					{selectedIds.length} selected
+					{t("{count} selected", { count: selectedIds.length })}
 				</span>
 				<Separator className="h-5 bg-background/20" orientation="vertical" />
 
@@ -142,7 +155,7 @@ export default function BulkActionBar({
 							/>
 						}
 					>
-						<FolderInputIcon /> Folder
+						<FolderInputIcon /> {t("Folder")}
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="start">
 						<DropdownMenuItem
@@ -150,7 +163,7 @@ export default function BulkActionBar({
 								moveToFolder.mutate({ ids: selectedIds, folderId: null })
 							}
 						>
-							<FolderMinusIcon /> No folder
+							<FolderMinusIcon /> {t("No folder")}
 						</DropdownMenuItem>
 						{folders.map((folder) => (
 							<DropdownMenuItem
@@ -177,7 +190,7 @@ export default function BulkActionBar({
 							/>
 						}
 					>
-						<UploadIcon /> Status
+						<UploadIcon /> {t("Status")}
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="start">
 						<DropdownMenuItem
@@ -185,21 +198,21 @@ export default function BulkActionBar({
 								setStatus.mutate({ ids: selectedIds, visibility: "public" })
 							}
 						>
-							<UploadIcon /> Publish
+							<UploadIcon /> {t("Publish")}
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							onClick={() =>
 								setStatus.mutate({ ids: selectedIds, visibility: "draft" })
 							}
 						>
-							<EyeOffIcon /> Mark as draft
+							<EyeOffIcon /> {t("Mark as draft")}
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							onClick={() =>
 								setStatus.mutate({ ids: selectedIds, visibility: "closed" })
 							}
 						>
-							Close
+							{t("Close")}
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
@@ -211,7 +224,7 @@ export default function BulkActionBar({
 					size="sm"
 					variant="ghost"
 				>
-					<TagIcon /> Tags
+					<TagIcon /> {t("Tags")}
 				</Button>
 
 				<Button
@@ -221,7 +234,7 @@ export default function BulkActionBar({
 					size="sm"
 					variant="ghost"
 				>
-					<CopyIcon /> Duplicate
+					<CopyIcon /> {t("Duplicate")}
 				</Button>
 
 				{otherWorkspaces.length > 0 ? (
@@ -236,7 +249,7 @@ export default function BulkActionBar({
 								/>
 							}
 						>
-							<FolderInputIcon /> Move to workspace
+							<FolderInputIcon /> {t("Move to workspace")}
 						</DropdownMenuTrigger>
 						<DropdownMenuContent align="start">
 							{otherWorkspaces.map((workspace) => (
@@ -263,10 +276,10 @@ export default function BulkActionBar({
 					size="sm"
 					variant="ghost"
 				>
-					<Trash2Icon /> Delete
+					<Trash2Icon /> {t("Delete")}
 				</Button>
 				<Button
-					aria-label="Clear selection"
+					aria-label={t("Clear selection")}
 					className="text-background hover:bg-background/10 hover:text-background"
 					onClick={onClear}
 					size="icon-sm"
@@ -283,13 +296,18 @@ export default function BulkActionBar({
 			/>
 			<ConfirmDialog
 				confirmIcon={<Trash2Icon />}
-				confirmLabel="Delete forms"
-				description={`This hides ${selectedIds.length} form(s) and their submissions. This can't be undone from here.`}
+				confirmLabel={t("Delete forms")}
+				description={t(
+					"This hides {count, plural, one {# form} other {# forms}} and their submissions. This can't be undone from here.",
+					{ count: selectedIds.length }
+				)}
 				loading={bulkDelete.isPending}
 				onConfirm={() => bulkDelete.mutate({ ids: selectedIds })}
 				onOpenChange={setDeleteOpen}
 				open={deleteOpen}
-				title={`Delete ${selectedIds.length} form(s)?`}
+				title={t("Delete {count, plural, one {# form} other {# forms}}?", {
+					count: selectedIds.length,
+				})}
 			/>
 		</>
 	);

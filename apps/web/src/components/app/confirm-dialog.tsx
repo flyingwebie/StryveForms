@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -14,7 +15,7 @@ import type { ReactNode } from "react";
 export default function ConfirmDialog({
 	children,
 	confirmIcon,
-	confirmLabel = "Delete",
+	confirmLabel = t("Delete"),
 	description,
 	loading = false,
 	onConfirm,
@@ -33,7 +34,7 @@ export default function ConfirmDialog({
 	open: boolean;
 	title: string;
 }) {
-	const actionLabel = loading ? "Working…" : confirmLabel;
+	const actionLabel = loading ? t("Working…") : confirmLabel;
 
 	return (
 		<AlertDialog onOpenChange={onOpenChange} open={open}>
@@ -44,7 +45,7 @@ export default function ConfirmDialog({
 					<AlertDialogDescription>{description}</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>Cancel</AlertDialogCancel>
+					<AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
 					<AlertDialogAction
 						disabled={loading}
 						onClick={onConfirm}

@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Field,
@@ -29,10 +30,12 @@ export function DatePanel({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-range`}>
-						Ask for a date range
+						{t("Ask for a date range")}
 					</FieldLabel>
 					<FieldDescription>
-						Respondents pick a start and end date instead of a single date.
+						{t(
+							"Respondents pick a start and end date instead of a single date."
+						)}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -46,17 +49,17 @@ export function DatePanel({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-with-time`}>
-						Include a time
+						{t("Include a time")}
 					</FieldLabel>
 					<FieldDescription>
-						Adds a time picker alongside the date.
+						{t("Adds a time picker alongside the date.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
 			{field.with_time ? (
 				<Field>
 					<FieldLabel htmlFor={`${field.id}-time-format`}>
-						Time format
+						{t("Time format")}
 					</FieldLabel>
 					<NativeSelect
 						id={`${field.id}-time-format`}
@@ -67,14 +70,20 @@ export function DatePanel({ field }: { field: FormField }) {
 						}
 						value={field.time_format ?? "24"}
 					>
-						<NativeSelectOption value="24">24-hour</NativeSelectOption>
-						<NativeSelectOption value="12">12-hour (AM/PM)</NativeSelectOption>
+						<NativeSelectOption value="24">{t("24-hour")}</NativeSelectOption>
+						<NativeSelectOption value="12">
+							{t("12-hour (AM/PM)")}
+						</NativeSelectOption>
 					</NativeSelect>
-					<FieldDescription>Clock style for the time picker.</FieldDescription>
+					<FieldDescription>
+						{t("Clock style for the time picker.")}
+					</FieldDescription>
 				</Field>
 			) : null}
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-date-format`}>Date format</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-date-format`}>
+					{t("Date format")}
+				</FieldLabel>
 				<NativeSelect
 					id={`${field.id}-date-format`}
 					onChange={(e) =>
@@ -84,27 +93,33 @@ export function DatePanel({ field }: { field: FormField }) {
 					}
 					value={field.date_format ?? "dd/MM/yyyy"}
 				>
-					<NativeSelectOption value="dd/MM/yyyy">DD/MM/YYYY</NativeSelectOption>
-					<NativeSelectOption value="MM-dd-yyyy">MM-DD-YYYY</NativeSelectOption>
+					<NativeSelectOption value="dd/MM/yyyy">
+						{t("DD/MM/YYYY")}
+					</NativeSelectOption>
+					<NativeSelectOption value="MM-dd-yyyy">
+						{t("MM-DD-YYYY")}
+					</NativeSelectOption>
 				</NativeSelect>
 				<FieldDescription>
-					How the date is displayed to respondents.
+					{t("How the date is displayed to respondents.")}
 				</FieldDescription>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-timezone`}>Timezone</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-timezone`}>
+					{t("Timezone")}
+				</FieldLabel>
 				<NativeSelect
 					id={`${field.id}-timezone`}
 					onChange={(e) => updateField(field.id, { timezone: e.target.value })}
 					value={field.timezone ?? "UTC"}
 				>
-					<NativeSelectOption value="UTC">UTC</NativeSelectOption>
+					<NativeSelectOption value="UTC">{t("UTC")}</NativeSelectOption>
 					<NativeSelectOption value="respondent">
-						Respondent's local time
+						{t("Respondent's local time")}
 					</NativeSelectOption>
 				</NativeSelect>
 				<FieldDescription>
-					Which timezone the stored date/time is interpreted in.
+					{t("Which timezone the stored date/time is interpreted in.")}
 				</FieldDescription>
 			</Field>
 			<Field orientation="horizontal">
@@ -117,10 +132,10 @@ export function DatePanel({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-disable-past`}>
-						Disable past dates
+						{t("Disable past dates")}
 					</FieldLabel>
 					<FieldDescription>
-						Dates before today can't be picked.
+						{t("Dates before today can't be picked.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -134,10 +149,10 @@ export function DatePanel({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-disable-future`}>
-						Disable future dates
+						{t("Disable future dates")}
 					</FieldLabel>
 					<FieldDescription>
-						Dates after today can't be picked.
+						{t("Dates after today can't be picked.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -151,10 +166,10 @@ export function DatePanel({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-prefill-today`}>
-						Prefill with today's date
+						{t("Prefill with today's date")}
 					</FieldLabel>
 					<FieldDescription>
-						Starts the field with today's date already filled in.
+						{t("Starts the field with today's date already filled in.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>

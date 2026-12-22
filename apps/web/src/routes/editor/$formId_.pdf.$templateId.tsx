@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Spinner } from "@StryveForms/ui/components/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
@@ -29,7 +30,9 @@ function PdfEditorRoute() {
 		if (error) {
 			return (
 				<div className="flex h-svh flex-col items-center justify-center gap-2 text-center">
-					<p className="font-medium">This PDF template couldn't be loaded.</p>
+					<p className="font-medium">
+						{t("This PDF template couldn't be loaded.")}
+					</p>
 					<p className="text-muted-foreground text-sm">{error.message}</p>
 				</div>
 			);

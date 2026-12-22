@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -30,26 +31,26 @@ import type { ReactNode } from "react";
 
 /** Friendly label shown while the card is loading or when output has no better summary. */
 const TOOL_LABELS: Record<string, string> = {
-	create_email_notification: "Create email notification",
-	create_form: "Create form",
-	create_integration: "Create integration",
-	delete_email_notification: "Delete email notification",
-	delete_integration: "Delete integration",
-	explain_form_logic: "Explain form logic",
-	get_form: "Read form",
-	get_submission_stats: "Submission stats",
-	list_email_notifications: "List email notifications",
-	list_forms: "List forms",
-	list_integration_types: "List integration types",
-	list_integrations: "List integrations",
-	list_senders: "List senders",
-	preview_email_notification: "Preview email notification",
-	search_submissions: "Search submissions",
-	send_test_email_notification: "Send test email",
-	test_integration: "Test integration",
-	update_email_notification: "Update email notification",
-	update_form_fields: "Update form fields",
-	update_integration: "Update integration",
+	create_email_notification: t("Create email notification"),
+	create_form: t("Create form"),
+	create_integration: t("Create integration"),
+	delete_email_notification: t("Delete email notification"),
+	delete_integration: t("Delete integration"),
+	explain_form_logic: t("Explain form logic"),
+	get_form: t("Read form"),
+	get_submission_stats: t("Submission stats"),
+	list_email_notifications: t("List email notifications"),
+	list_forms: t("List forms"),
+	list_integration_types: t("List integration types"),
+	list_integrations: t("List integrations"),
+	list_senders: t("List senders"),
+	preview_email_notification: t("Preview email notification"),
+	search_submissions: t("Search submissions"),
+	send_test_email_notification: t("Send test email"),
+	test_integration: t("Test integration"),
+	update_email_notification: t("Update email notification"),
+	update_form_fields: t("Update form fields"),
+	update_integration: t("Update integration"),
 };
 
 const TOOL_ICONS: Record<string, typeof FileTextIcon> = {
@@ -88,33 +89,57 @@ const OUTPUT_DESCRIBERS: Record<
 	string,
 	(output: Record<string, unknown>) => string
 > = {
-	create_email_notification: () => "Created email notification",
-	create_form: (output) => `Created form "${String(output.title ?? "")}"`,
+	create_email_notification: () => t("Created email notification"),
+	create_form: (output) =>
+		t('Created form "{title}"', { title: String(output.title ?? "") }),
 	create_integration: (output) =>
-		`Created ${String(output.integrationId ?? "")} integration`,
+		t("Created {integrationId} integration", {
+			integrationId: String(output.integrationId ?? ""),
+		}),
 	explain_form_logic: (output) =>
 		output.hasLogic
-			? "This form has conditional logic"
-			: "No conditional logic on this form",
-	get_form: (output) => `Read form "${String(output.title ?? "")}"`,
+			? t("This form has conditional logic")
+			: t("No conditional logic on this form"),
+	get_form: (output) =>
+		t('Read form "{title}"', { title: String(output.title ?? "") }),
 	get_submission_stats: (output) =>
-		`${String(output.completedSubmissions ?? 0)} completed, ${String(output.partialSubmissions ?? 0)} partial`,
+		t("{completedSubmissions} completed, {partialSubmissions} partial", {
+			completedSubmissions: String(output.completedSubmissions ?? 0),
+			partialSubmissions: String(output.partialSubmissions ?? 0),
+		}),
 	list_email_notifications: (output) =>
-		`Found ${countOf(output)} email notification(s)`,
-	list_forms: (output) => `Found ${countOf(output)} form(s)`,
-	list_integrations: (output) => `Found ${countOf(output)} integration(s)`,
-	list_senders: (output) => `Found ${countOf(output)} sender(s)`,
+		t(
+			"Found {output, plural, one {# email notification} other {# email notifications}}",
+			{ output: countOf(output) }
+		),
+	list_forms: (output) =>
+		t("Found {output, plural, one {# form} other {# forms}}", {
+			output: countOf(output),
+		}),
+	list_integrations: (output) =>
+		t("Found {output, plural, one {# integration} other {# integrations}}", {
+			output: countOf(output),
+		}),
+	list_senders: (output) =>
+		t("Found {output, plural, one {# sender} other {# senders}}", {
+			output: countOf(output),
+		}),
 	preview_email_notification: (output) =>
-		`Preview: ${String(output.subject ?? "")}`,
-	search_submissions: (output) => `Found ${countOf(output)} submission(s)`,
+		t("Preview: {subject}", { subject: String(output.subject ?? "") }),
+	search_submissions: (output) =>
+		t("Found {output, plural, one {# submission} other {# submissions}}", {
+			output: countOf(output),
+		}),
 	send_test_email_notification: (output) =>
-		`Test email sent to ${String(output.to ?? "")}`,
+		t("Test email sent to {to}", { to: String(output.to ?? "") }),
 	test_integration: (output) =>
 		output.ok
-			? "Test send succeeded"
-			: `Test send failed: ${String(output.error ?? "")}`,
+			? t("Test send succeeded")
+			: t("Test send failed: {error}", { error: String(output.error ?? "") }),
 	update_form_fields: (output) =>
-		`Updated ${String(output.fieldsCount ?? "")} field(s)`,
+		t("Updated {fieldsCount, plural, one {# field} other {# fields}}", {
+			fieldsCount: String(output.fieldsCount ?? ""),
+		}),
 };
 
 /** What to show once the tool call has a result, per tool. Falls back to the friendly label. */
@@ -162,16 +187,16 @@ export function ToolCallCard({
 	if (isError) {
 		statusBadge = (
 			<Badge variant="danger">
-				<TriangleAlertIcon /> Failed
+				<TriangleAlertIcon /> {t("Failed")}
 			</Badge>
 		);
 	} else if (isDone) {
-		statusBadge = <Badge variant="success">Done</Badge>;
+		statusBadge = <Badge variant="success">{t("Done")}</Badge>;
 	} else {
 		statusBadge = (
 			<Badge variant="info">
 				<span className="size-1.5 animate-pulse rounded-full bg-current" />{" "}
-				Working…
+				{t("Working…")}
 			</Badge>
 		);
 	}
@@ -205,7 +230,7 @@ export function ToolCallCard({
 						size="sm"
 						variant="outline"
 					>
-						Open in editor
+						{t("Open in editor")}
 					</Button>
 				) : null}
 			</ItemActions>

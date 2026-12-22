@@ -1,5 +1,6 @@
 import type { FormField, SelectOption } from "@StryveForms/forms/types";
 import { fieldOptions } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Field,
@@ -19,23 +20,23 @@ import { OptionListEditor } from "../option-list-editor";
 import { OptionSourceSummary } from "../option-source-editor";
 
 const OPTION_LAYOUTS = [
-	{ label: "List (one per row)", value: "list" },
-	{ label: "Inline (wrap)", value: "inline" },
-	{ label: "Grid", value: "grid" },
+	{ label: t("List (one per row)"), value: "list" },
+	{ label: t("Inline (wrap)"), value: "inline" },
+	{ label: t("Grid"), value: "grid" },
 ];
 
 const COLUMN_CHOICES = [2, 3, 4, 5, 6];
 
 const DISPLAY_MODES = [
-	{ label: "Text only", value: "text_only" },
-	{ label: "Text and image", value: "text_and_image" },
-	{ label: "Image only", value: "image_only" },
+	{ label: t("Text only"), value: "text_only" },
+	{ label: t("Text and image"), value: "text_and_image" },
+	{ label: t("Image only"), value: "image_only" },
 ];
 
 const IMAGE_SIZES = [
-	{ label: "Small", value: "sm" },
-	{ label: "Medium", value: "md" },
-	{ label: "Large", value: "lg" },
+	{ label: t("Small"), value: "sm" },
+	{ label: t("Medium"), value: "md" },
+	{ label: t("Large"), value: "lg" },
 ];
 
 function OptionLayoutFields({ field }: { field: FormField }) {
@@ -45,7 +46,7 @@ function OptionLayoutFields({ field }: { field: FormField }) {
 		<FieldSet className="grid grid-cols-2 gap-2">
 			<Field>
 				<FieldLabel htmlFor={`${field.id}-option-layout`}>
-					Option layout
+					{t("Option layout")}
 				</FieldLabel>
 				<NativeSelect
 					className="w-full"
@@ -65,12 +66,14 @@ function OptionLayoutFields({ field }: { field: FormField }) {
 						</NativeSelectOption>
 					))}
 				</NativeSelect>
-				<FieldDescription>How the choices are arranged.</FieldDescription>
+				<FieldDescription>
+					{t("How the choices are arranged.")}
+				</FieldDescription>
 			</Field>
 			{layout === "grid" ? (
 				<Field>
 					<FieldLabel htmlFor={`${field.id}-option-columns`}>
-						Columns
+						{t("Columns")}
 					</FieldLabel>
 					<NativeSelect
 						className="w-full"
@@ -84,11 +87,11 @@ function OptionLayoutFields({ field }: { field: FormField }) {
 					>
 						{COLUMN_CHOICES.map((columns) => (
 							<NativeSelectOption key={columns} value={String(columns)}>
-								{columns} columns
+								{t("{columns} columns", { columns })}
 							</NativeSelectOption>
 						))}
 					</NativeSelect>
-					<FieldDescription>Fewer on small screens.</FieldDescription>
+					<FieldDescription>{t("Fewer on small screens.")}</FieldDescription>
 				</Field>
 			) : null}
 		</FieldSet>
@@ -130,7 +133,7 @@ export function SelectPanel({
 			<FieldSet className="grid grid-cols-2 gap-2">
 				<Field>
 					<FieldLabel htmlFor={`${field.id}-display-mode`}>
-						Display as
+						{t("Display as")}
 					</FieldLabel>
 					<NativeSelect
 						id={`${field.id}-display-mode`}
@@ -147,12 +150,12 @@ export function SelectPanel({
 							</NativeSelectOption>
 						))}
 					</NativeSelect>
-					<FieldDescription>Text, an image, or both.</FieldDescription>
+					<FieldDescription>{t("Text, an image, or both.")}</FieldDescription>
 				</Field>
 				{field.option_display_mode === "text_only" ? null : (
 					<Field>
 						<FieldLabel htmlFor={`${field.id}-image-size`}>
-							Image size
+							{t("Image size")}
 						</FieldLabel>
 						<NativeSelect
 							id={`${field.id}-image-size`}
@@ -169,7 +172,9 @@ export function SelectPanel({
 								</NativeSelectOption>
 							))}
 						</NativeSelect>
-						<FieldDescription>Size of each option's image.</FieldDescription>
+						<FieldDescription>
+							{t("Size of each option's image.")}
+						</FieldDescription>
 					</Field>
 				)}
 			</FieldSet>
@@ -183,12 +188,14 @@ export function SelectPanel({
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-dropdown`}>
-						Show as a dropdown
+						{t("Show as a dropdown")}
 					</FieldLabel>
 					<FieldDescription>
 						{isMulti
-							? "Unchecked: every option shows as its own checkbox instead."
-							: "Unchecked: every option shows as its own radio button instead."}
+							? t("Unchecked: every option shows as its own checkbox instead.")
+							: t(
+									"Unchecked: every option shows as its own radio button instead."
+								)}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -203,10 +210,10 @@ export function SelectPanel({
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-allow-creation`}>
-						Let respondents add their own option
+						{t("Let respondents add their own option")}
 					</FieldLabel>
 					<FieldDescription>
-						Adds a "type to add a new option" row, like a tag input.
+						{t('Adds a "type to add a new option" row, like a tag input.')}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -220,10 +227,10 @@ export function SelectPanel({
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-shuffle`}>
-						Shuffle option order
+						{t("Shuffle option order")}
 					</FieldLabel>
 					<FieldDescription>
-						Randomizes the order per respondent, to reduce order bias.
+						{t("Randomizes the order per respondent, to reduce order bias.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -231,7 +238,7 @@ export function SelectPanel({
 				<FieldSet className="grid grid-cols-2 gap-2">
 					<Field>
 						<FieldLabel htmlFor={`${field.id}-min-selection`}>
-							Min selections
+							{t("Min selections")}
 						</FieldLabel>
 						<Input
 							id={`${field.id}-min-selection`}
@@ -243,11 +250,11 @@ export function SelectPanel({
 							type="number"
 							value={field.min_selection ?? ""}
 						/>
-						<FieldDescription>Fewest options required.</FieldDescription>
+						<FieldDescription>{t("Fewest options required.")}</FieldDescription>
 					</Field>
 					<Field>
 						<FieldLabel htmlFor={`${field.id}-max-selection`}>
-							Max selections
+							{t("Max selections")}
 						</FieldLabel>
 						<Input
 							id={`${field.id}-max-selection`}
@@ -259,7 +266,7 @@ export function SelectPanel({
 							type="number"
 							value={field.max_selection ?? ""}
 						/>
-						<FieldDescription>Most options allowed.</FieldDescription>
+						<FieldDescription>{t("Most options allowed.")}</FieldDescription>
 					</Field>
 				</FieldSet>
 			)}

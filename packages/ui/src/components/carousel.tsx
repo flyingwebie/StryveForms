@@ -1,4 +1,6 @@
-"use client";
+import { t } from "@StryveForms/i18n/t";
+
+("use client");
 
 import { Button } from "@StryveForms/ui/components/button";
 import { cn } from "@StryveForms/ui/lib/utils";
@@ -195,7 +197,7 @@ function CarouselPrevious({
 			{...props}
 		>
 			<ChevronLeftIcon />
-			<span className="sr-only">Previous slide</span>
+			<span className="sr-only">{t("Previous slide")}</span>
 		</Button>
 	);
 }
@@ -225,7 +227,7 @@ function CarouselNext({
 			{...props}
 		>
 			<ChevronRightIcon />
-			<span className="sr-only">Next slide</span>
+			<span className="sr-only">{t("Next slide")}</span>
 		</Button>
 	);
 }

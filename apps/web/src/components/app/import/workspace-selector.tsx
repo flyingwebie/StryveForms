@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -12,8 +13,8 @@ import { Tabs, TabsList, TabsTrigger } from "@StryveForms/ui/components/tabs";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDownIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
-
 import StatusBadge from "@/components/app/status-badge";
+import { dateLocale } from "@/lib/i18n";
 import { useTRPC } from "@/utils/trpc";
 
 export interface SourceWorkspace {
@@ -28,10 +29,10 @@ export interface ImportSelection {
 }
 
 const STATUS_OPTIONS = [
-	{ label: "All statuses", value: "all" },
-	{ label: "Live", value: "public" },
-	{ label: "Draft", value: "draft" },
-	{ label: "Closed", value: "closed" },
+	{ label: t("All statuses"), value: "all" },
+	{ label: t("Live"), value: "public" },
+	{ label: t("Draft"), value: "draft" },
+	{ label: t("Closed"), value: "closed" },
 ];
 
 export default function WorkspaceSelector({
@@ -104,7 +105,7 @@ export default function WorkspaceSelector({
 						{sourceWorkspace.name}
 						{included ? (
 							<span className="font-normal text-muted-foreground">
-								&middot; {selection.formIds.length} selected
+								{t("· {count} selected", { count: selection.formIds.length })}
 							</span>
 						) : null}
 					</span>
@@ -128,8 +129,12 @@ export default function WorkspaceSelector({
 							value={selection.targetWorkspaceId === "new" ? "new" : "existing"}
 						>
 							<TabsList>
-								<TabsTrigger value="existing">Existing workspace</TabsTrigger>
-								<TabsTrigger value="new">Create new workspace</TabsTrigger>
+								<TabsTrigger value="existing">
+									{t("Existing workspace")}
+								</TabsTrigger>
+								<TabsTrigger value="new">
+									{t("Create new workspace")}
+								</TabsTrigger>
 							</TabsList>
 						</Tabs>
 						{selection.targetWorkspaceId === "new" ? null : (
@@ -144,7 +149,7 @@ export default function WorkspaceSelector({
 								value={selection.targetWorkspaceId || undefined}
 							>
 								<SelectTrigger className="w-56">
-									<SelectValue placeholder="Choose a workspace" />
+									<SelectValue placeholder={t("Choose a workspace")} />
 								</SelectTrigger>
 								<SelectContent>
 									{ownWorkspaces.map((w) => (
@@ -163,7 +168,7 @@ export default function WorkspaceSelector({
 							<Input
 								className="pl-8"
 								onChange={(event) => setSearch(event.target.value)}
-								placeholder="Search forms…"
+								placeholder={t("Search forms…")}
 								value={search}
 							/>
 						</div>
@@ -195,9 +200,9 @@ export default function WorkspaceSelector({
 									checked={allSelected}
 									onCheckedChange={(c) => toggleAll(c === true)}
 								/>
-								<span className="flex-1">Form</span>
-								<span>Submissions</span>
-								<span className="w-20 text-right">Status</span>
+								<span className="flex-1">{t("Form")}</span>
+								<span>{t("Submissions")}</span>
+								<span className="w-20 text-right">{t("Status")}</span>
 							</div>
 							<div className="max-h-72 divide-y overflow-y-auto">
 								{filtered.map((form) => (
@@ -215,12 +220,12 @@ export default function WorkspaceSelector({
 											{form.title}
 											{form.importedFormId ? (
 												<span className="ml-2 text-muted-foreground text-xs">
-													Already imported
+													{t("Already imported")}
 												</span>
 											) : null}
 										</span>
 										<span className="text-muted-foreground tabular-nums">
-											{form.submissionsCount.toLocaleString()}
+											{form.submissionsCount.toLocaleString(dateLocale())}
 										</span>
 										<span className="w-20 text-right">
 											<StatusBadge visibility={form.visibility} />
@@ -229,7 +234,7 @@ export default function WorkspaceSelector({
 								))}
 								{filtered.length === 0 ? (
 									<p className="py-6 text-center text-muted-foreground text-sm">
-										No forms found
+										{t("No forms found")}
 									</p>
 								) : null}
 							</div>

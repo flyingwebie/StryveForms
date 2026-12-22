@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -9,9 +10,9 @@ import { MonitorIcon, MoonIcon, SunIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 
 const OPTIONS = [
-	{ icon: SunIcon, label: "Light", value: "light" },
-	{ icon: MoonIcon, label: "Dark", value: "dark" },
-	{ icon: MonitorIcon, label: "System", value: "system" },
+	{ icon: SunIcon, label: t("Light"), value: "light" },
+	{ icon: MoonIcon, label: t("Dark"), value: "dark" },
+	{ icon: MonitorIcon, label: t("System"), value: "system" },
 ] as const;
 
 export default function ThemeToggle() {
@@ -22,7 +23,7 @@ export default function ThemeToggle() {
 			<DropdownMenuTrigger render={<Button size="icon-sm" variant="ghost" />}>
 				<SunIcon className="dark:hidden" />
 				<MoonIcon className="hidden dark:block" />
-				<span className="sr-only">Toggle theme</span>
+				<span className="sr-only">{t("Toggle theme")}</span>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="end">
 				{OPTIONS.map(({ icon: Icon, label, value }) => (

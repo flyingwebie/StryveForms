@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
@@ -31,9 +32,11 @@ export default function SetupStepAccount({
 		},
 		validators: {
 			onSubmit: z.object({
-				name: z.string().min(2, "Name must be at least 2 characters"),
-				email: z.email("Invalid email address"),
-				password: z.string().min(8, "Password must be at least 8 characters"),
+				name: z.string().min(2, t("Name must be at least 2 characters")),
+				email: z.email(t("Invalid email address")),
+				password: z
+					.string()
+					.min(8, t("Password must be at least 8 characters")),
 			}),
 		},
 	});
@@ -50,7 +53,7 @@ export default function SetupStepAccount({
 			<form.Field name="name">
 				{(field) => (
 					<div className="space-y-2">
-						<Label htmlFor={field.name}>Name</Label>
+						<Label htmlFor={field.name}>{t("Name")}</Label>
 						<Input
 							autoComplete="name"
 							id={field.name}
@@ -69,7 +72,7 @@ export default function SetupStepAccount({
 			<form.Field name="email">
 				{(field) => (
 					<div className="space-y-2">
-						<Label htmlFor={field.name}>Email</Label>
+						<Label htmlFor={field.name}>{t("Email")}</Label>
 						<Input
 							autoComplete="email"
 							id={field.name}
@@ -89,7 +92,7 @@ export default function SetupStepAccount({
 			<form.Field name="password">
 				{(field) => (
 					<div className="space-y-2">
-						<Label htmlFor={field.name}>Password</Label>
+						<Label htmlFor={field.name}>{t("Password")}</Label>
 						<PasswordInput
 							autoComplete="new-password"
 							id={field.name}
@@ -105,7 +108,7 @@ export default function SetupStepAccount({
 							))
 						) : (
 							<p className="text-subtle-foreground text-xs">
-								At least 8 characters
+								{t("At least 8 characters")}
 							</p>
 						)}
 					</div>
@@ -113,7 +116,7 @@ export default function SetupStepAccount({
 			</form.Field>
 			<div className="flex justify-between gap-2">
 				<Button onClick={onBack} type="button" variant="outline">
-					Back
+					{t("Back")}
 				</Button>
 				<form.Subscribe
 					selector={(state) => ({
@@ -123,7 +126,7 @@ export default function SetupStepAccount({
 				>
 					{({ canSubmit, isSubmitting }) => (
 						<Button disabled={!canSubmit || isSubmitting} type="submit">
-							{isSubmitting ? "Creating account…" : "Continue"}
+							{isSubmitting ? t("Creating account…") : t("Continue")}
 						</Button>
 					)}
 				</form.Subscribe>

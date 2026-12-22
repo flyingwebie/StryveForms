@@ -5,6 +5,7 @@ import type {
 	FieldWidth,
 	FormField,
 } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
@@ -26,7 +27,7 @@ import { useEditor } from "../state/editor-context";
 import { visibilityOf } from "./logic/logic-section";
 
 const WIDTHS: { label: string; value: FieldWidth }[] = [
-	{ label: "Full", value: "full" },
+	{ label: t("Full width"), value: "full" },
 	{ label: "3/4", value: "3/4" },
 	{ label: "2/3", value: "2/3" },
 	{ label: "1/2", value: "1/2" },
@@ -35,10 +36,10 @@ const WIDTHS: { label: string; value: FieldWidth }[] = [
 ];
 
 const ALIGNS: { label: string; value: FieldAlign }[] = [
-	{ label: "Left", value: "left" },
-	{ label: "Center", value: "center" },
-	{ label: "Right", value: "right" },
-	{ label: "Justify", value: "justify" },
+	{ label: t("Left"), value: "left" },
+	{ label: t("Center"), value: "center" },
+	{ label: t("Right"), value: "right" },
+	{ label: t("Justify"), value: "justify" },
 ];
 
 /** A single-choice `select` shown as a native dropdown (not radios, not the searchable combobox). */
@@ -66,8 +67,12 @@ function VisibilityFields({ field }: { field: FormField }) {
 					}
 				/>
 				<FieldContent>
-					<FieldLabel htmlFor={`${field.id}-required`}>Required</FieldLabel>
-					<FieldDescription>Must be answered to submit.</FieldDescription>
+					<FieldLabel htmlFor={`${field.id}-required`}>
+						{t("Required")}
+					</FieldLabel>
+					<FieldDescription>
+						{t("Must be answered to submit.")}
+					</FieldDescription>
 				</FieldContent>
 			</Field>
 			<Field orientation="horizontal">
@@ -79,11 +84,13 @@ function VisibilityFields({ field }: { field: FormField }) {
 					}
 				/>
 				<FieldContent>
-					<FieldLabel htmlFor={`${field.id}-hidden`}>Hidden</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-hidden`}>{t("Hidden")}</FieldLabel>
 					<FieldDescription>
 						{shownByLogic
-							? "Hidden until its rule in the Logic tab shows it."
-							: "Removed from the form. Use the Logic tab to show it only for certain answers."}
+							? t("Hidden until its rule in the Logic tab shows it.")
+							: t(
+									"Removed from the form. Use the Logic tab to show it only for certain answers."
+								)}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -97,8 +104,12 @@ function VisibilityFields({ field }: { field: FormField }) {
 					}
 				/>
 				<FieldContent>
-					<FieldLabel htmlFor={`${field.id}-disabled`}>Disabled</FieldLabel>
-					<FieldDescription>Visible, but can't be edited.</FieldDescription>
+					<FieldLabel htmlFor={`${field.id}-disabled`}>
+						{t("Disabled")}
+					</FieldLabel>
+					<FieldDescription>
+						{t("Visible, but can't be edited.")}
+					</FieldDescription>
 				</FieldContent>
 			</Field>
 		</FieldSet>
@@ -132,10 +143,10 @@ function FieldIdSettings({ field }: { field: FormField }) {
 	return (
 		<Field>
 			<FieldLabel htmlFor={`${field.id}-id`}>
-				Field ID
+				{t("Field ID")}
 				{isDuplicate ? (
 					<Badge className="ml-2" variant="destructive">
-						Duplicate
+						{t("Duplicate")}
 					</Badge>
 				) : null}
 			</FieldLabel>
@@ -154,8 +165,9 @@ function FieldIdSettings({ field }: { field: FormField }) {
 			{isDuplicate ? (
 				<FieldDescription className="flex items-center gap-1.5 text-destructive">
 					<TriangleAlertIcon className="size-3.5 shrink-0" />
-					Another field already uses this id. The form can't be saved until
-					every field has a unique one.
+					{t(
+						"Another field already uses this id. The form can't be saved until every field has a unique one."
+					)}
 				</FieldDescription>
 			) : null}
 			<FieldDescription>
@@ -163,18 +175,21 @@ function FieldIdSettings({ field }: { field: FormField }) {
 					<span className="flex items-start gap-1.5">
 						<TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0 text-amber-500" />
 						<span>
-							Used as the key in submission data, URL pre-fill links, webhook
-							payloads, mentions and logic
-							{meta.submissionsCount > 0
-								? ` — this form already has ${meta.submissionsCount} submission${meta.submissionsCount === 1 ? "" : "s"}`
-								: ""}
-							. Renaming it updates every reference inside this form, but not
-							data already collected or external integrations that stored the
-							old id.
+							{t(
+								"Used as the key in submission data, URL pre-fill links, webhook payloads, mentions and logic{value}. Renaming it updates every reference inside this form, but not data already collected or external integrations that stored the old id.",
+								{
+									value:
+										meta.submissionsCount > 0
+											? ` ${t("— this form already has {submissionsCount, plural, one {# submission} other {# submissions}}", { submissionsCount: meta.submissionsCount })}`
+											: "",
+								}
+							)}
 						</span>
 					</span>
 				) : (
-					"Auto-generated from the label. Used as the key in submission data, URL pre-fill links, webhook payloads, mentions and logic — edit it now while it's still free to change."
+					t(
+						"Auto-generated from the label. Used as the key in submission data, URL pre-fill links, webhook payloads, mentions and logic — edit it now while it's still free to change."
+					)
 				)}
 			</FieldDescription>
 		</Field>
@@ -195,7 +210,7 @@ export function CommonFieldSettings({
 	return (
 		<FieldSet>
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-name`}>Label</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-name`}>{t("Label")}</FieldLabel>
 				<Input
 					id={`${field.id}-name`}
 					onChange={(e) => updateField(field.id, { name: e.target.value })}
@@ -212,16 +227,18 @@ export function CommonFieldSettings({
 					}
 				/>
 				<FieldContent>
-					<FieldLabel htmlFor={`${field.id}-hide-label`}>Hide label</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-hide-label`}>
+						{t("Hide label")}
+					</FieldLabel>
 					<FieldDescription>
-						Keeps the input but removes its visible label text.
+						{t("Keeps the input but removes its visible label text.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
 			{showPlaceholder ? (
 				<Field>
 					<FieldLabel htmlFor={`${field.id}-placeholder`}>
-						Placeholder
+						{t("Placeholder")}
 					</FieldLabel>
 					<Input
 						id={`${field.id}-placeholder`}
@@ -233,11 +250,11 @@ export function CommonFieldSettings({
 				</Field>
 			) : null}
 			<Field>
-				<FieldLabel>Help text</FieldLabel>
+				<FieldLabel>{t("Help text")}</FieldLabel>
 				<RichTextEditor
 					minHeight={48}
 					onChange={(html) => updateField(field.id, { help: html })}
-					placeholder="Shown next to the field"
+					placeholder={t("Shown next to the field")}
 					toolbar="basic"
 					value={field.help ?? ""}
 				/>
@@ -254,7 +271,7 @@ export function CommonFieldSettings({
 							}
 							type="checkbox"
 						/>
-						Show above the field instead of below
+						{t("Show above the field instead of below")}
 					</label>
 				</FieldDescription>
 			</Field>
@@ -262,7 +279,9 @@ export function CommonFieldSettings({
 			<FieldSet className={showWidth ? "grid grid-cols-2 gap-2" : undefined}>
 				{showWidth ? (
 					<Field>
-						<FieldLabel htmlFor={`${field.id}-width`}>Column width</FieldLabel>
+						<FieldLabel htmlFor={`${field.id}-width`}>
+							{t("Column width")}
+						</FieldLabel>
 						<NativeSelect
 							id={`${field.id}-width`}
 							onChange={(e) =>
@@ -277,13 +296,14 @@ export function CommonFieldSettings({
 							))}
 						</NativeSelect>
 						<FieldDescription>
-							Columns out of 12 this field spans on its row; narrower widths sit
-							side by side with neighbours when there's room.
+							{t(
+								"Columns out of 12 this field spans on its row; narrower widths sit side by side with neighbours when there's room."
+							)}
 						</FieldDescription>
 					</Field>
 				) : null}
 				<Field>
-					<FieldLabel htmlFor={`${field.id}-align`}>Align</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-align`}>{t("Align")}</FieldLabel>
 					<NativeSelect
 						id={`${field.id}-align`}
 						onChange={(e) =>
@@ -298,14 +318,14 @@ export function CommonFieldSettings({
 						))}
 					</NativeSelect>
 					<FieldDescription>
-						Horizontal text alignment of the field's label and content.
+						{t("Horizontal text alignment of the field's label and content.")}
 					</FieldDescription>
 				</Field>
 			</FieldSet>
 			{isPlainDropdown(field) ? (
 				<Field>
 					<FieldLabel htmlFor={`${field.id}-input-width`}>
-						Dropdown width
+						{t("Dropdown width")}
 					</FieldLabel>
 					<NativeSelect
 						id={`${field.id}-input-width`}
@@ -317,27 +337,28 @@ export function CommonFieldSettings({
 						value={field.dropdown_full_width ? "full" : "auto"}
 					>
 						<NativeSelectOption value="auto">
-							Auto (fits the longest option)
+							{t("Auto (fits the longest option)")}
 						</NativeSelectOption>
 						<NativeSelectOption value="full">
-							Full (fills the column)
+							{t("Full (fills the column)")}
 						</NativeSelectOption>
 					</NativeSelect>
 					<FieldDescription>
-						How wide the dropdown itself is inside the field's column.
+						{t("How wide the dropdown itself is inside the field's column.")}
 					</FieldDescription>
 				</Field>
 			) : null}
 			<Field>
 				<FieldContent>
 					<FieldDescription>
-						Pre-fill this field for respondents (also accepts a URL query
-						parameter with the field's id).
+						{t(
+							"Pre-fill this field for respondents (also accepts a URL query parameter with the field's id)."
+						)}
 					</FieldDescription>
 				</FieldContent>
 				<Input
 					onChange={(e) => updateField(field.id, { prefill: e.target.value })}
-					placeholder="Default value"
+					placeholder={t("Default value")}
 					value={typeof field.prefill === "string" ? field.prefill : ""}
 				/>
 			</Field>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -28,8 +29,10 @@ import {
 	UsersIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { dateLocale } from "@/lib/i18n";
+import { countLabel } from "@/lib/labels";
 
-import { formatBytes, plural } from "../import/format";
+import { formatBytes } from "../import/format";
 import type { WorkspaceArchiveOverview } from "./contract";
 
 function Row({
@@ -71,9 +74,11 @@ export default function ArchiveOverviewStep({
 	return (
 		<div className="space-y-6">
 			<div>
-				<h2 className="font-semibold text-lg">What's inside this backup</h2>
+				<h2 className="font-semibold text-lg">
+					{t("What's inside this backup")}
+				</h2>
 				<p className="text-muted-foreground text-sm">
-					Review the contents before importing — nothing changes yet.
+					{t("Review the contents before importing — nothing changes yet.")}
 				</p>
 			</div>
 
@@ -94,40 +99,40 @@ export default function ArchiveOverviewStep({
 			<div className="divide-y divide-border overflow-hidden rounded-xl border bg-card">
 				<Row
 					icon={<LayoutGridIcon />}
-					label="Workspace"
+					label={t("Workspace")}
 					value={overview.manifest.workspaces[0]?.name ?? "—"}
 				/>
 				<Row
 					icon={<FileTextIcon />}
-					label="Forms"
-					value={counts.forms.toLocaleString()}
+					label={t("Forms")}
+					value={counts.forms.toLocaleString(dateLocale())}
 				/>
 				<Row
 					icon={<InboxIcon />}
-					label="Submissions"
-					value={counts.submissions.toLocaleString()}
+					label={t("Submissions")}
+					value={counts.submissions.toLocaleString(dateLocale())}
 				/>
 				<Row
 					icon={<PaperclipIcon />}
-					label="Files"
-					value={counts.files.toLocaleString()}
+					label={t("Files")}
+					value={counts.files.toLocaleString(dateLocale())}
 				/>
 				<Row
 					icon={<UsersIcon />}
-					label="Members"
+					label={t("Members")}
 					value={overview.members.length}
 				/>
 				<Row
 					icon={<CalendarIcon />}
-					label="Exported"
+					label={t("Exported")}
 					value={new Date(overview.manifest.createdAt).toLocaleDateString(
-						undefined,
+						dateLocale(),
 						{ day: "numeric", month: "short", year: "numeric" }
 					)}
 				/>
 				<Row
 					icon={<TagIcon />}
-					label="StryveForms version"
+					label={t("StryveForms version")}
 					value={overview.manifest.appVersion}
 				/>
 			</div>
@@ -137,11 +142,12 @@ export default function ArchiveOverviewStep({
 					<LockIcon className="mt-0.5 size-4 shrink-0 text-info" />
 					<div>
 						<p className="font-medium text-info">
-							This export includes encrypted secrets
+							{t("This export includes encrypted secrets")}
 						</p>
 						<p className="text-muted-foreground text-xs">
-							API keys and integration credentials are encrypted. You'll need
-							the passphrase to restore them.
+							{t(
+								"API keys and integration credentials are encrypted. You'll need the passphrase to restore them."
+							)}
 						</p>
 					</div>
 				</div>
@@ -150,7 +156,7 @@ export default function ArchiveOverviewStep({
 			{overview.warnings.length > 0 ? (
 				<Alert>
 					<InfoIcon />
-					<AlertTitle>Good to know</AlertTitle>
+					<AlertTitle>{t("Good to know")}</AlertTitle>
 					<AlertDescription>
 						<ul className="list-disc space-y-1 pl-4">
 							{overview.warnings.map((warning) => (
@@ -163,19 +169,19 @@ export default function ArchiveOverviewStep({
 
 			{overview.slugChanges.length > 0 ? (
 				<div className="space-y-2">
-					<h3 className="font-medium text-sm">Links that will change</h3>
+					<h3 className="font-medium text-sm">{t("Links that will change")}</h3>
 					<p className="text-muted-foreground text-xs">
-						These links are already taken on this instance, so a short random
-						suffix is added (example below). You'll see the final links when the
-						import finishes.
+						{t(
+							"These links are already taken on this instance, so a short random suffix is added (example below). You'll see the final links when the import finishes."
+						)}
 					</p>
 					<div className="overflow-hidden rounded-xl border">
 						<Table>
 							<TableHeader>
 								<TableRow className="bg-muted/40">
-									<TableHead>Current link</TableHead>
+									<TableHead>{t("Current link")}</TableHead>
 									<TableHead />
-									<TableHead>New link</TableHead>
+									<TableHead>{t("New link")}</TableHead>
 								</TableRow>
 							</TableHeader>
 							<TableBody>
@@ -203,25 +209,31 @@ export default function ArchiveOverviewStep({
 					<GlobeIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 					<div>
 						<p className="font-medium">
-							{plural(overview.customDomains.length, "custom domain")} to set up
-							again
+							{t("{count} to set up again", {
+								count: countLabel(
+									overview.customDomains.length,
+									"custom domain"
+								),
+							})}
 						</p>
 						<p className="text-muted-foreground text-xs">
-							{overview.customDomains.join(", ")} won't be carried over — you'll
-							need to point them at the new workspace yourself.
+							{t(
+								"{customDomains} won't be carried over — you'll need to point them at the new workspace yourself.",
+								{ customDomains: overview.customDomains.join(", ") }
+							)}
 						</p>
 					</div>
 					<Badge className="ml-auto" variant="outline">
-						After import
+						{t("After import")}
 					</Badge>
 				</div>
 			) : null}
 
 			<div className="flex justify-between">
 				<Button onClick={onBack} variant="outline">
-					Back
+					{t("Back")}
 				</Button>
-				<Button onClick={onContinue}>Continue</Button>
+				<Button onClick={onContinue}>{t("Continue")}</Button>
 			</div>
 		</div>
 	);

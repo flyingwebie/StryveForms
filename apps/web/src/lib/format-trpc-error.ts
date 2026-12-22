@@ -1,3 +1,5 @@
+import { t } from "@StryveForms/i18n/t";
+
 /**
  * tRPC input-validation failures surface as a JSON-stringified array of Zod
  * issues (e.g. `[{"code":"too_small","path":["socialLinks",0,"label"],...}]`).
@@ -38,22 +40,26 @@ function friendlyIssueMessage(issue: ZodIssueLike): string {
 	switch (issue.code) {
 		case "too_small":
 			return typeof issue.minimum === "number" && issue.minimum <= 1
-				? "is required"
-				: `must be at least ${issue.minimum} characters`;
+				? t("is required")
+				: t("must be at least {minimum} characters", {
+						minimum: issue.minimum,
+					});
 		case "too_big":
-			return `must be at most ${issue.maximum} characters`;
+			return t("must be at most {maximum} characters", {
+				maximum: issue.maximum,
+			});
 		case "invalid_format":
 			if (issue.format === "url") {
-				return "must be a valid URL";
+				return t("must be a valid URL");
 			}
 			if (issue.format === "email") {
-				return "must be a valid email address";
+				return t("must be a valid email address");
 			}
-			return "has an invalid format";
+			return t("has an invalid format");
 		case "invalid_type":
-			return "is invalid";
+			return t("is invalid");
 		default:
-			return issue.message || "is invalid";
+			return issue.message || t("is invalid");
 	}
 }
 
@@ -81,7 +87,7 @@ export function formatTrpcError(
 	const raw = error?.message ?? "";
 	const issues = parseZodIssues(raw);
 	if (!issues) {
-		return raw || "Something went wrong";
+		return raw || t("Something went wrong");
 	}
 	const [first, ...rest] = issues;
 	const path = Array.isArray(first.path) ? first.path : [];
@@ -91,7 +97,7 @@ export function formatTrpcError(
 		: friendlyIssueMessage(first);
 	const extra =
 		rest.length > 0
-			? ` (and ${rest.length} other issue${rest.length === 1 ? "" : "s"})`
+			? ` ${t("(and {count, plural, one {# other issue} other {# other issues}})", { count: rest.length })}`
 			: "";
 	return `${sentence}${extra}.`;
 }

@@ -1,18 +1,20 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import { Link } from "@tanstack/react-router";
 import { FileTextIcon, InboxIcon, PencilIcon } from "lucide-react";
 import type { MouseEvent } from "react";
-
 import FolderMark from "@/components/app/icons/folder-mark";
 import StatusBadge from "@/components/app/status-badge";
+import { dateLocale } from "@/lib/i18n";
+import { countLabel } from "@/lib/labels";
 
 import { FORM_DRAG_MIME } from "../folders/folder-constants";
 import type { FolderChip, FormCardSummary } from "./form-card";
 import FormMenu from "./form-menu";
 
-const DATE_FORMAT = new Intl.DateTimeFormat(undefined, {
+const DATE_FORMAT = new Intl.DateTimeFormat(dateLocale(), {
 	day: "numeric",
 	month: "short",
 	year: "numeric",
@@ -27,11 +29,17 @@ function formatDate(value: Date | string): string {
 
 /** "829 submissions. Last submission on Dec 2, 2026" — or when it was last edited. */
 function activityLine(form: FormCardSummary): string {
-	const count = `${form.submissionsCount} ${form.submissionsCount === 1 ? "submission" : "submissions"}`;
+	const count = countLabel(form.submissionsCount, "submission");
 	if (form.lastSubmissionAt) {
-		return `${count}. Last submission on ${formatDate(form.lastSubmissionAt)}`;
+		return t("{count}. Last submission on {lastSubmissionAt}", {
+			count,
+			lastSubmissionAt: formatDate(form.lastSubmissionAt),
+		});
 	}
-	return `${count}. Last edited on ${formatDate(form.updatedAt)}`;
+	return t("{count}. Last edited on {updatedAt}", {
+		count,
+		updatedAt: formatDate(form.updatedAt),
+	});
 }
 
 /**
@@ -76,7 +84,9 @@ export default function FormListRow({
 		>
 			<button
 				aria-label={
-					selected ? `Deselect ${form.title}` : `Select ${form.title}`
+					selected
+						? t("Deselect {title}", { title: form.title })
+						: t("Select {title}", { title: form.title })
 				}
 				className="shrink-0 rounded-sm p-0.5"
 				onClick={onToggleSelect}
@@ -153,7 +163,7 @@ export default function FormListRow({
 					size="sm"
 					variant="ghost"
 				>
-					<PencilIcon /> Edit form
+					<PencilIcon /> {t("Edit form")}
 				</Button>
 				<Button
 					className="hidden md:inline-flex"
@@ -163,7 +173,7 @@ export default function FormListRow({
 					size="sm"
 					variant="ghost"
 				>
-					<InboxIcon /> Submissions
+					<InboxIcon /> {t("Submissions")}
 				</Button>
 				<FormMenu
 					form={form}

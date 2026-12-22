@@ -1,4 +1,5 @@
 import type { PresentationStyle } from "@StryveForms/forms/blocks";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -32,13 +33,13 @@ const PRESENTATION_OPTIONS: {
 	value: PresentationStyle;
 }[] = [
 	{
-		description: "One page, all questions together.",
-		label: "Classic",
+		description: t("One page, all questions together."),
+		label: t("Classic"),
 		value: "classic",
 	},
 	{
-		description: "One question per screen, like a conversation.",
-		label: "Focused",
+		description: t("One question per screen, like a conversation."),
+		label: t("Focused"),
 		value: "focused",
 	},
 ];
@@ -77,7 +78,7 @@ export default function NewFormDialog({
 	);
 
 	const builtIn = (templates.data ?? []).filter((template) =>
-		template.name.toLowerCase().includes(search.toLowerCase())
+		t(template.name).toLowerCase().includes(search.toLowerCase())
 	);
 	const mine = (myTemplates.data ?? []).filter((template) =>
 		template.name.toLowerCase().includes(search.toLowerCase())
@@ -99,7 +100,7 @@ export default function NewFormDialog({
 		...builtIn.map((template) => ({
 			fieldsCount: template.fieldsCount,
 			key: template.slug,
-			name: template.name,
+			name: t(template.name),
 			onSelect: () =>
 				create.mutate({
 					data: { presentationStyle },
@@ -114,15 +115,15 @@ export default function NewFormDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-3xl">
 				<DialogHeader>
-					<DialogTitle>Create a new form</DialogTitle>
+					<DialogTitle>{t("Create a new form")}</DialogTitle>
 					<DialogDescription>
-						Start blank in a style, or pick a template to customize.
+						{t("Start blank in a style, or pick a template to customize.")}
 					</DialogDescription>
 				</DialogHeader>
 
 				<div className="grid gap-6 sm:grid-cols-2">
 					<div className="space-y-2">
-						<p className="font-medium text-[13px]">Style</p>
+						<p className="font-medium text-[13px]">{t("Style")}</p>
 						<div className="grid grid-cols-2 gap-3">
 							{PRESENTATION_OPTIONS.map((option) => (
 								<button
@@ -165,13 +166,15 @@ export default function NewFormDialog({
 					</div>
 
 					<div className="space-y-2">
-						<p className="font-medium text-[13px]">Start from a template</p>
+						<p className="font-medium text-[13px]">
+							{t("Start from a template")}
+						</p>
 						<div className="relative">
 							<SearchIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
 							<Input
 								className="pl-8"
 								onChange={(event) => setSearch(event.target.value)}
-								placeholder="Search templates…"
+								placeholder={t("Search templates…")}
 								value={search}
 							/>
 						</div>
@@ -193,7 +196,9 @@ export default function NewFormDialog({
 											{template.name}
 										</span>
 										<span className="block text-subtle-foreground text-xs">
-											{template.fieldsCount} fields
+											{t("{fieldsCount} fields", {
+												fieldsCount: template.fieldsCount,
+											})}
 										</span>
 									</span>
 									<ChevronRightIcon className="size-4 shrink-0 text-muted-foreground" />
@@ -203,7 +208,7 @@ export default function NewFormDialog({
 							myTemplates.isSuccess &&
 							templateRows.length === 0 ? (
 								<p className="py-6 text-center text-muted-foreground text-sm">
-									No templates match "{search}"
+									{t('No templates match "{search}"', { search })}
 								</p>
 							) : null}
 						</div>
@@ -215,7 +220,7 @@ export default function NewFormDialog({
 							size="sm"
 							variant="ghost"
 						>
-							<LayoutGridIcon /> Browse all templates
+							<LayoutGridIcon /> {t("Browse all templates")}
 						</Button>
 					</div>
 				</div>
@@ -226,7 +231,7 @@ export default function NewFormDialog({
 						type="button"
 						variant="ghost"
 					>
-						Cancel
+						{t("Cancel")}
 					</Button>
 					<Button
 						disabled={create.isPending}
@@ -239,7 +244,7 @@ export default function NewFormDialog({
 						}
 						type="button"
 					>
-						<ArrowUpRightIcon /> Start from scratch
+						<ArrowUpRightIcon /> {t("Start from scratch")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

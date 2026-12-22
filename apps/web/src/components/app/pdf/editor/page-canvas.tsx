@@ -1,4 +1,5 @@
 import type { PdfPage, PdfZone } from "@StryveForms/api/services/pdf/model";
+import { t } from "@StryveForms/i18n/t";
 import type { PDFDocumentProxy, RenderTask } from "pdfjs-dist";
 import { useEffect, useRef, useState } from "react";
 
@@ -170,7 +171,7 @@ export default function PageCanvas({
 			}
 			if (requestIdRef.current === requestId) {
 				setLoadError(
-					error instanceof Error ? error.message : "Couldn't load the PDF"
+					error instanceof Error ? error.message : t("Couldn't load the PDF")
 				);
 			}
 		});

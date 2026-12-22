@@ -12,6 +12,7 @@ import {
 } from "@StryveForms/forms/option-source";
 import type { FormField, SelectOption } from "@StryveForms/forms/types";
 import { fieldOptions } from "@StryveForms/forms/types";
+import { t, tr } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -36,6 +37,7 @@ import {
 import { nanoid } from "nanoid";
 import { type ReactNode, useMemo, useState } from "react";
 import { toast } from "sonner";
+import { countLabel } from "@/lib/labels";
 
 import { useTRPC } from "@/utils/trpc";
 import { useEditor } from "../state/editor-context";
@@ -43,10 +45,10 @@ import { useEditor } from "../state/editor-context";
 type AuthChoice = "none" | OptionSourceAuthType;
 
 const AUTH_CHOICES: { label: string; value: AuthChoice }[] = [
-	{ label: "None (public URL)", value: "none" },
-	{ label: "Bearer token", value: "bearer" },
-	{ label: "API key in a header", value: "header" },
-	{ label: "Username and password", value: "basic" },
+	{ label: t("None (public URL)"), value: "none" },
+	{ label: t("Bearer token"), value: "bearer" },
+	{ label: t("API key in a header"), value: "header" },
+	{ label: t("Username and password"), value: "basic" },
 ];
 
 const CUSTOM_PATH = "__custom__";
@@ -120,7 +122,8 @@ function parse(
 		};
 	} catch (error) {
 		return {
-			error: error instanceof Error ? error.message : "Couldn't read options.",
+			error:
+				error instanceof Error ? error.message : t("Couldn't read options."),
 			result: null,
 		};
 	}
@@ -168,31 +171,35 @@ function AuthFields({
 		return null;
 	}
 	const keepHint = savedAuth
-		? `Saved${savedAuth.hint ? ` (…${savedAuth.hint})` : ""}. Leave blank to keep it.`
+		? t("Saved{value}. Leave blank to keep it.", {
+				value: savedAuth.hint ? ` (…${savedAuth.hint})` : "",
+			})
 		: undefined;
 	const secretLabel = {
-		basic: "Password",
-		bearer: "Token",
-		header: "API key",
+		basic: t("Password"),
+		bearer: t("Token"),
+		header: t("API key"),
 	}[draft.type];
 	return (
 		<>
 			{draft.type === "header" ? (
 				<Field>
-					<FieldLabel htmlFor="source-header-name">Header name</FieldLabel>
+					<FieldLabel htmlFor="source-header-name">
+						{t("Header name")}
+					</FieldLabel>
 					<Input
 						autoComplete="off"
 						id="source-header-name"
 						maxLength={64}
 						onChange={(e) => update("headerName", e.target.value)}
-						placeholder="X-API-Key"
+						placeholder={t("X-API-Key")}
 						value={draft.headerName}
 					/>
 				</Field>
 			) : null}
 			{draft.type === "basic" ? (
 				<Field>
-					<FieldLabel htmlFor="source-username">Username</FieldLabel>
+					<FieldLabel htmlFor="source-username">{t("Username")}</FieldLabel>
 					<Input
 						autoComplete="off"
 						id="source-username"
@@ -215,7 +222,9 @@ function AuthFields({
 				/>
 				<FieldDescription>
 					{keepHint ??
-						"Encrypted on our server and never shown again. It's only sent to this URL's site."}
+						t(
+							"Encrypted on our server and never shown again. It's only sent to this URL's site."
+						)}
 				</FieldDescription>
 			</Field>
 		</>
@@ -223,8 +232,8 @@ function AuthFields({
 }
 
 function listLabel(list: DetectedList): string {
-	const where = list.path || "The whole response";
-	return `${where} — ${list.count} ${list.count === 1 ? "entry" : "entries"}`;
+	const where = list.path || t("The whole response");
+	return `${where} — ${countLabel(list.count, "entry")}`;
 }
 
 function ResponsePreview({ response }: { response: Response }) {
@@ -237,9 +246,9 @@ function ResponsePreview({ response }: { response: Response }) {
 		<div className="flex flex-col gap-1.5">
 			<div className="flex flex-wrap items-center gap-1.5 text-xs">
 				<Badge variant="outline">
-					<CheckCircle2Icon /> 200 OK
+					<CheckCircle2Icon /> {t("200 OK")}
 				</Badge>
-				<Badge variant="outline">{response.contentType || "no type"}</Badge>
+				<Badge variant="outline">{response.contentType || t("no type")}</Badge>
 				<Badge variant="outline">
 					{size < KB ? `${size} B` : `${(size / KB).toFixed(1)} KB`}
 				</Badge>
@@ -249,7 +258,7 @@ function ResponsePreview({ response }: { response: Response }) {
 			</pre>
 			{preview.truncated ? (
 				<p className="text-muted-foreground text-xs">
-					Showing the start of the response.
+					{t("Showing the start of the response.")}
 				</p>
 			) : null}
 		</div>
@@ -276,7 +285,7 @@ function PickOptions({
 	return (
 		<>
 			<Field>
-				<FieldLabel htmlFor="source-list">List to use</FieldLabel>
+				<FieldLabel htmlFor="source-list">{t("List to use")}</FieldLabel>
 				<NativeSelect
 					className="w-full"
 					id="source-list"
@@ -290,7 +299,9 @@ function PickOptions({
 					value={pathValue}
 				>
 					{lists.length === 0 ? (
-						<NativeSelectOption value="">No lists found</NativeSelectOption>
+						<NativeSelectOption value="">
+							{t("No lists found")}
+						</NativeSelectOption>
 					) : null}
 					{lists.map((list) => (
 						<NativeSelectOption key={list.path} value={list.path}>
@@ -298,14 +309,14 @@ function PickOptions({
 						</NativeSelectOption>
 					))}
 					<NativeSelectOption value={CUSTOM_PATH}>
-						Type a path…
+						{t("Type a path…")}
 					</NativeSelectOption>
 				</NativeSelect>
 				{customPath ? (
 					<Input
 						maxLength={200}
 						onChange={(e) => update("path", e.target.value)}
-						placeholder="data.items"
+						placeholder={t("data.items")}
 						value={draft.path}
 					/>
 				) : null}
@@ -318,7 +329,9 @@ function PickOptions({
 			{keys.length > 0 ? (
 				<div className="grid grid-cols-2 gap-2">
 					<Field>
-						<FieldLabel htmlFor="source-label-key">Option text</FieldLabel>
+						<FieldLabel htmlFor="source-label-key">
+							{t("Option text")}
+						</FieldLabel>
 						<NativeSelect
 							className="w-full"
 							id="source-label-key"
@@ -326,7 +339,7 @@ function PickOptions({
 							value={keys.includes(draft.labelKey) ? draft.labelKey : AUTO_KEY}
 						>
 							<NativeSelectOption value={AUTO_KEY}>
-								Automatic
+								{t("Automatic")}
 							</NativeSelectOption>
 							{keys.map((key) => (
 								<NativeSelectOption key={key} value={key}>
@@ -336,14 +349,18 @@ function PickOptions({
 						</NativeSelect>
 					</Field>
 					<Field>
-						<FieldLabel htmlFor="source-image-key">Option image</FieldLabel>
+						<FieldLabel htmlFor="source-image-key">
+							{t("Option image")}
+						</FieldLabel>
 						<NativeSelect
 							className="w-full"
 							id="source-image-key"
 							onChange={(e) => update("imageKey", e.target.value)}
 							value={keys.includes(draft.imageKey) ? draft.imageKey : AUTO_KEY}
 						>
-							<NativeSelectOption value={AUTO_KEY}>None</NativeSelectOption>
+							<NativeSelectOption value={AUTO_KEY}>
+								{t("None")}
+							</NativeSelectOption>
 							{keys.map((key) => (
 								<NativeSelectOption key={key} value={key}>
 									{key}
@@ -355,7 +372,7 @@ function PickOptions({
 			) : null}
 			{keys.length > 0 ? (
 				<p className="text-muted-foreground text-xs">
-					Automatic uses each entry's name, label, title, text or value.
+					{t("Automatic uses each entry's name, label, title, text or value.")}
 				</p>
 			) : null}
 		</>
@@ -372,7 +389,7 @@ function OptionsPreview({
 	if (error || !result) {
 		return (
 			<p className="rounded-md border border-destructive/40 bg-destructive/5 p-2 text-destructive text-xs">
-				{error ?? "No options found."}
+				{error ?? t("No options found.")}
 			</p>
 		);
 	}
@@ -397,15 +414,18 @@ function OptionsPreview({
 				))}
 				{more > 0 ? (
 					<span className="self-center text-muted-foreground text-xs">
-						and {more} more
+						{t("and {more} more", { more })}
 					</span>
 				) : null}
 			</div>
 			{result.skipped > 0 || result.truncated ? (
 				<p className="text-muted-foreground text-xs">
-					{result.truncated ? "Only the first 1,000 are kept. " : ""}
+					{result.truncated ? `${t("Only the first 1,000 are kept.")} ` : ""}
 					{result.skipped > 0
-						? `${result.skipped} empty or repeated ${result.skipped === 1 ? "entry is" : "entries are"} left out.`
+						? t(
+								"{skipped, plural, one {# empty or repeated entry is} other {# empty or repeated entries are}} left out.",
+								{ skipped: result.skipped }
+							)
 						: ""}
 				</p>
 			) : null}
@@ -433,17 +453,16 @@ export function OptionSourceSummary({
 			<span className="flex min-w-0 items-center gap-2">
 				<CloudDownloadIcon className="size-4 shrink-0 text-muted-foreground" />
 				<span className="truncate">
-					{source ? (
-						<>
-							Options come from <span className="font-medium">{host}</span>
-						</>
-					) : (
-						"Load options from an API or URL"
-					)}
+					{source
+						? tr("Options come from <0>{host}</0>", {
+								0: (text) => <span className="font-medium">{text}</span>,
+								host,
+							})
+						: t("Load options from an API or URL")}
 				</span>
 			</span>
 			<Button onClick={onManage} size="sm" type="button" variant="outline">
-				{source ? "Manage" : "Set up"}
+				{source ? t("Manage") : t("Set up")}
 			</Button>
 		</div>
 	);
@@ -483,7 +502,9 @@ export function OptionSourceEditor({
 	function apply(nextResponse: Response, nextAuth: OptionSourceAuth | null) {
 		const { error, result } = parse(nextResponse, draft);
 		if (!result) {
-			toast.error("Couldn't read options", { description: error ?? undefined });
+			toast.error(t("Couldn't read options"), {
+				description: error ?? undefined,
+			});
 			return;
 		}
 		const options = mergeFetchedOptions(
@@ -496,14 +517,16 @@ export function OptionSourceEditor({
 			fetched_at: new Date().toISOString(),
 		});
 		toast.success(
-			`Using ${options.length} ${options.length === 1 ? "option" : "options"}`
+			t("Using {count, plural, one {# option} other {# options}}", {
+				count: options.length,
+			})
 		);
 	}
 
 	const requestMutation = useMutation(
 		trpc.form.fetchFieldOptions.mutationOptions({
 			onError: (error) =>
-				toast.error("The request failed", { description: error.message }),
+				toast.error(t("The request failed"), { description: error.message }),
 		})
 	);
 
@@ -548,7 +571,7 @@ export function OptionSourceEditor({
 		setDraft(draftFrom(undefined));
 		setResponse(null);
 		setAuth(null);
-		toast.success("Options kept. They're no longer linked to the URL.");
+		toast.success(t("Options kept. They're no longer linked to the URL."));
 	}
 
 	const lists = useMemo(
@@ -564,22 +587,24 @@ export function OptionSourceEditor({
 	return (
 		<div className="flex flex-col gap-6">
 			<p className="text-muted-foreground text-xs">
-				Load this question's options from an API or a file on the web: JSON (a
-				list of text or of objects) or plain text with one option per line. Our
-				server makes the request and saves the options with the form, so
-				respondents never contact the URL. Refresh whenever the list changes.
+				{t(
+					"Load this question's options from an API or a file on the web: JSON (a list of text or of objects) or plain text with one option per line. Our server makes the request and saves the options with the form, so respondents never contact the URL. Refresh whenever the list changes."
+				)}
 			</p>
 
 			{saved ? (
 				<div className="flex flex-col gap-2 rounded-lg border bg-muted/30 p-3">
 					<p className="flex items-center gap-2 font-medium text-sm">
 						<CheckCircle2Icon className="size-4 text-primary" />
-						{fieldOptions(field).length} options linked to this URL
+						{t("{length} options linked to this URL", {
+							length: fieldOptions(field).length,
+						})}
 					</p>
 					{fetchedAt ? (
 						<p className="text-muted-foreground text-xs">
-							Last fetched {formatDistanceToNow(fetchedAt, { addSuffix: true })}
-							.
+							{t("Last fetched {fetchedAt}.", {
+								fetchedAt: formatDistanceToNow(fetchedAt, { addSuffix: true }),
+							})}
 						</p>
 					) : null}
 					<div className="flex flex-wrap gap-2">
@@ -589,22 +614,24 @@ export function OptionSourceEditor({
 							size="sm"
 							type="button"
 						>
-							<RefreshCwIcon /> Refresh options
+							<RefreshCwIcon /> {t("Refresh options")}
 						</Button>
 						<Button onClick={unlink} size="sm" type="button" variant="ghost">
-							<Link2OffIcon /> Unlink
+							<Link2OffIcon /> {t("Unlink")}
 						</Button>
 					</div>
 				</div>
 			) : null}
 
 			<Step
-				description="Where the options live, and how to sign in if the API needs it."
+				description={t(
+					"Where the options live, and how to sign in if the API needs it."
+				)}
 				number={1}
-				title="Request"
+				title={t("Request")}
 			>
 				<Field>
-					<FieldLabel htmlFor="source-url">URL</FieldLabel>
+					<FieldLabel htmlFor="source-url">{t("URL")}</FieldLabel>
 					<Input
 						id="source-url"
 						inputMode="url"
@@ -615,12 +642,13 @@ export function OptionSourceEditor({
 						value={draft.url}
 					/>
 					<FieldDescription>
-						A public https address. Keys belong in the sign-in settings below,
-						not in the URL.
+						{t(
+							"A public https address. Keys belong in the sign-in settings below, not in the URL."
+						)}
 					</FieldDescription>
 				</Field>
 				<Field>
-					<FieldLabel htmlFor="source-auth">Sign-in</FieldLabel>
+					<FieldLabel htmlFor="source-auth">{t("Sign-in")}</FieldLabel>
 					<NativeSelect
 						className="w-full"
 						id="source-auth"
@@ -643,22 +671,28 @@ export function OptionSourceEditor({
 						type="button"
 						variant="outline"
 					>
-						<SendIcon /> {pending ? "Sending…" : "Send request"}
+						<SendIcon /> {pending ? t("Sending…") : t("Send request")}
 					</Button>
 				</div>
 			</Step>
 
 			{response ? (
-				<Step description="What the URL sent back." number={2} title="Response">
+				<Step
+					description={t("What the URL sent back.")}
+					number={2}
+					title={t("Response")}
+				>
 					<ResponsePreview response={response} />
 				</Step>
 			) : null}
 
 			{response && parsed ? (
 				<Step
-					description="Choose the list in the response and which value is each option's text."
+					description={t(
+						"Choose the list in the response and which value is each option's text."
+					)}
 					number={3}
-					title="Pick the options"
+					title={t("Pick the options")}
 				>
 					<PickOptions draft={draft} lists={lists} update={update} />
 					<OptionsPreview error={parsed.error} result={parsed.result} />
@@ -670,13 +704,16 @@ export function OptionSourceEditor({
 							type="button"
 						>
 							{parsed.result
-								? `Use these ${parsed.result.options.length} options`
-								: "Use these options"}
+								? t("Use these {count} options", {
+										count: parsed.result.options.length,
+									})
+								: t("Use these options")}
 						</Button>
 					</div>
 					<p className="text-muted-foreground text-xs">
-						This replaces the current options. Options with the same text keep
-						their image and their place in logic rules.
+						{t(
+							"This replaces the current options. Options with the same text keep their image and their place in logic rules."
+						)}
 					</p>
 				</Step>
 			) : null}

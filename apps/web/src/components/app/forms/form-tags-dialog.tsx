@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -89,7 +90,7 @@ export default function FormTagsDialog({
 						queryKey: trpc.form.tags.queryKey({ workspaceId }),
 					}),
 				]);
-				toast.success("Tags updated");
+				toast.success(t("Tags updated"));
 				onOpenChange(false);
 			},
 		})
@@ -109,7 +110,9 @@ export default function FormTagsDialog({
 		if (!tag) {
 			return;
 		}
-		const existing = allTags.find((t) => t.toLowerCase() === tag.toLowerCase());
+		const existing = allTags.find(
+			(known) => known.toLowerCase() === tag.toLowerCase()
+		);
 		setStates((prev) => new Map(prev).set(existing ?? tag, "on"));
 		setDraft("");
 	}
@@ -135,33 +138,33 @@ export default function FormTagsDialog({
 		save.mutate({ add, ids: forms.map((f) => f.id), remove });
 	}
 
-	const plural = forms.length === 1 ? "this form" : `${forms.length} forms`;
-
 	return (
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>Tags</DialogTitle>
+					<DialogTitle>{t("Tags")}</DialogTitle>
 					<DialogDescription>
-						Pick the tags for {plural}. Filter the forms list by them with the
-						Tags button.
+						{t(
+							"Pick the tags for {count, plural, one {this form} other {# forms}}. Filter the forms list by them with the Tags button.",
+							{ count: forms.length }
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<form className="flex gap-2" onSubmit={addDraft}>
 					<Input
-						aria-label="New tag"
+						aria-label={t("New tag")}
 						maxLength={100}
 						onChange={(e) => setDraft(e.target.value)}
-						placeholder="New tag, e.g. Research or 2026"
+						placeholder={t("New tag, e.g. Research or 2026")}
 						value={draft}
 					/>
 					<Button disabled={!draft.trim()} type="submit" variant="outline">
-						<PlusIcon /> Add
+						<PlusIcon /> {t("Add")}
 					</Button>
 				</form>
 				{allTags.length === 0 ? (
 					<p className="flex items-center gap-2 text-muted-foreground text-sm">
-						<TagIcon className="size-4" /> No tags in this workspace yet.
+						<TagIcon className="size-4" /> {t("No tags in this workspace yet.")}
 					</p>
 				) : (
 					<div className="flex max-h-64 flex-wrap gap-1.5 overflow-y-auto">
@@ -175,7 +178,9 @@ export default function FormTagsDialog({
 									onClick={() => toggle(tag)}
 									title={
 										state === "some"
-											? "Only some of the selected forms have this tag — click to add it to all"
+											? t(
+													"Only some of the selected forms have this tag — click to add it to all"
+												)
 											: undefined
 									}
 									type="button"
@@ -198,10 +203,10 @@ export default function FormTagsDialog({
 				)}
 				<DialogFooter>
 					<Button onClick={() => onOpenChange(false)} variant="outline">
-						Cancel
+						{t("Cancel")}
 					</Button>
 					<Button disabled={save.isPending} onClick={submit}>
-						{save.isPending ? "Saving…" : "Save tags"}
+						{save.isPending ? t("Saving…") : t("Save tags")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

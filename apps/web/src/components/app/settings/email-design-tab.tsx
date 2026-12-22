@@ -1,4 +1,5 @@
 import type { EmailSettings } from "@StryveForms/emails/settings";
+import { t, tr } from "@StryveForms/i18n/t";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { Switch } from "@StryveForms/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -24,12 +25,14 @@ function resolveSendingNote(sending: {
 	usesWorkspaceSmtp: boolean;
 }): string {
 	if (sending.usesWorkspaceSmtp) {
-		return "Sent through this workspace's SMTP server (Email sending).";
+		return t("Sent through this workspace's SMTP server (Email sending).");
 	}
 	if (sending.logOnly) {
-		return "No SMTP server is set up (here or for the instance), so test emails are only logged on the server.";
+		return t(
+			"No SMTP server is set up (here or for the instance), so test emails are only logged on the server."
+		);
 	}
-	return "Sent through the instance's mail server.";
+	return t("Sent through the instance's mail server.");
 }
 
 /**
@@ -100,8 +103,8 @@ export default function EmailDesignSettingsTab({
 				}
 				toast.success(
 					result.custom
-						? "Email design saved"
-						: "This workspace now uses the instance's email design"
+						? t("Email design saved")
+						: t("This workspace now uses the instance's email design")
 				);
 			},
 		})
@@ -141,7 +144,9 @@ export default function EmailDesignSettingsTab({
 
 	const to = testTo.trim() || session?.user?.email || "you@yourcompany.com";
 	const { sending } = designQuery.data;
-	const from = sending.from ?? `${workspace.name} (instance default sender)`;
+	const from =
+		sending.from ??
+		t("{name} (instance default sender)", { name: workspace.name });
 	const sendingNote = resolveSendingNote(sending);
 
 	return (
@@ -153,12 +158,16 @@ export default function EmailDesignSettingsTab({
 				>
 					<span className="space-y-1">
 						<span className="block font-medium text-sm">
-							Custom email design for {workspace.name}
+							{t("Custom email design for {name}", { name: workspace.name })}
 						</span>
 						<span className="block text-muted-foreground text-xs">
 							{custom
-								? "Every email sent for this workspace (submission notifications, invites…) uses the design below."
-								: "Off: emails use the instance's design from Admin → Emails, with this workspace's brand colour and logo when it has them."}
+								? t(
+										"Every email sent for this workspace (submission notifications, invites…) uses the design below."
+									)
+								: t(
+										"Off: emails use the instance's design from Admin → Emails, with this workspace's brand colour and logo when it has them."
+									)}
 						</span>
 					</span>
 					<Switch
@@ -173,15 +182,20 @@ export default function EmailDesignSettingsTab({
 				) : null}
 
 				<p className="text-muted-foreground text-xs">
-					To change the wording of each email, go to{" "}
-					<Link
-						className="underline underline-offset-2"
-						search={{ tab: "email-templates" }}
-						to="/dashboard/settings"
-					>
-						Email templates
-					</Link>
-					.
+					{tr(
+						"To change the wording of each email, go to <0>Email templates</0>.",
+						{
+							0: (text) => (
+								<Link
+									className="underline underline-offset-2"
+									search={{ tab: "email-templates" }}
+									to="/dashboard/settings"
+								>
+									{text}
+								</Link>
+							),
+						}
+					)}
 				</p>
 
 				<SettingsFooter

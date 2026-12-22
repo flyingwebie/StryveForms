@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { CheckIcon, CopyIcon, WrapTextIcon } from "lucide-react";
@@ -78,7 +79,7 @@ export function CodeBlock({
 
 	function handleCopy() {
 		navigator.clipboard.writeText(code);
-		toast.success("Copied to clipboard");
+		toast.success(t("Copied to clipboard"));
 		setCopied(true);
 		setTimeout(() => setCopied(false), 1500);
 	}
@@ -98,7 +99,7 @@ export function CodeBlock({
 						<span className="size-2.5 rounded-full bg-emerald-500/80" />
 					</div>
 					<span className="truncate font-mono text-neutral-400 text-xs">
-						{filename ?? language ?? "snippet"}
+						{filename ?? language ?? t("snippet")}
 					</span>
 				</div>
 				<div className="flex shrink-0 items-center gap-1">
@@ -106,7 +107,7 @@ export function CodeBlock({
 						className="text-neutral-400 hover:bg-white/10 hover:text-white"
 						onClick={() => setWrap((w) => !w)}
 						size="icon-sm"
-						title={wrap ? "Don't wrap long lines" : "Wrap long lines"}
+						title={wrap ? t("Don't wrap long lines") : t("Wrap long lines")}
 						type="button"
 						variant="ghost"
 					>
@@ -121,11 +122,11 @@ export function CodeBlock({
 					>
 						{copied ? (
 							<>
-								<CheckIcon className="text-emerald-400" /> Copied
+								<CheckIcon className="text-emerald-400" /> {t("Copied")}
 							</>
 						) : (
 							<>
-								<CopyIcon /> Copy code
+								<CopyIcon /> {t("Copy code")}
 							</>
 						)}
 					</Button>

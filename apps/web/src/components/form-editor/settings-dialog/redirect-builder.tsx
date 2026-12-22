@@ -9,6 +9,7 @@ import {
 	resolveRedirectUrl,
 } from "@StryveForms/forms/redirect";
 import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -94,18 +95,20 @@ function ParamRow({
 	return (
 		<div className="flex items-center gap-2">
 			<Input
-				aria-label="Parameter name"
+				aria-label={t("Parameter name")}
 				className="w-32 shrink-0"
 				onChange={(e) => onChange({ ...param, name: e.target.value })}
-				placeholder="name"
+				placeholder={t("name")}
 				value={param.name}
 			/>
 			<span className="text-muted-foreground text-sm">=</span>
 			<NativeSelect
-				aria-label="Field to pass as this parameter's value"
+				aria-label={t("Field to pass as this parameter's value")}
 				className="flex-1"
 				onChange={(e) => {
-					const target = targets.find((t) => t.id === e.target.value);
+					const target = targets.find(
+						(candidate) => candidate.id === e.target.value
+					);
 					if (target) {
 						onChange({
 							...param,
@@ -116,31 +119,31 @@ function ParamRow({
 				value={selectedFieldId ?? ""}
 			>
 				<option disabled value="">
-					{selectedFieldId ? "Unknown field" : "Choose a field…"}
+					{selectedFieldId ? t("Unknown field") : t("Choose a field…")}
 				</option>
-				<NativeSelectOptGroup label="Fields">
+				<NativeSelectOptGroup label={t("Fields")}>
 					{targets
-						.filter((t) => t.kind === "field")
-						.map((t) => (
-							<NativeSelectOption key={t.id} value={t.id}>
-								{t.label}
+						.filter((candidate) => candidate.kind === "field")
+						.map((candidate) => (
+							<NativeSelectOption key={candidate.id} value={candidate.id}>
+								{candidate.label}
 							</NativeSelectOption>
 						))}
 				</NativeSelectOptGroup>
-				{targets.some((t) => t.kind === "variable") && (
-					<NativeSelectOptGroup label="Computed variables">
+				{targets.some((candidate) => candidate.kind === "variable") && (
+					<NativeSelectOptGroup label={t("Computed variables")}>
 						{targets
-							.filter((t) => t.kind === "variable")
-							.map((t) => (
-								<NativeSelectOption key={t.id} value={t.id}>
-									{t.label}
+							.filter((candidate) => candidate.kind === "variable")
+							.map((candidate) => (
+								<NativeSelectOption key={candidate.id} value={candidate.id}>
+									{candidate.label}
 								</NativeSelectOption>
 							))}
 					</NativeSelectOptGroup>
 				)}
 			</NativeSelect>
 			<Button
-				aria-label="Remove parameter"
+				aria-label={t("Remove parameter")}
 				onClick={onRemove}
 				size="icon-sm"
 				type="button"
@@ -223,7 +226,7 @@ export function RedirectBuilder() {
 		<div className="flex flex-col gap-3">
 			<div className="flex items-center justify-between">
 				<FieldLabel htmlFor="redirect-advanced-toggle">
-					Advanced: edit the raw URL
+					{t("Advanced: edit the raw URL")}
 				</FieldLabel>
 				<Switch
 					checked={advanced}
@@ -234,9 +237,12 @@ export function RedirectBuilder() {
 			</div>
 			{advanced ? (
 				<Field>
-					<FieldLabel htmlFor="redirect-raw">Redirect URL</FieldLabel>
+					<FieldLabel htmlFor="redirect-raw">{t("Redirect URL")}</FieldLabel>
 					<RichTextEditor
-						mentions={targets.map((t) => ({ id: t.id, label: t.label }))}
+						mentions={targets.map((candidate) => ({
+							id: candidate.id,
+							label: candidate.label,
+						}))}
 						onChange={(html) => patch({ redirectUrl: html || null })}
 						placeholder="https://example.com/thanks?name={Name}"
 						singleLine
@@ -244,16 +250,18 @@ export function RedirectBuilder() {
 						value={settings.redirectUrl ?? ""}
 					/>
 					<FieldDescription>
-						Type the full URL by hand. Press "@" or use the field button in the
-						toolbar to insert an answer anywhere, including inside the path or
-						domain.
+						{t(
+							'Type the full URL by hand. Press "@" or use the field button in the toolbar to insert an answer anywhere, including inside the path or domain.'
+						)}
 					</FieldDescription>
 				</Field>
 			) : (
 				<>
 					<Field>
 						<div className="flex items-center justify-between gap-2">
-							<FieldLabel htmlFor="redirect-base-url">Base URL</FieldLabel>
+							<FieldLabel htmlFor="redirect-base-url">
+								{t("Base URL")}
+							</FieldLabel>
 							<DropdownMenu>
 								<DropdownMenuTrigger
 									render={
@@ -265,23 +273,29 @@ export function RedirectBuilder() {
 										/>
 									}
 								>
-									<AtSignIcon /> Insert field
+									<AtSignIcon /> {t("Insert field")}
 								</DropdownMenuTrigger>
 								<DropdownMenuContent
 									align="end"
 									className="max-h-72 overflow-y-auto"
 								>
-									{targets.map((t) => (
-										<DropdownMenuItem key={t.id} onClick={() => insertAtEnd(t)}>
-											{t.label}
+									{targets.map((candidate) => (
+										<DropdownMenuItem
+											key={candidate.id}
+											onClick={() => insertAtEnd(candidate)}
+										>
+											{candidate.label}
 										</DropdownMenuItem>
 									))}
 								</DropdownMenuContent>
 							</DropdownMenu>
 						</div>
 						<RichTextEditor
-							aria-label="Base URL"
-							mentions={targets.map((t) => ({ id: t.id, label: t.label }))}
+							aria-label={t("Base URL")}
+							mentions={targets.map((candidate) => ({
+								id: candidate.id,
+								label: candidate.label,
+							}))}
 							onChange={(html) => save({ ...config, baseUrl: html })}
 							placeholder="https://example.com/thanks"
 							singleLine
@@ -289,15 +303,17 @@ export function RedirectBuilder() {
 							value={config.baseUrl}
 						/>
 						<FieldDescription>
-							The page to send respondents to. Type "@" to insert an answer
-							anywhere in it (e.g. a subdomain or path segment).
+							{t(
+								'The page to send respondents to. Type "@" to insert an answer anywhere in it (e.g. a subdomain or path segment).'
+							)}
 						</FieldDescription>
 					</Field>
 					<Field>
-						<FieldLabel>Pass answers as URL parameters</FieldLabel>
+						<FieldLabel>{t("Pass answers as URL parameters")}</FieldLabel>
 						<FieldDescription>
-							Each row adds "?name=value" to the base URL above, filled in with
-							the chosen field's answer at submit time.
+							{t(
+								'Each row adds "?name=value" to the base URL above, filled in with the chosen field\'s answer at submit time.'
+							)}
 						</FieldDescription>
 						<div className="flex flex-col gap-2">
 							{config.params.map((param, index) => (
@@ -331,17 +347,20 @@ export function RedirectBuilder() {
 							type="button"
 							variant="outline"
 						>
-							<PlusIcon /> Add parameter
+							<PlusIcon /> {t("Add parameter")}
 						</Button>
 					</Field>
 				</>
 			)}
 			<Field orientation="horizontal">
 				<div className="flex flex-1 flex-col">
-					<FieldLabel htmlFor="redirect-new-tab">Open in a new tab</FieldLabel>
+					<FieldLabel htmlFor="redirect-new-tab">
+						{t("Open in a new tab")}
+					</FieldLabel>
 					<FieldDescription>
-						Keeps your form's success screen open and opens the redirect in a
-						separate tab, instead of navigating away.
+						{t(
+							"Keeps your form's success screen open and opens the redirect in a separate tab, instead of navigating away."
+						)}
 					</FieldDescription>
 				</div>
 				<Switch
@@ -361,11 +380,12 @@ export function RedirectBuilder() {
 			<Field orientation="horizontal">
 				<div className="flex flex-1 flex-col">
 					<FieldLabel htmlFor="redirect-keep-empty">
-						Keep empty parameters
+						{t("Keep empty parameters")}
 					</FieldLabel>
 					<FieldDescription>
-						When a field was left blank, still include it as "name=" instead of
-						dropping it from the URL.
+						{t(
+							'When a field was left blank, still include it as "name=" instead of dropping it from the URL.'
+						)}
 					</FieldDescription>
 				</div>
 				<Switch
@@ -385,7 +405,7 @@ export function RedirectBuilder() {
 			{preview ? (
 				<div className="flex flex-col gap-1 rounded-lg border bg-muted/30 p-2.5">
 					<span className="font-medium text-muted-foreground text-xs">
-						Preview with example answers
+						{t("Preview with example answers")}
 					</span>
 					<code className="break-all text-xs">{preview}</code>
 				</div>

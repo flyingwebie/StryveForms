@@ -5,6 +5,7 @@ import {
 } from "@StryveForms/forms/brand";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
+import { t, tr } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -67,7 +68,7 @@ const SOCIAL_ICONS = {
 
 function copy(text: string) {
 	navigator.clipboard.writeText(text);
-	toast.success("Copied to clipboard");
+	toast.success(t("Copied to clipboard"));
 }
 
 /** Warns when the form isn't publicly reachable yet, with a one-click fix. */
@@ -81,7 +82,7 @@ function StatusWarning({ form }: { form: FormDto }) {
 				await queryClient.invalidateQueries({
 					queryKey: trpc.form.get.queryKey({ id: form.id }),
 				});
-				toast.success("Form published — the link is live");
+				toast.success(t("Form published — the link is live"));
 			},
 		})
 	);
@@ -95,21 +96,24 @@ function StatusWarning({ form }: { form: FormDto }) {
 		return null;
 	}
 
-	let description =
-		"It no longer accepts new responses. Publish it to reopen the link.";
+	let description = t(
+		"It no longer accepts new responses. Publish it to reopen the link."
+	);
 	if (isDraft) {
-		description =
-			"Only you can see it. Publish it so the link below works for everyone.";
+		description = t(
+			"Only you can see it. Publish it so the link below works for everyone."
+		);
 	} else if (closesInPast) {
-		description =
-			"Its closing date has passed. Update the closing date in the form's settings to reopen it.";
+		description = t(
+			"Its closing date has passed. Update the closing date in the form's settings to reopen it."
+		);
 	}
 
 	return (
 		<Alert variant="destructive">
 			<AlertTriangleIcon />
 			<AlertTitle>
-				{isDraft ? "This form is a draft" : "This form is closed"}
+				{isDraft ? t("This form is a draft") : t("This form is closed")}
 			</AlertTitle>
 			<AlertDescription>{description}</AlertDescription>
 			{closesInPast ? null : (
@@ -119,7 +123,7 @@ function StatusWarning({ form }: { form: FormDto }) {
 						onClick={() => publish.mutate({ formId: form.id })}
 						size="sm"
 					>
-						{publish.isPending ? "Publishing…" : "Publish"}
+						{publish.isPending ? t("Publishing…") : t("Publish")}
 					</Button>
 				</div>
 			)}
@@ -141,7 +145,9 @@ function LinkSection({ form }: { form: FormDto }) {
 					queryKey: trpc.form.get.queryKey({ id: form.id }),
 				});
 				setConfirmOpen(false);
-				toast.success(`New link ready: /forms/${result.slug}`);
+				toast.success(
+					t("New link ready: {link}", { link: `/forms/${result.slug}` })
+				);
 			},
 		})
 	);
@@ -149,7 +155,7 @@ function LinkSection({ form }: { form: FormDto }) {
 	return (
 		<div className="space-y-3">
 			<StatusWarning form={form} />
-			<h2 className="font-semibold text-base">Share link</h2>
+			<h2 className="font-semibold text-base">{t("Share link")}</h2>
 			<div className="flex flex-wrap items-center gap-2">
 				<Input
 					className="min-w-0 flex-1 font-mono text-xs"
@@ -157,7 +163,7 @@ function LinkSection({ form }: { form: FormDto }) {
 					value={form.shareUrl}
 				/>
 				<Button onClick={() => copy(form.shareUrl)}>
-					<CopyIcon /> Copy
+					<CopyIcon /> {t("Copy")}
 				</Button>
 				<Button
 					render={
@@ -165,7 +171,7 @@ function LinkSection({ form }: { form: FormDto }) {
 					}
 					variant="outline"
 				>
-					<ExternalLinkIcon /> Open
+					<ExternalLinkIcon /> {t("Open")}
 				</Button>
 				<DropdownMenu>
 					<DropdownMenuTrigger
@@ -175,7 +181,7 @@ function LinkSection({ form }: { form: FormDto }) {
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
 						<DropdownMenuItem onClick={() => setConfirmOpen(true)}>
-							<RefreshCwIcon /> Regenerate link
+							<RefreshCwIcon /> {t("Regenerate link")}
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>
@@ -183,22 +189,27 @@ function LinkSection({ form }: { form: FormDto }) {
 			<AlertDialogRoot onOpenChange={setConfirmOpen} open={confirmOpen}>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Regenerate the share link?</AlertDialogTitle>
+						<AlertDialogTitle>
+							{t("Regenerate the share link?")}
+						</AlertDialogTitle>
 						<AlertDialogDescription>
-							A new random link will be created. The current link ({" "}
-							<span className="font-mono">{form.shareUrl}</span>) stops working
-							immediately — anyone with the old link, QR code, or embed snippet
-							will need the new one.
+							{tr(
+								"A new random link will be created. The current link (<0>{shareUrl}</0>) stops working immediately — anyone with the old link, QR code, or embed snippet will need the new one.",
+								{
+									0: (text) => <span className="font-mono">{text}</span>,
+									shareUrl: form.shareUrl,
+								}
+							)}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
 						<AlertDialogAction
 							disabled={regenerate.isPending}
 							onClick={() => regenerate.mutate({ formId: form.id })}
 							variant="destructive"
 						>
-							{regenerate.isPending ? "Working…" : "Regenerate"}
+							{regenerate.isPending ? t("Working…") : t("Regenerate")}
 						</AlertDialogAction>
 					</div>
 				</AlertDialogContent>
@@ -211,7 +222,7 @@ function SocialSection({ form }: { form: FormDto }) {
 	const links = buildSocialLinks(form.shareUrl, form.title);
 	return (
 		<div className="space-y-3">
-			<h2 className="font-semibold text-base">Share directly</h2>
+			<h2 className="font-semibold text-base">{t("Share directly")}</h2>
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
 				{links.map((link) => {
 					const Icon = SOCIAL_ICONS[link.id];
@@ -274,11 +285,11 @@ export function ShareContent({ form }: { form: FormDto }) {
 
 			<Tabs className="min-w-0" defaultValue="social">
 				<TabsList className="flex-wrap">
-					<TabsTrigger value="social">Social</TabsTrigger>
-					<TabsTrigger value="qr">QR code</TabsTrigger>
-					<TabsTrigger value="prefill">Prefill link</TabsTrigger>
-					<TabsTrigger value="embed">Embed</TabsTrigger>
-					<TabsTrigger value="website">Your own form</TabsTrigger>
+					<TabsTrigger value="social">{t("Social")}</TabsTrigger>
+					<TabsTrigger value="qr">{t("QR code")}</TabsTrigger>
+					<TabsTrigger value="prefill">{t("Prefill link")}</TabsTrigger>
+					<TabsTrigger value="embed">{t("Embed")}</TabsTrigger>
+					<TabsTrigger value="website">{t("Your own form")}</TabsTrigger>
 				</TabsList>
 				<TabsContent className="min-w-0 pt-5" value="social">
 					<SocialSection form={form} />

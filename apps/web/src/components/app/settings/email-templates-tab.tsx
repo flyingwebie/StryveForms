@@ -3,6 +3,7 @@ import {
 	type TemplateContentOverrides,
 	WORKSPACE_EDITABLE_TEMPLATE_IDS,
 } from "@StryveForms/emails/template-content";
+import { t } from "@StryveForms/i18n/t";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -49,7 +50,7 @@ function TemplateList({
 	}[];
 }) {
 	return (
-		<nav aria-label="Email templates" className="space-y-1">
+		<nav aria-label={t("Email templates")} className="space-y-1">
 			{templates.map((template) => {
 				const active = template.id === selected;
 				return (
@@ -66,14 +67,16 @@ function TemplateList({
 						type="button"
 					>
 						<span className="space-y-0.5">
-							<span className="block font-medium text-sm">{template.name}</span>
+							<span className="block font-medium text-sm">
+								{t(template.name)}
+							</span>
 							<span className="block text-muted-foreground text-xs">
-								{template.description}
+								{t(template.description)}
 							</span>
 						</span>
 						{isEdited(content, template.id) ? (
 							<span className="shrink-0 rounded-full bg-muted px-2 py-0.5 text-[11px] text-muted-foreground">
-								Edited
+								{t("Edited")}
 							</span>
 						) : null}
 					</button>
@@ -107,8 +110,8 @@ export default function EmailTemplatesSettingsTab({
 	const templatesQuery = useQuery(
 		trpc.workspace.emailDesign.templates.queryOptions()
 	);
-	const templates = (templatesQuery.data ?? []).filter((t) =>
-		EDITABLE.has(t.id)
+	const templates = (templatesQuery.data ?? []).filter((option) =>
+		EDITABLE.has(option.id)
 	);
 
 	const [draft, setDraft] = useState<TemplateContentOverrides | null>(null);
@@ -154,7 +157,7 @@ export default function EmailTemplatesSettingsTab({
 				});
 				setDraft(result);
 				setDebounced(result);
-				toast.success("Email templates saved");
+				toast.success(t("Email templates saved"));
 			},
 		})
 	);
@@ -183,7 +186,9 @@ export default function EmailTemplatesSettingsTab({
 		setDebounced(contentQuery.data);
 	};
 	const sending = designQuery.data?.sending;
-	const from = sending?.from ?? `${workspace.name} (instance default sender)`;
+	const from =
+		sending?.from ??
+		t("{name} (instance default sender)", { name: workspace.name });
 
 	return (
 		<div className="grid gap-8 pb-20 lg:grid-cols-2">

@@ -1,5 +1,6 @@
 import { blockForField, getBlock } from "@StryveForms/forms/blocks";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	DndContext,
 	type DragEndEvent,
@@ -83,7 +84,7 @@ function OverlayGhost({
 	const block = field
 		? (blockForField(field) ?? getBlock(field.type))
 		: getBlock(blockId ?? "");
-	const label = field?.name ?? block?.title ?? "Block";
+	const label = field?.name ?? t(block?.title ?? "Block");
 	return (
 		<div className="flex items-center gap-2 rounded-md border border-primary bg-background px-3 py-2 text-xs shadow-lg">
 			<BlockIcon

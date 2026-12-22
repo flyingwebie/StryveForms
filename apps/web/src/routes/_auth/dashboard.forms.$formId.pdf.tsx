@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Card,
@@ -90,15 +91,16 @@ function TemplatesTable({
 					<EmptyMedia variant="icon">
 						<FileIcon />
 					</EmptyMedia>
-					<EmptyTitle>Add your first template</EmptyTitle>
+					<EmptyTitle>{t("Add your first template")}</EmptyTitle>
 					<EmptyDescription>
-						Design a branded PDF that's generated automatically from each
-						submission.
+						{t(
+							"Design a branded PDF that's generated automatically from each submission."
+						)}
 					</EmptyDescription>
 				</EmptyHeader>
 				<EmptyContent>
 					<Button onClick={onAdd}>
-						<PlusIcon /> Add template
+						<PlusIcon /> {t("Add template")}
 					</Button>
 				</EmptyContent>
 			</Empty>
@@ -109,11 +111,11 @@ function TemplatesTable({
 			<Table>
 				<TableHeader>
 					<TableRow>
-						<TableHead>Name</TableHead>
-						<TableHead>Filename format</TableHead>
-						<TableHead>Pages</TableHead>
-						<TableHead>Zones</TableHead>
-						<TableHead>Enabled</TableHead>
+						<TableHead>{t("Name")}</TableHead>
+						<TableHead>{t("Filename format")}</TableHead>
+						<TableHead>{t("Pages")}</TableHead>
+						<TableHead>{t("Zones")}</TableHead>
+						<TableHead>{t("Enabled")}</TableHead>
 						<TableHead className="w-10" />
 					</TableRow>
 				</TableHeader>
@@ -158,10 +160,10 @@ function TemplatesTable({
 												/>
 											}
 										>
-											<PencilIcon /> Edit
+											<PencilIcon /> {t("Edit")}
 										</DropdownMenuItem>
 										<DropdownMenuItem onClick={() => onDuplicate(template.id)}>
-											<CopyIcon /> Duplicate
+											<CopyIcon /> {t("Duplicate")}
 										</DropdownMenuItem>
 										<DropdownMenuItem
 											render={
@@ -172,13 +174,13 @@ function TemplatesTable({
 												/>
 											}
 										>
-											<DownloadIcon /> Download sample
+											<DownloadIcon /> {t("Download sample")}
 										</DropdownMenuItem>
 										<DropdownMenuItem
 											onClick={() => onDelete(template.id)}
 											variant="destructive"
 										>
-											<Trash2Icon /> Delete
+											<Trash2Icon /> {t("Delete")}
 										</DropdownMenuItem>
 									</DropdownMenuContent>
 								</DropdownMenu>
@@ -221,10 +223,11 @@ function DownloadSettingsCard({ formId }: { formId: string }) {
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>Respondent download</CardTitle>
+				<CardTitle>{t("Respondent download")}</CardTitle>
 				<CardDescription>
-					Let people download a PDF of their own answers right after they submit
-					(uses the first enabled template below).
+					{t(
+						"Let people download a PDF of their own answers right after they submit (uses the first enabled template below)."
+					)}
 				</CardDescription>
 			</CardHeader>
 			<CardContent className="space-y-3">
@@ -241,7 +244,7 @@ function DownloadSettingsCard({ formId }: { formId: string }) {
 						}
 					/>
 					<Label htmlFor="pdf-download-enabled">
-						Show a "Download PDF" button on the success screen
+						{t('Show a "Download PDF" button on the success screen')}
 					</Label>
 				</div>
 				{query.data.pdfDownloadEnabled ? (
@@ -250,7 +253,7 @@ function DownloadSettingsCard({ formId }: { formId: string }) {
 							className="text-muted-foreground text-sm"
 							htmlFor="pdf-download-text"
 						>
-							Button text
+							{t("Button text")}
 						</Label>
 						<Input
 							className="max-w-xs"
@@ -263,7 +266,7 @@ function DownloadSettingsCard({ formId }: { formId: string }) {
 								})
 							}
 							onChange={(e) => setButtonText(e.target.value)}
-							placeholder="Download PDF"
+							placeholder={t("Download PDF")}
 							value={buttonText}
 						/>
 					</div>
@@ -298,7 +301,7 @@ function RouteComponent() {
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Template duplicated");
+				toast.success(t("Template duplicated"));
 			},
 		})
 	);
@@ -307,7 +310,7 @@ function RouteComponent() {
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Template deleted");
+				toast.success(t("Template deleted"));
 				setDeleteId(null);
 			},
 		})
@@ -321,14 +324,15 @@ function RouteComponent() {
 
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
-					<h2 className="font-semibold text-base">PDF templates</h2>
+					<h2 className="font-semibold text-base">{t("PDF templates")}</h2>
 					<p className="text-muted-foreground text-sm">
-						Generate a filled PDF for each submission: a filled contract, a
-						certificate, a receipt…
+						{t(
+							"Generate a filled PDF for each submission: a filled contract, a certificate, a receipt…"
+						)}
 					</p>
 				</div>
 				<Button onClick={() => setAddOpen(true)}>
-					<PlusIcon /> Add template
+					<PlusIcon /> {t("Add template")}
 				</Button>
 			</div>
 
@@ -354,12 +358,12 @@ function RouteComponent() {
 			/>
 
 			<ConfirmDialog
-				description="This permanently removes the template and its zones."
+				description={t("This permanently removes the template and its zones.")}
 				loading={remove.isPending}
 				onConfirm={() => deleteId && remove.mutate({ id: deleteId })}
 				onOpenChange={(open) => !open && setDeleteId(null)}
 				open={Boolean(deleteId)}
-				title="Delete this PDF template?"
+				title={t("Delete this PDF template?")}
 			/>
 		</div>
 	);

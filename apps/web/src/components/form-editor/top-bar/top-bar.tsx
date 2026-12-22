@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -39,22 +40,22 @@ const STATUS_META: Record<
 	error: {
 		className: "text-destructive",
 		icon: <TriangleAlertIcon className="size-3" />,
-		label: "Couldn't save",
+		label: t("Couldn't save"),
 	},
 	saved: {
 		className: "text-subtle-foreground",
 		icon: <CheckIcon className="size-3" />,
-		label: "Saved",
+		label: t("Saved"),
 	},
 	saving: {
 		className: "text-subtle-foreground",
 		icon: <Loader2Icon className="size-3 animate-spin" />,
-		label: "Saving…",
+		label: t("Saving…"),
 	},
 	unsaved: {
 		className: "text-warning",
 		icon: <CircleIcon className="size-3" />,
-		label: "Unsaved changes",
+		label: t("Unsaved changes"),
 	},
 };
 
@@ -164,8 +165,10 @@ export function TopBar({
 		}
 		if (status === "saved") {
 			toast.success(
-				awaiting.kind === "published" ? "Form published" : "Changes are live",
-				{ description: "Respondents now see the latest version." }
+				awaiting.kind === "published"
+					? t("Form published")
+					: t("Changes are live"),
+				{ description: t("Respondents now see the latest version.") }
 			);
 		}
 		awaitingSaveRef.current = null;
@@ -179,8 +182,8 @@ export function TopBar({
 			return;
 		}
 		if (status === "saved") {
-			toast.success("Everything is up to date", {
-				description: "Your live form already has the latest changes.",
+			toast.success(t("Everything is up to date"), {
+				description: t("Your live form already has the latest changes."),
 			});
 			return;
 		}
@@ -215,7 +218,7 @@ export function TopBar({
 				{/* Left cluster: identity + status. */}
 				<div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
 					<Button
-						aria-label="Back to dashboard"
+						aria-label={t("Back to dashboard")}
 						render={
 							<Link
 								params={{ formId: meta.id }}
@@ -251,31 +254,33 @@ export function TopBar({
 				<CanvasToolbar />
 				{/* Right cluster: actions. Wraps to its own row as a unit (instead of
 				    one stray button at a time) and stays right-aligned either way. */}
-				<div className="flex flex-1 flex-wrap items-center justify-end gap-1">
+				<div className="flex flex-1 flex-wrap items-center justify-end gap-1 xl:min-w-max xl:flex-nowrap">
 					<IconButton
 						disabled={!canUndo}
 						icon={<UndoIcon />}
-						label="Undo"
+						label={t("Undo")}
 						onClick={undo}
 						shortcut={`${CMD_KEY}+Z`}
 					/>
 					<IconButton
 						disabled={!canRedo}
 						icon={<RedoIcon />}
-						label="Redo"
+						label={t("Redo")}
 						onClick={redo}
 						shortcut={`${CMD_KEY}+Shift+Z`}
 					/>
 					<VersionHistorySheet />
 					<IconButton
 						icon={<SettingsIcon />}
-						label="Form settings"
+						label={t("Form settings")}
 						onClick={onOpenSettings}
 					/>
 					<IconButton
 						active={!leftPanelCollapsed}
 						icon={<PanelLeftIcon />}
-						label={leftPanelCollapsed ? "Show build panel" : "Hide build panel"}
+						label={
+							leftPanelCollapsed ? t("Show build panel") : t("Hide build panel")
+						}
 						onClick={onToggleLeftPanel}
 						shortcut={`${CMD_KEY}+[`}
 					/>
@@ -284,15 +289,15 @@ export function TopBar({
 						icon={<PanelRightIcon />}
 						label={
 							rightPanelCollapsed
-								? "Show field settings"
-								: "Hide field settings"
+								? t("Show field settings")
+								: t("Hide field settings")
 						}
 						onClick={onToggleRightPanel}
 						shortcut={`${CMD_KEY}+]`}
 					/>
 					<div className="mx-1 h-5 w-px bg-border" />
 					<Button onClick={askAi} size="sm" type="button" variant="soft">
-						<SparklesIcon /> Ask AI
+						<SparklesIcon /> {t("Ask AI")}
 					</Button>
 					<Button
 						onClick={() => setShareOpen(true)}
@@ -300,7 +305,7 @@ export function TopBar({
 						type="button"
 						variant="outline"
 					>
-						<Share2Icon /> Share
+						<Share2Icon /> {t("Share")}
 					</Button>
 					<ShareDialog
 						formId={meta.id}
@@ -314,7 +319,7 @@ export function TopBar({
 							size="sm"
 							type="button"
 						>
-							{isLive ? "Update" : "Publish"}
+							{isLive ? t("Update") : t("Publish")}
 						</Button>
 					)}
 				</div>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
@@ -58,9 +59,9 @@ function Avatar({ email, index }: { email: string; index: number }) {
 type Role = "admin" | "user" | "readonly";
 
 const ROLE_ITEMS: { label: string; value: Role }[] = [
-	{ label: "Admin", value: "admin" },
-	{ label: "Member", value: "user" },
-	{ label: "Read only", value: "readonly" },
+	{ label: t("Admin"), value: "admin" },
+	{ label: t("Member"), value: "user" },
+	{ label: t("Read only"), value: "readonly" },
 ];
 
 /** The archive's `role` is a loosely-typed string from the server; fall back to Member for anything unrecognized. */
@@ -114,10 +115,11 @@ export default function MembersStep({
 	return (
 		<div className="space-y-6">
 			<div>
-				<h2 className="font-semibold text-lg">Workspace members</h2>
+				<h2 className="font-semibold text-lg">{t("Workspace members")}</h2>
 				<p className="text-muted-foreground text-sm">
-					Choose a role for each person included in the backup. Nothing is sent
-					until you start the import.
+					{t(
+						"Choose a role for each person included in the backup. Nothing is sent until you start the import."
+					)}
 				</p>
 			</div>
 
@@ -128,10 +130,12 @@ export default function MembersStep({
 				>
 					<span>
 						<span className="font-medium text-sm">
-							Send invite emails to new members
+							{t("Send invite emails to new members")}
 						</span>
 						<span className="block text-muted-foreground text-xs">
-							People new to this workspace get an email invite once it's ready.
+							{t(
+								"People new to this workspace get an email invite once it's ready."
+							)}
 						</span>
 					</span>
 					<Switch
@@ -147,15 +151,15 @@ export default function MembersStep({
 					<TableHeader>
 						<TableRow className="bg-muted/40">
 							<TableHead className="w-10" />
-							<TableHead>Member</TableHead>
-							<TableHead className="text-right">Role</TableHead>
+							<TableHead>{t("Member")}</TableHead>
+							<TableHead className="text-right">{t("Role")}</TableHead>
 						</TableRow>
 					</TableHeader>
 					<TableBody>
 						{session ? (
 							<TableRow className="bg-muted/20">
 								<TableCell>
-									<Checkbox aria-label="You" checked disabled />
+									<Checkbox aria-label={t("You")} checked disabled />
 								</TableCell>
 								<TableCell>
 									<div className="flex items-center gap-3">
@@ -163,7 +167,7 @@ export default function MembersStep({
 										<div className="min-w-0">
 											<div className="flex items-center gap-2 font-medium">
 												{session.user.name}
-												<Badge variant="outline">You</Badge>
+												<Badge variant="outline">{t("You")}</Badge>
 											</div>
 											<div className="text-muted-foreground text-xs">
 												{session.user.email}
@@ -172,7 +176,7 @@ export default function MembersStep({
 									</div>
 								</TableCell>
 								<TableCell className="text-right text-muted-foreground text-sm">
-									Admin
+									{t("Admin")}
 								</TableCell>
 							</TableRow>
 						) : null}
@@ -180,7 +184,7 @@ export default function MembersStep({
 							<TableRow key={member.email}>
 								<TableCell>
 									<Checkbox
-										aria-label={`Add ${member.email}`}
+										aria-label={t("Add {email}", { email: member.email })}
 										checked={checked[member.email] ?? false}
 										onCheckedChange={(value) =>
 											setChecked({ ...checked, [member.email]: value === true })
@@ -194,10 +198,12 @@ export default function MembersStep({
 											<div className="flex items-center gap-2 font-medium">
 												{member.email.split("@")[0]}
 												{member.invited ? (
-													<Badge variant="outline">Pending invite</Badge>
+													<Badge variant="outline">{t("Pending invite")}</Badge>
 												) : null}
 												{member.hasAccount ? null : (
-													<Badge variant="outline">No account here</Badge>
+													<Badge variant="outline">
+														{t("No account here")}
+													</Badge>
 												)}
 											</div>
 											<div className="text-muted-foreground text-xs">
@@ -237,22 +243,25 @@ export default function MembersStep({
 				</Table>
 				{members.length === 0 ? (
 					<p className="p-6 text-center text-muted-foreground text-sm">
-						This workspace had no other members or pending invites.
+						{t("This workspace had no other members or pending invites.")}
 					</p>
 				) : null}
 			</div>
 
 			<div className="flex justify-between">
 				<Button onClick={onBack} variant="outline">
-					← Back
+					{t("← Back")}
 				</Button>
 				<div className="flex items-center gap-3">
 					<span className="text-muted-foreground text-sm">
-						{selectedCount} of {members.length} selected
+						{t("{selectedCount} of {count} selected", {
+							selectedCount,
+							count: members.length,
+						})}
 					</span>
 					<Button disabled={starting} onClick={start}>
 						<SparklesIcon />
-						{starting ? "Starting…" : "Create workspace"}
+						{starting ? t("Starting…") : t("Create workspace")}
 					</Button>
 				</div>
 			</div>

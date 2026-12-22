@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Empty,
 	EmptyDescription,
@@ -54,9 +55,11 @@ export function LibraryTab({
 				<EmptyMedia variant="icon">
 					<ImageIcon />
 				</EmptyMedia>
-				<EmptyTitle>No uploads yet</EmptyTitle>
+				<EmptyTitle>{t("No uploads yet")}</EmptyTitle>
 				<EmptyDescription>
-					Images you upload anywhere in this workspace show up here for reuse.
+					{t(
+						"Images you upload anywhere in this workspace show up here for reuse."
+					)}
 				</EmptyDescription>
 			</Empty>
 		);
@@ -69,7 +72,7 @@ export function LibraryTab({
 				<Input
 					className="pl-8"
 					onChange={(e) => setQuery(e.target.value)}
-					placeholder="Search your library"
+					placeholder={t("Search your library")}
 					value={query}
 				/>
 			</div>
@@ -96,7 +99,7 @@ export function LibraryTab({
 				</div>
 			) : (
 				<p className="py-6 text-center text-muted-foreground text-sm">
-					No images match "{query}".
+					{t('No images match "{query}".', { query })}
 				</p>
 			)}
 		</div>

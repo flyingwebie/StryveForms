@@ -3,6 +3,7 @@ import {
 	isJobSettled,
 	isJobUnsuccessful,
 } from "@StryveForms/api/lib/job-lifecycle";
+import { t, tr } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -67,7 +68,7 @@ function UploadStep({
 }) {
 	return (
 		<div className="space-y-3">
-			<Label htmlFor="restore-file">Backup file (.stryve-backup)</Label>
+			<Label htmlFor="restore-file">{t("Backup file (.stryve-backup)")}</Label>
 			<BackupFileDrop
 				fileName={fileName || undefined}
 				id="restore-file"
@@ -102,12 +103,14 @@ function SafetyBackupOption({
 				/>
 				<span>
 					<span className="font-medium text-sm">
-						Take a safety backup of the current instance first
+						{t("Take a safety backup of the current instance first")}
 					</span>
 					<span className="block text-subtle-foreground text-xs">
 						{destinations.length === 0
-							? "Add a backup destination first to enable this."
-							: "Strongly recommended — lets you undo this if something looks wrong."}
+							? t("Add a backup destination first to enable this.")
+							: t(
+									"Strongly recommended — lets you undo this if something looks wrong."
+								)}
 					</span>
 				</span>
 			</label>
@@ -121,7 +124,7 @@ function SafetyBackupOption({
 						className="ml-6.5 w-full"
 						id="restore-safety-destination"
 					>
-						<SelectValue placeholder="Choose a destination" />
+						<SelectValue placeholder={t("Choose a destination")} />
 					</SelectTrigger>
 					<SelectContent>
 						{destinations.map((d) => (
@@ -180,19 +183,19 @@ function ConfirmStep({
 					</div>
 				</div>
 				<Button onClick={onChangeFile} size="sm" type="button" variant="ghost">
-					Change
+					{t("Change")}
 				</Button>
 			</div>
 
 			<div className="space-y-2">
-				<Label htmlFor="restore-passphrase">Passphrase</Label>
+				<Label htmlFor="restore-passphrase">{t("Passphrase")}</Label>
 				<PasswordInput
 					id="restore-passphrase"
 					onChange={onPassphraseChange}
 					value={passphrase}
 				/>
 				<p className="text-subtle-foreground text-xs">
-					The passphrase used to encrypt this backup.
+					{t("The passphrase used to encrypt this backup.")}
 				</p>
 			</div>
 
@@ -206,16 +209,22 @@ function ConfirmStep({
 
 			<Alert variant="destructive">
 				<AlertTriangleIcon />
-				<AlertTitle>This will permanently replace all current data</AlertTitle>
+				<AlertTitle>
+					{t("This will permanently replace all current data")}
+				</AlertTitle>
 				<AlertDescription>
-					Every workspace, form and submission on this instance will be
-					overwritten.
+					{t(
+						"Every workspace, form and submission on this instance will be overwritten."
+					)}
 				</AlertDescription>
 			</Alert>
 
 			<div className="space-y-2">
 				<Label htmlFor="restore-confirm">
-					Type <span className="font-mono">{instanceName}</span> to confirm
+					{tr("Type <0>{instanceName}</0> to confirm", {
+						0: (text) => <span className="font-mono">{text}</span>,
+						instanceName,
+					})}
 				</Label>
 				<Input
 					id="restore-confirm"
@@ -230,15 +239,17 @@ function ConfirmStep({
 
 function runningMessage(status: string | undefined): string {
 	if (status === "completed") {
-		return "Restore complete. Everyone, including you, needs to sign in again.";
+		return t(
+			"Restore complete. Everyone, including you, needs to sign in again."
+		);
 	}
 	if (status === "failed") {
-		return "The restore failed.";
+		return t("The restore failed.");
 	}
 	if (status === "cancelled") {
-		return "The restore was cancelled.";
+		return t("The restore was cancelled.");
 	}
-	return "Restoring… this can take a while for a large instance.";
+	return t("Restoring… this can take a while for a large instance.");
 }
 
 function RunningStep({
@@ -351,7 +362,7 @@ export default function RestoreDialog({
 			setUploadKey(result.uploadKey);
 			setStep("confirm");
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Upload failed");
+			toast.error(error instanceof Error ? error.message : t("Upload failed"));
 		} finally {
 			setUploading(false);
 		}
@@ -386,11 +397,11 @@ export default function RestoreDialog({
 		>
 			<DialogContent className="max-w-lg">
 				<DialogHeader>
-					<DialogTitle>Restore from a backup?</DialogTitle>
+					<DialogTitle>{t("Restore from a backup?")}</DialogTitle>
 					<DialogDescription>
-						This replaces everything in this instance — all workspaces, forms,
-						submissions and files — with the contents of the backup. This cannot
-						be undone.
+						{t(
+							"This replaces everything in this instance — all workspaces, forms, submissions and files — with the contents of the backup. This cannot be undone."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -432,7 +443,7 @@ export default function RestoreDialog({
 								type="button"
 								variant="outline"
 							>
-								Cancel
+								{t("Cancel")}
 							</Button>
 							<Button
 								disabled={
@@ -444,7 +455,7 @@ export default function RestoreDialog({
 								type="button"
 								variant="destructive"
 							>
-								{restore.isPending ? "Starting…" : "Replace everything"}
+								{restore.isPending ? t("Starting…") : t("Replace everything")}
 							</Button>
 						</>
 					) : null}
@@ -459,7 +470,7 @@ export default function RestoreDialog({
 							}}
 							type="button"
 						>
-							Close
+							{t("Close")}
 						</Button>
 					) : null}
 				</DialogFooter>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { TableHead } from "@StryveForms/ui/components/table";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { useSortable } from "@dnd-kit/sortable";
@@ -41,7 +42,7 @@ function ColumnResizeHandle<TData>({
 
 	return (
 		<button
-			aria-label={`Resize ${label} column`}
+			aria-label={t("Resize {label} column", { label })}
 			className={cn(
 				"absolute top-0 right-0 z-10 h-full w-2 translate-x-1/2 cursor-col-resize touch-none select-none",
 				"after:absolute after:inset-y-2 after:left-1/2 after:w-px after:-translate-x-1/2 after:bg-border after:transition-colors",
@@ -104,7 +105,7 @@ export function SortableTableHead<TData>({
 		<TableHead className="group/head relative" ref={setNodeRef} style={style}>
 			<div className="flex min-w-0 items-center gap-1">
 				<button
-					aria-label={`Drag to reorder ${label}`}
+					aria-label={t("Drag to reorder {label}", { label })}
 					className="flex size-5 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground opacity-0 transition-opacity active:cursor-grabbing group-hover/head:opacity-100"
 					type="button"
 					{...attributes}

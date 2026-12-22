@@ -10,6 +10,7 @@ import {
 	type TemplateContentField,
 	type TemplateContentOverrides,
 } from "@StryveForms/emails/template-content";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
@@ -18,10 +19,10 @@ import { RichTextEditor } from "@StryveForms/ui/components/rich-text-editor";
 import { toast } from "sonner";
 
 const FIELD_LABELS: Record<TemplateContentField, string> = {
-	body: "Body",
-	buttonLabel: "Button label",
-	heading: "Heading",
-	subject: "Subject",
+	body: t("Body"),
+	buttonLabel: t("Button label"),
+	heading: t("Heading"),
+	subject: t("Subject"),
 };
 
 type FlatOverride = Partial<Record<string, string | undefined>>;
@@ -33,7 +34,7 @@ function isEditableTemplate(id: EmailTemplateId): id is EditableTemplateId {
 function copyPlaceholder(key: string) {
 	const token = `{{${key}}}`;
 	navigator.clipboard?.writeText(token).catch(() => undefined);
-	toast.success(`Copied ${token}`);
+	toast.success(t("Copied {token}", { token }));
 }
 
 function PlaceholderList({ templateId }: { templateId: EditableTemplateId }) {
@@ -44,7 +45,7 @@ function PlaceholderList({ templateId }: { templateId: EditableTemplateId }) {
 	return (
 		<div className="space-y-1.5">
 			<p className="text-subtle-foreground text-xs">
-				Placeholders (click to copy)
+				{t("Placeholders (click to copy)")}
 			</p>
 			<div className="flex flex-wrap gap-1.5">
 				{placeholders.map((placeholder) => (
@@ -154,14 +155,15 @@ export function TemplateContentEditor({
 		<div className="space-y-4 rounded-xl border border-border p-4">
 			<div className="flex items-start justify-between gap-3">
 				<div className="space-y-1">
-					<p className="font-medium text-sm">Content</p>
+					<p className="font-medium text-sm">{t("Content")}</p>
 					<p className="text-muted-foreground text-xs">
-						Change this email's wording. A field left blank keeps the default
-						text shown in grey.
+						{t(
+							"Change this email's wording. A field left blank keeps the default text shown in grey."
+						)}
 					</p>
 				</div>
 				<Button onClick={handleReset} size="sm" type="button" variant="ghost">
-					Reset to default
+					{t("Reset to default")}
 				</Button>
 			</div>
 
@@ -169,7 +171,7 @@ export function TemplateContentEditor({
 				<div className="space-y-4">
 					<div>
 						<p className="mb-2 font-medium text-subtle-foreground text-xs uppercase tracking-wide">
-							Verify email
+							{t("Verify email")}
 						</p>
 						<FlatFields
 							defaults={defaultCopy("auth-link", "verifyEmail")}
@@ -191,7 +193,7 @@ export function TemplateContentEditor({
 					</div>
 					<div>
 						<p className="mb-2 font-medium text-subtle-foreground text-xs uppercase tracking-wide">
-							Reset password
+							{t("Reset password")}
 						</p>
 						<FlatFields
 							defaults={defaultCopy("auth-link", "resetPassword")}

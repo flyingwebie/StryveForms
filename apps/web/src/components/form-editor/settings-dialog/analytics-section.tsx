@@ -1,4 +1,5 @@
 import { ANALYTICS_PROVIDERS } from "@StryveForms/forms/settings";
+import { t, tr } from "@StryveForms/i18n/t";
 import { Input } from "@StryveForms/ui/components/input";
 import {
 	NativeSelect,
@@ -10,9 +11,9 @@ import { useEditor } from "../state/editor-context";
 import { SettingsFullRow, SettingsRow, SettingsSection } from "./settings-row";
 
 const PROVIDER_LABEL: Record<(typeof ANALYTICS_PROVIDERS)[number], string> = {
-	google_analytics: "Google Analytics",
-	gtm: "Google Tag Manager",
-	meta_pixel: "Meta Pixel",
+	google_analytics: t("Google Analytics"),
+	gtm: t("Google Tag Manager"),
+	meta_pixel: t("Meta Pixel"),
 };
 
 export function AnalyticsSection() {
@@ -22,10 +23,12 @@ export function AnalyticsSection() {
 	return (
 		<fieldset className="flex flex-col gap-8" disabled={readOnly}>
 			<SettingsSection
-				description="Send form views and submissions to an external analytics tool."
-				title="Analytics"
+				description={t(
+					"Send form views and submissions to an external analytics tool."
+				)}
+				title={t("Analytics")}
 			>
-				<SettingsRow label="Provider">
+				<SettingsRow label={t("Provider")}>
 					<NativeSelect
 						onChange={(e) =>
 							patch({
@@ -39,7 +42,7 @@ export function AnalyticsSection() {
 						}
 						value={analytics.provider ?? ""}
 					>
-						<NativeSelectOption value="">None</NativeSelectOption>
+						<NativeSelectOption value="">{t("None")}</NativeSelectOption>
 						{ANALYTICS_PROVIDERS.map((provider) => (
 							<NativeSelectOption key={provider} value={provider}>
 								{PROVIDER_LABEL[provider]}
@@ -48,14 +51,14 @@ export function AnalyticsSection() {
 					</NativeSelect>
 				</SettingsRow>
 				{analytics.provider ? (
-					<SettingsRow label="Measurement ID">
+					<SettingsRow label={t("Measurement ID")}>
 						<Input
 							onChange={(e) =>
 								patch({
 									analytics: { ...analytics, tracking_id: e.target.value },
 								})
 							}
-							placeholder="G-XXXXXXX"
+							placeholder={t("G-XXXXXXX")}
 							value={analytics.tracking_id ?? ""}
 						/>
 					</SettingsRow>
@@ -64,9 +67,10 @@ export function AnalyticsSection() {
 					<div className="flex items-start gap-2 rounded-lg bg-info-soft p-3 text-info text-sm">
 						<InfoIcon className="mt-0.5 size-4 shrink-0" />
 						<p>
-							<span className="font-medium">Analytics events</span> — We send
-							form_view, form_start, and form_submit events with no personal
-							data attached.
+							{tr(
+								"<0>Analytics events</0> — We send form_view, form_start, and form_submit events with no personal data attached.",
+								{ 0: (text) => <span className="font-medium">{text}</span> }
+							)}
 						</p>
 					</div>
 				</SettingsFullRow>

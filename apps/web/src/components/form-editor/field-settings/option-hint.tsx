@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Tooltip,
 	TooltipContent,
@@ -18,7 +19,7 @@ export function OptionHint({ children }: { children: string }) {
 			<TooltipTrigger
 				render={
 					<button
-						aria-label={`What this does: ${children}`}
+						aria-label={t("What this does: {children}", { children })}
 						className="inline-flex size-3.5 shrink-0 items-center justify-center rounded-full text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
 						type="button"
 					/>

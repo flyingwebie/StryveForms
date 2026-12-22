@@ -1,6 +1,7 @@
 import { resolveFieldState } from "@StryveForms/forms/logic";
 import { restructureForStyle } from "@StryveForms/forms/presentation";
 import type { BlockImage, FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { rectSortingStrategy, SortableContext } from "@dnd-kit/sortable";
 import { Fragment, useMemo } from "react";
@@ -46,12 +47,13 @@ function ClassicPageBreaksNotice({ count }: { count: number }) {
 	return (
 		<div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
 			<p className="text-muted-foreground">
-				This form has {count === 1 ? "a page break" : `${count} page breaks`}.
-				Classic forms show every question on one page, and pages are a Focused
-				feature.
+				{t(
+					"This form has {count, plural, one {a page break} other {# page breaks}}. Classic forms show every question on one page, and pages are a Focused feature.",
+					{ count }
+				)}
 			</p>
 			<Button onClick={removeBreaks} size="sm" type="button" variant="outline">
-				Remove page breaks
+				{t("Remove page breaks")}
 			</Button>
 		</div>
 	);

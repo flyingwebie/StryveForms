@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -44,25 +45,25 @@ const SECTIONS: {
 	{
 		component: GeneralSection,
 		icon: SettingsIcon,
-		label: "General",
+		label: t("General"),
 		value: "general",
 	},
 	{
 		component: LanguagesSection,
 		icon: LanguagesIcon,
-		label: "Languages",
+		label: t("Languages"),
 		value: "languages",
 	},
 	{
 		component: SubmissionsSection,
 		icon: InboxIcon,
-		label: "Submissions",
+		label: t("Submissions"),
 		value: "submissions",
 	},
 	{
 		component: AccessSection,
 		icon: LockIcon,
-		label: "Access & security",
+		label: t("Access & security"),
 		value: "access",
 	},
 	{
@@ -74,19 +75,19 @@ const SECTIONS: {
 	{
 		component: AnalyticsSection,
 		icon: LineChartIcon,
-		label: "Analytics",
+		label: t("Analytics"),
 		value: "analytics",
 	},
 	{
 		component: CustomCodeSection,
 		icon: CodeIcon,
-		label: "Custom code",
+		label: t("Custom code"),
 		value: "code",
 	},
 	{
 		component: VariablesSection,
 		icon: SlidersHorizontalIcon,
-		label: "Variables",
+		label: t("Variables"),
 		value: "variables",
 	},
 ];
@@ -99,11 +100,11 @@ export function SettingsDialog({
 	open: boolean;
 }) {
 	const { dirty, readOnly } = useEditor();
-	let saveState = "All changes saved";
+	let saveState = t("All changes saved");
 	if (readOnly) {
 		saveState = "Read-only";
 	} else if (dirty) {
-		saveState = "Unsaved changes";
+		saveState = t("Unsaved changes");
 	}
 
 	return (
@@ -120,7 +121,9 @@ export function SettingsDialog({
 					>
 						{/* Sticky header: title, live save state, close. */}
 						<div className="flex h-14 shrink-0 items-center gap-3 border-b px-4">
-							<DialogTitle className="text-base">Form settings</DialogTitle>
+							<DialogTitle className="text-base">
+								{t("Form settings")}
+							</DialogTitle>
 							<span
 								aria-live="polite"
 								className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground text-xs"
@@ -130,7 +133,7 @@ export function SettingsDialog({
 							<div className="flex-1" />
 							<DialogClose render={<Button size="icon-sm" variant="ghost" />}>
 								<XIcon />
-								<span className="sr-only">Close settings</span>
+								<span className="sr-only">{t("Close settings")}</span>
 							</DialogClose>
 						</div>
 						<div className="flex min-h-0 flex-1">

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Combobox,
@@ -49,25 +50,25 @@ const PROVIDERS: {
 		value: "openai",
 	},
 	{
-		description: "Claude Opus, Sonnet, Haiku",
+		description: t("Claude Opus, Sonnet, Haiku"),
 		icon: AnthropicIcon,
-		label: "Anthropic",
+		label: t("Anthropic"),
 		value: "anthropic",
 	},
 	{
-		description: "Gemini 2.5 Pro, Flash",
+		description: t("Gemini 2.5 Pro, Flash"),
 		icon: GeminiIcon,
-		label: "Gemini",
+		label: t("Gemini"),
 		value: "gemini",
 	},
 	{
-		description: "100+ hosted models",
+		description: t("100+ hosted models"),
 		icon: OpenRouterIcon,
 		label: "OpenRouter",
 		value: "openrouter",
 	},
 	{
-		description: "Custom base URL",
+		description: t("Custom base URL"),
 		// No official mark for a generic OpenAI-compatible endpoint — a neutral
 		// plug glyph stands in for "connects to any compatible API".
 		icon: PlugIcon,
@@ -75,9 +76,9 @@ const PROVIDERS: {
 		value: "openai_compatible",
 	},
 	{
-		description: "Local models",
+		description: t("Local models"),
 		icon: OllamaIcon,
-		label: "Ollama",
+		label: t("Ollama"),
 		value: "ollama",
 	},
 ];
@@ -131,13 +132,14 @@ const NEEDS_KEY: readonly Provider[] = [
 
 /** Where to get a key/address for each provider, shown under the picker. */
 const PROVIDER_HINTS: Record<Provider, string> = {
-	anthropic: "Get a key at console.anthropic.com/settings/keys",
-	gemini: "Get a key at aistudio.google.com/apikey",
-	ollama: "A local Ollama server — no key needed, just its address",
-	openai: "Get a key at platform.openai.com/api-keys",
-	openai_compatible:
-		"Any OpenAI-compatible endpoint (self-hosted gateway, proxy, etc.) — needs a base URL",
-	openrouter: "Get a key at openrouter.ai/keys — one key, 300+ models",
+	anthropic: t("Get a key at console.anthropic.com/settings/keys"),
+	gemini: t("Get a key at aistudio.google.com/apikey"),
+	ollama: t("A local Ollama server — no key needed, just its address"),
+	openai: t("Get a key at platform.openai.com/api-keys"),
+	openai_compatible: t(
+		"Any OpenAI-compatible endpoint (self-hosted gateway, proxy, etc.) — needs a base URL"
+	),
+	openrouter: t("Get a key at openrouter.ai/keys — one key, 300+ models"),
 };
 
 function providerLabel(provider: string): string {
@@ -182,7 +184,7 @@ function BaseUrlField({
 	return (
 		<div className="space-y-2">
 			<Label htmlFor="ai-base-url">
-				{provider === "ollama" ? "Server address" : "Base URL"}
+				{provider === "ollama" ? t("Server address") : t("Base URL")}
 			</Label>
 			<Input
 				id="ai-base-url"
@@ -209,13 +211,15 @@ function modelComboboxEmptyLabel({
 	model: string;
 }): string {
 	if (loading) {
-		return "Fetching models…";
+		return t("Fetching models…");
 	}
 	if (error) {
 		return error;
 	}
 	const trimmed = model.trim();
-	return trimmed ? `Press Enter to use "${trimmed}"` : "Type a model name";
+	return trimmed
+		? t('Press Enter to use "{trimmed}"', { trimmed })
+		: t("Type a model name");
 }
 
 /** The helper line under the model field: loading, an error, a result count, or the default hint. */
@@ -232,12 +236,17 @@ function modelHintText({
 		return error;
 	}
 	if (loading) {
-		return "Fetching available models…";
+		return t("Fetching available models…");
 	}
 	if (optionsCount > 0) {
-		return `${optionsCount} model(s) found for this provider — search the list, or type any other model name.`;
+		return t(
+			"{optionsCount, plural, one {# model} other {# models}} found for this provider — search the list, or type any other model name.",
+			{ optionsCount }
+		);
 	}
-	return "A sensible default is pre-filled. Add a key (and base URL) to fetch this provider's models, or type any other model name it supports.";
+	return t(
+		"A sensible default is pre-filled. Add a key (and base URL) to fetch this provider's models, or type any other model name it supports."
+	);
 }
 
 /** The model field: a searchable combobox of fetched + default models that also accepts free text. */
@@ -258,7 +267,7 @@ function ModelField({
 }) {
 	return (
 		<div className="space-y-2">
-			<Label htmlFor="ai-model">Model</Label>
+			<Label htmlFor="ai-model">{t("Model")}</Label>
 			<Combobox
 				inputValue={model}
 				items={items}
@@ -272,7 +281,7 @@ function ModelField({
 				<ComboboxInput
 					className="w-full"
 					id="ai-model"
-					placeholder="model name"
+					placeholder={t("model name")}
 				/>
 				<ComboboxContent>
 					<ComboboxList>
@@ -323,12 +332,16 @@ function ApiKeyField({
 	return (
 		<div className="space-y-2">
 			<Label htmlFor="ai-api-key">
-				API key{hasKey ? ` (currently ${lastFour ?? "saved"})` : ""}
+				{t("API key{value}", {
+					value: hasKey
+						? ` ${t("(currently {lastFour})", { lastFour: lastFour ?? t("saved") })}`
+						: "",
+				})}
 			</Label>
 			<Input
 				id="ai-api-key"
 				onChange={(event) => onChange(event.target.value)}
-				placeholder={hasKey ? "Leave blank to keep the current key" : "sk-…"}
+				placeholder={hasKey ? t("Leave blank to keep the current key") : "sk-…"}
 				type="password"
 				value={value}
 			/>
@@ -359,7 +372,7 @@ function useCredentialMutations({
 			onSuccess: async () => {
 				await invalidate();
 				onChanged();
-				toast.success("AI provider saved");
+				toast.success(t("AI provider saved"));
 			},
 		})
 	);
@@ -369,7 +382,7 @@ function useCredentialMutations({
 			onSuccess: async () => {
 				await invalidate();
 				onChanged();
-				toast.success("API key removed");
+				toast.success(t("API key removed"));
 			},
 		})
 	);
@@ -379,7 +392,7 @@ function useCredentialMutations({
 			onSuccess: (data) =>
 				setTestResult({
 					message: data.ok
-						? `Connected — model replied "${data.reply}"`
+						? t('Connected — model replied "{reply}"', { reply: data.reply })
 						: data.reply,
 					ok: data.ok,
 				}),
@@ -464,7 +477,7 @@ function useModelOptions({
 					setError(
 						fetchError instanceof Error
 							? fetchError.message
-							: "Could not list models"
+							: t("Could not list models")
 					);
 				}
 			})
@@ -504,11 +517,19 @@ export default function AiSettingsTab({
 	if (workspace.role !== "admin") {
 		return (
 			<div className="max-w-lg space-y-2">
-				<h3 className="font-medium text-sm">AI assistant</h3>
+				<h3 className="font-medium text-sm">{t("AI assistant")}</h3>
 				<p className="text-muted-foreground text-sm">
 					{credential.data
-						? `This workspace uses ${providerLabel(credential.data.provider)} (${credential.data.model}). Ask a workspace admin to change the provider or key.`
-						: "No AI provider is configured yet. Ask a workspace admin to set one up."}
+						? t(
+								"This workspace uses {provider} ({model}). Ask a workspace admin to change the provider or key.",
+								{
+									provider: providerLabel(credential.data.provider),
+									model: credential.data.model,
+								}
+							)
+						: t(
+								"No AI provider is configured yet. Ask a workspace admin to set one up."
+							)}
 				</p>
 			</div>
 		);
@@ -592,7 +613,10 @@ function AiProviderForm({
 		const seen = new Set<string>();
 		const items: { label: string; value: string }[] = [];
 		if (defaultModel) {
-			items.push({ label: `${defaultModel} (default)`, value: defaultModel });
+			items.push({
+				label: t("{defaultModel} (default)", { defaultModel }),
+				value: defaultModel,
+			});
 			seen.add(defaultModel);
 		}
 		for (const option of fetchedModels.options) {
@@ -607,9 +631,9 @@ function AiProviderForm({
 	return (
 		<div className="max-w-2xl space-y-6">
 			<p className="text-muted-foreground text-sm">
-				Connect a provider to power Ask AI, form generation, and summaries
-				across this workspace. The key is encrypted at rest and never shown
-				again after saving.
+				{t(
+					"Connect a provider to power Ask AI, form generation, and summaries across this workspace. The key is encrypted at rest and never shown again after saving."
+				)}
 			</p>
 
 			<div className="space-y-2">
@@ -684,7 +708,7 @@ function AiProviderForm({
 						}
 						variant="outline"
 					>
-						<ZapIcon /> {test.isPending ? "Testing…" : "Test connection"}
+						<ZapIcon /> {test.isPending ? t("Testing…") : t("Test connection")}
 					</Button>
 					<Button
 						disabled={save.isPending || !model.trim()}
@@ -701,7 +725,7 @@ function AiProviderForm({
 							)
 						}
 					>
-						{save.isPending ? "Saving…" : "Save"}
+						{save.isPending ? t("Saving…") : t("Save")}
 					</Button>
 				</div>
 				{credential.data?.hasKey ? (
@@ -711,7 +735,7 @@ function AiProviderForm({
 						onClick={() => remove.mutate({ workspaceId: workspace.id })}
 						variant="ghost"
 					>
-						<TrashIcon /> Remove key
+						<TrashIcon /> {t("Remove key")}
 					</Button>
 				) : null}
 			</div>

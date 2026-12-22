@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Field,
@@ -30,10 +31,10 @@ export function TextPanel({ field }: { field: FormField }) {
 						/>
 						<FieldContent>
 							<FieldLabel htmlFor={`${field.id}-multiline`}>
-								Multiple lines
+								{t("Multiple lines")}
 							</FieldLabel>
 							<FieldDescription>
-								Renders a textarea instead of a single-line input.
+								{t("Renders a textarea instead of a single-line input.")}
 							</FieldDescription>
 						</FieldContent>
 					</Field>
@@ -47,10 +48,12 @@ export function TextPanel({ field }: { field: FormField }) {
 						/>
 						<FieldContent>
 							<FieldLabel htmlFor={`${field.id}-secret`}>
-								Password field (hide characters)
+								{t("Password field (hide characters)")}
 							</FieldLabel>
 							<FieldDescription>
-								Masks what's typed. The answer is still stored as plain text.
+								{t(
+									"Masks what's typed. The answer is still stored as plain text."
+								)}
 							</FieldDescription>
 						</FieldContent>
 					</Field>
@@ -67,16 +70,16 @@ export function TextPanel({ field }: { field: FormField }) {
 					/>
 					<FieldContent>
 						<FieldLabel htmlFor={`${field.id}-file-upload`}>
-							Let respondents upload a file instead of a link
+							{t("Let respondents upload a file instead of a link")}
 						</FieldLabel>
 						<FieldDescription>
-							The stored answer becomes the uploaded file's link.
+							{t("The stored answer becomes the uploaded file's link.")}
 						</FieldDescription>
 					</FieldContent>
 				</Field>
 			)}
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-mask`}>Input mask</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-mask`}>{t("Input mask")}</FieldLabel>
 				<Input
 					id={`${field.id}-mask`}
 					onChange={(e) =>
@@ -86,14 +89,15 @@ export function TextPanel({ field }: { field: FormField }) {
 					value={field.input_mask ?? ""}
 				/>
 				<FieldDescription>
-					9 = digit, a = letter, * = either, ? makes the previous character
-					optional.
+					{t(
+						"9 = digit, a = letter, * = either, ? makes the previous character optional."
+					)}
 				</FieldDescription>
 			</Field>
 			{field.input_mask ? (
 				<Field>
 					<FieldLabel htmlFor={`${field.id}-slot-char`}>
-						Placeholder character
+						{t("Placeholder character")}
 					</FieldLabel>
 					<Input
 						id={`${field.id}-slot-char`}
@@ -104,13 +108,13 @@ export function TextPanel({ field }: { field: FormField }) {
 						value={field.slot_char ?? "_"}
 					/>
 					<FieldDescription>
-						Shown in the mask's empty slots before the respondent types.
+						{t("Shown in the mask's empty slots before the respondent types.")}
 					</FieldDescription>
 				</Field>
 			) : null}
 			<Field>
 				<FieldLabel htmlFor={`${field.id}-max-chars`}>
-					Max characters
+					{t("Max characters")}
 				</FieldLabel>
 				<Input
 					id={`${field.id}-max-chars`}
@@ -125,7 +129,7 @@ export function TextPanel({ field }: { field: FormField }) {
 					value={field.max_char_limit ?? ""}
 				/>
 				<FieldDescription>
-					Longest answer allowed. Leave blank for no limit.
+					{t("Longest answer allowed. Leave blank for no limit.")}
 				</FieldDescription>
 			</Field>
 			<Field orientation="horizontal">
@@ -138,10 +142,10 @@ export function TextPanel({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-show-limit`}>
-						Show character counter
+						{t("Show character counter")}
 					</FieldLabel>
 					<FieldDescription>
-						Shows a live count below the input as the respondent types.
+						{t("Shows a live count below the input as the respondent types.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -157,11 +161,12 @@ export function TextPanel({ field }: { field: FormField }) {
 						/>
 						<FieldContent>
 							<FieldLabel htmlFor={`${field.id}-uuid`}>
-								Auto-generate a UUID
+								{t("Auto-generate a UUID")}
 							</FieldLabel>
 							<FieldDescription>
-								Fills the field with a random unique id on load, hidden from the
-								respondent.
+								{t(
+									"Fills the field with a random unique id on load, hidden from the respondent."
+								)}
 							</FieldDescription>
 						</FieldContent>
 					</Field>
@@ -177,11 +182,12 @@ export function TextPanel({ field }: { field: FormField }) {
 						/>
 						<FieldContent>
 							<FieldLabel htmlFor={`${field.id}-auto-increment`}>
-								Auto-increment id
+								{t("Auto-increment id")}
 							</FieldLabel>
 							<FieldDescription>
-								Fills the field with a number that counts up by one per
-								submission.
+								{t(
+									"Fills the field with a number that counts up by one per submission."
+								)}
 							</FieldDescription>
 						</FieldContent>
 					</Field>

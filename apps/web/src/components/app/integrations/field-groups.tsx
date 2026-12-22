@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import { Input } from "@StryveForms/ui/components/input";
@@ -39,11 +40,14 @@ export function AttachPdfField({
 	}
 	const value = str(data, "attach_pdf_template_id") || NONE_VALUE;
 	return (
-		<Field label="Attach PDF">
+		<Field label={t("Attach PDF")}>
 			<Select
 				items={[
-					{ label: "None", value: NONE_VALUE },
-					...pdfTemplates.map((t) => ({ label: t.name, value: t.id })),
+					{ label: t("None"), value: NONE_VALUE },
+					...pdfTemplates.map((template) => ({
+						label: template.name,
+						value: template.id,
+					})),
 				]}
 				onValueChange={(next) =>
 					setData({
@@ -57,10 +61,10 @@ export function AttachPdfField({
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value={NONE_VALUE}>None</SelectItem>
-					{pdfTemplates.map((t) => (
-						<SelectItem key={t.id} value={t.id}>
-							{t.name}
+					<SelectItem value={NONE_VALUE}>{t("None")}</SelectItem>
+					{pdfTemplates.map((template) => (
+						<SelectItem key={template.id} value={template.id}>
+							{template.name}
 						</SelectItem>
 					))}
 				</SelectContent>
@@ -149,17 +153,17 @@ export function EmailFields({
 }) {
 	return (
 		<div className="space-y-4">
-			<Field label="Send to">
+			<Field label={t("Send to")}>
 				<Textarea
 					onChange={(event) =>
 						setData({ ...data, send_to: event.target.value })
 					}
-					placeholder="One email per line, or comma-separated"
+					placeholder={t("One email per line, or comma-separated")}
 					value={str(data, "send_to")}
 				/>
 			</Field>
 			<div className="grid grid-cols-2 gap-3">
-				<Field label="Sender name">
+				<Field label={t("Sender name")}>
 					<Input
 						onChange={(event) =>
 							setData({ ...data, sender_name: event.target.value })
@@ -167,7 +171,7 @@ export function EmailFields({
 						value={str(data, "sender_name")}
 					/>
 				</Field>
-				<Field label="Reply-to">
+				<Field label={t("Reply-to")}>
 					<Input
 						onChange={(event) =>
 							setData({ ...data, reply_to: event.target.value })
@@ -176,7 +180,7 @@ export function EmailFields({
 					/>
 				</Field>
 			</div>
-			<Field label="Subject">
+			<Field label={t("Subject")}>
 				<Input
 					onChange={(event) =>
 						setData({ ...data, subject: event.target.value })
@@ -184,7 +188,7 @@ export function EmailFields({
 					value={str(data, "subject")}
 				/>
 			</Field>
-			<Field label="Message">
+			<Field label={t("Message")}>
 				<RichTextEditor
 					mentions={mentions}
 					onChange={(html) => setData({ ...data, email_content: html })}
@@ -194,12 +198,12 @@ export function EmailFields({
 			</Field>
 			<CheckField
 				checked={bool(data, "include_submission_data")}
-				label="Include submission data"
+				label={t("Include submission data")}
 				onChange={(v) => setData({ ...data, include_submission_data: v })}
 			/>
 			<CheckField
 				checked={bool(data, "include_hidden_fields_submission_data")}
-				label="Include hidden fields"
+				label={t("Include hidden fields")}
 				onChange={(v) =>
 					setData({ ...data, include_hidden_fields_submission_data: v })
 				}
@@ -207,7 +211,7 @@ export function EmailFields({
 			{canLinkEditSubmission ? (
 				<CheckField
 					checked={bool(data, "link_edit_submission")}
-					label="Include a link to edit the submission"
+					label={t("Include a link to edit the submission")}
 					onChange={(v) => setData({ ...data, link_edit_submission: v })}
 				/>
 			) : null}
@@ -229,7 +233,7 @@ export function WebhookFields({
 }) {
 	return (
 		<div className="space-y-4">
-			<Field label="Webhook URL">
+			<Field label={t("Webhook URL")}>
 				<Input
 					onChange={(event) =>
 						setData({ ...data, webhook_url: event.target.value })
@@ -238,7 +242,7 @@ export function WebhookFields({
 					value={str(data, "webhook_url")}
 				/>
 			</Field>
-			<Field label="Signing secret (optional)">
+			<Field label={t("Signing secret (optional)")}>
 				<Input
 					onChange={(event) =>
 						setData({ ...data, webhook_secret: event.target.value })
@@ -246,12 +250,12 @@ export function WebhookFields({
 					value={str(data, "webhook_secret")}
 				/>
 			</Field>
-			<Field label="Extra headers (one per line, key: value)">
+			<Field label={t("Extra headers (one per line, key: value)")}>
 				<Textarea
 					onChange={(event) =>
 						setData({ ...data, webhook_headers: event.target.value })
 					}
-					placeholder="X-Custom-Header: value"
+					placeholder={t("X-Custom-Header: value")}
 					value={str(data, "webhook_headers")}
 				/>
 			</Field>
@@ -271,17 +275,17 @@ function ChatOptions({
 		<div className="space-y-2">
 			<CheckField
 				checked={data.include_submission_data !== false}
-				label="Include submission data"
+				label={t("Include submission data")}
 				onChange={(v) => setData({ ...data, include_submission_data: v })}
 			/>
 			<CheckField
 				checked={data.link_open_form !== false}
-				label="Include a link to open the form"
+				label={t("Include a link to open the form")}
 				onChange={(v) => setData({ ...data, link_open_form: v })}
 			/>
 			<CheckField
 				checked={data.link_edit_form !== false}
-				label="Include a link to the submissions"
+				label={t("Include a link to the submissions")}
 				onChange={(v) => setData({ ...data, link_edit_form: v })}
 			/>
 		</div>
@@ -298,15 +302,15 @@ interface ChatFormatOption {
 const CHAT_APPS = {
 	discord: {
 		formats: [
-			{ label: "Rich embed", toolbar: "chat", value: "embed" },
-			{ label: "Plain text", toolbar: "none", value: "simple" },
+			{ label: t("Rich embed"), toolbar: "chat", value: "embed" },
+			{ label: t("Plain text"), toolbar: "none", value: "simple" },
 		],
 		settingKey: "format",
 	},
 	slack: {
 		formats: [
-			{ label: "Rich", toolbar: "chat-no-underline", value: "blocks" },
-			{ label: "Plain text", toolbar: "none", value: "simple" },
+			{ label: t("Rich"), toolbar: "chat-no-underline", value: "blocks" },
+			{ label: t("Plain text"), toolbar: "none", value: "simple" },
 		],
 		settingKey: "format",
 	},
@@ -314,7 +318,7 @@ const CHAT_APPS = {
 		formats: [
 			{ label: "MarkdownV2", toolbar: "chat", value: "MarkdownV2" },
 			{ label: "HTML", toolbar: "chat", value: "HTML" },
-			{ label: "Plain text", toolbar: "none", value: "None" },
+			{ label: t("Plain text"), toolbar: "none", value: "None" },
 		],
 		settingKey: "parse_mode",
 	},
@@ -365,7 +369,7 @@ export function ChatFields({
 					value={str(data, targetKey)}
 				/>
 			</Field>
-			<Field label="Formatting">
+			<Field label={t("Formatting")}>
 				<OptionButtons
 					onChange={(value) =>
 						setSettings({ ...settings, [settingKey]: value })
@@ -374,20 +378,21 @@ export function ChatFields({
 					value={format?.value ?? ""}
 				/>
 			</Field>
-			<Field label="Message">
+			<Field label={t("Message")}>
 				<RichTextEditor
 					className={isPlain ? PLAIN_LOOK : undefined}
 					mentions={mentions}
 					onChange={(html) => setData({ ...data, message: html })}
-					placeholder="New form submission"
+					placeholder={t("New form submission")}
 					showMentionChips
 					toolbar={format?.toolbar}
 					value={str(data, "message")}
 				/>
 				{isPlain ? (
 					<p className="text-muted-foreground text-xs">
-						Sent without formatting. Any formatting you added is kept in case
-						you switch back.
+						{t(
+							"Sent without formatting. Any formatting you added is kept in case you switch back."
+						)}
 					</p>
 				) : null}
 			</Field>
@@ -409,26 +414,26 @@ function num(settings: IntegrationSettings, key: string, fallback: number) {
 }
 
 const AUTH_TYPE_OPTIONS = [
-	{ label: "None", value: "none" },
-	{ label: "Bearer", value: "bearer" },
-	{ label: "Basic", value: "basic" },
-	{ label: "API key", value: "api_key" },
+	{ label: t("None"), value: "none" },
+	{ label: t("Bearer"), value: "bearer" },
+	{ label: t("Basic"), value: "basic" },
+	{ label: t("API key"), value: "api_key" },
 ] as const;
 
 const PAYLOAD_SHAPE_OPTIONS = [
 	{
-		label: "Classic (OpnForm)",
+		label: t("Classic (OpnForm)"),
 		preview: '{ "data":\n  { "email": "…" } }',
 		value: "classic",
 	},
 	{
-		label: "Nested",
+		label: t("Nested"),
 		preview: '{ "email":\n  { "value": "…" } }',
 		value: "nested",
 	},
-	{ label: "Flat", preview: '{ "email":\n  "jamie@…" }', value: "flat" },
+	{ label: t("Flat"), preview: '{ "email":\n  "jamie@…" }', value: "flat" },
 	{
-		label: "By name",
+		label: t("By name"),
 		preview: '{ "Email":\n  "jamie@…" }',
 		value: "named",
 	},
@@ -488,9 +493,9 @@ function PayloadShapeField({
 				))}
 			</div>
 			<p className="text-muted-foreground text-xs">
-				Flat is the easiest shape for no-code tools like Zapier or Make to map
-				fields from. By name uses each field's label as its key, which reads
-				best in Power Automate and SharePoint.
+				{t(
+					"Flat is the easiest shape for no-code tools like Zapier or Make to map fields from. By name uses each field's label as its key, which reads best in Power Automate and SharePoint."
+				)}
 			</p>
 		</div>
 	);
@@ -512,10 +517,12 @@ export function WebhookLikeSettingsFields({
 	return (
 		<div className="-mx-2 divide-y divide-border">
 			<SettingsSection
-				description="Lets the receiving end verify a request really came from this form."
-				title="Security"
+				description={t(
+					"Lets the receiving end verify a request really came from this form."
+				)}
+				title={t("Security")}
 			>
-				<Field label="Authentication">
+				<Field label={t("Authentication")}>
 					<OptionButtons
 						onChange={(value) => setSettings({ ...settings, auth_type: value })}
 						options={AUTH_TYPE_OPTIONS}
@@ -523,19 +530,19 @@ export function WebhookLikeSettingsFields({
 					/>
 				</Field>
 				{authType === "bearer" ? (
-					<Field label="Bearer token">
+					<Field label={t("Bearer token")}>
 						<Input
 							onChange={(event) =>
 								setSettings({ ...settings, auth_token: event.target.value })
 							}
-							placeholder="Sent as Authorization: Bearer <token>"
+							placeholder={t("Sent as Authorization: Bearer <token>")}
 							value={str(settings, "auth_token")}
 						/>
 					</Field>
 				) : null}
 				{authType === "basic" ? (
 					<div className="grid grid-cols-2 gap-3">
-						<Field label="Username">
+						<Field label={t("Username")}>
 							<Input
 								onChange={(event) =>
 									setSettings({
@@ -546,7 +553,7 @@ export function WebhookLikeSettingsFields({
 								value={str(settings, "auth_username")}
 							/>
 						</Field>
-						<Field label="Password">
+						<Field label={t("Password")}>
 							<Input
 								onChange={(event) =>
 									setSettings({
@@ -562,7 +569,7 @@ export function WebhookLikeSettingsFields({
 				) : null}
 				{authType === "api_key" ? (
 					<div className="grid grid-cols-2 gap-3">
-						<Field label="Header name">
+						<Field label={t("Header name")}>
 							<Input
 								onChange={(event) =>
 									setSettings({
@@ -570,11 +577,11 @@ export function WebhookLikeSettingsFields({
 										auth_header_name: event.target.value,
 									})
 								}
-								placeholder="X-API-Key"
+								placeholder={t("X-API-Key")}
 								value={str(settings, "auth_header_name")}
 							/>
 						</Field>
-						<Field label="Header value">
+						<Field label={t("Header value")}>
 							<Input
 								onChange={(event) =>
 									setSettings({
@@ -588,11 +595,12 @@ export function WebhookLikeSettingsFields({
 					</div>
 				) : null}
 				<p className="text-muted-foreground text-xs">
-					Setting a signing secret above also adds an HMAC signature header —
-					configure its name, algorithm and whether to include a timestamp here.
+					{t(
+						"Setting a signing secret above also adds an HMAC signature header — configure its name, algorithm and whether to include a timestamp here."
+					)}
 				</p>
 				<div className="grid grid-cols-2 gap-3">
-					<Field label="Signature header name">
+					<Field label={t("Signature header name")}>
 						<Input
 							onChange={(event) =>
 								setSettings({
@@ -600,11 +608,11 @@ export function WebhookLikeSettingsFields({
 									hmac_header_name: event.target.value,
 								})
 							}
-							placeholder="X-Webhook-Signature"
+							placeholder={t("X-Webhook-Signature")}
 							value={str(settings, "hmac_header_name")}
 						/>
 					</Field>
-					<Field label="Signature algorithm">
+					<Field label={t("Signature algorithm")}>
 						<Select
 							items={[
 								{ label: "SHA-256", value: "sha256" },
@@ -619,15 +627,17 @@ export function WebhookLikeSettingsFields({
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
-								<SelectItem value="sha256">SHA-256</SelectItem>
-								<SelectItem value="sha1">SHA-1</SelectItem>
+								<SelectItem value="sha256">{t("SHA-256")}</SelectItem>
+								<SelectItem value="sha1">{t("SHA-1")}</SelectItem>
 							</SelectContent>
 						</Select>
 					</Field>
 				</div>
 				<CheckField
 					checked={bool(settings, "hmac_include_timestamp")}
-					label="Include a timestamp header (helps the receiver reject old/replayed requests)"
+					label={t(
+						"Include a timestamp header (helps the receiver reject old/replayed requests)"
+					)}
 					onChange={(v) =>
 						setSettings({ ...settings, hmac_include_timestamp: v })
 					}
@@ -635,8 +645,8 @@ export function WebhookLikeSettingsFields({
 			</SettingsSection>
 
 			<SettingsSection
-				description="Controls the shape of the JSON body this form sends."
-				title="Payload shape"
+				description={t("Controls the shape of the JSON body this form sends.")}
+				title={t("Payload shape")}
 			>
 				<PayloadShapeField
 					onChange={(value) =>
@@ -648,16 +658,18 @@ export function WebhookLikeSettingsFields({
 				/>
 				<CheckField
 					checked={settings.include_metadata !== false}
-					label="Include metadata (e.g. UTM/referrer attribution), when available"
+					label={t(
+						"Include metadata (e.g. UTM/referrer attribution), when available"
+					)}
 					onChange={(v) => setSettings({ ...settings, include_metadata: v })}
 				/>
 			</SettingsSection>
 
 			<SettingsSection
-				description="Delivery timing — rarely needs changing."
-				title="Advanced"
+				description={t("Delivery timing — rarely needs changing.")}
+				title={t("Advanced")}
 			>
-				<Field label="Timeout (seconds)">
+				<Field label={t("Timeout (seconds)")}>
 					<Input
 						max={60}
 						min={1}
@@ -673,7 +685,7 @@ export function WebhookLikeSettingsFields({
 				</Field>
 				<CheckField
 					checked={bool(settings, "retry_on_failure")}
-					label="Retry once after a short delay if the first attempt fails"
+					label={t("Retry once after a short delay if the first attempt fails")}
 					onChange={(v) => setSettings({ ...settings, retry_on_failure: v })}
 				/>
 			</SettingsSection>
@@ -694,20 +706,20 @@ export function DiscordSettingsFields({
 	return (
 		<div className="-mx-2 divide-y divide-border">
 			<SettingsSection
-				description="How the post appears in Discord."
-				title="Appearance"
+				description={t("How the post appears in Discord.")}
+				title={t("Appearance")}
 			>
 				<div className="grid grid-cols-2 gap-3">
-					<Field label="Bot name override">
+					<Field label={t("Bot name override")}>
 						<Input
 							onChange={(event) =>
 								setSettings({ ...settings, username: event.target.value })
 							}
-							placeholder="Defaults to this app's name"
+							placeholder={t("Defaults to this app's name")}
 							value={str(settings, "username")}
 						/>
 					</Field>
-					<Field label="Avatar URL override">
+					<Field label={t("Avatar URL override")}>
 						<Input
 							onChange={(event) =>
 								setSettings({ ...settings, avatar_url: event.target.value })
@@ -719,15 +731,17 @@ export function DiscordSettingsFields({
 				</div>
 			</SettingsSection>
 			<SettingsSection
-				description="Post into a specific thread."
-				title="Advanced"
+				description={t("Post into a specific thread.")}
+				title={t("Advanced")}
 			>
-				<Field label="Thread ID (optional)">
+				<Field label={t("Thread ID (optional)")}>
 					<Input
 						onChange={(event) =>
 							setSettings({ ...settings, thread_id: event.target.value })
 						}
-						placeholder="Posts into this channel's default location if empty"
+						placeholder={t(
+							"Posts into this channel's default location if empty"
+						)}
 						value={str(settings, "thread_id")}
 					/>
 				</Field>
@@ -746,10 +760,13 @@ export function TelegramSettingsFields({
 }) {
 	return (
 		<div className="-mx-2 divide-y divide-border">
-			<SettingsSection description="Delivery behavior." title="Advanced">
+			<SettingsSection
+				description={t("Delivery behavior.")}
+				title={t("Advanced")}
+			>
 				<CheckField
 					checked={bool(settings, "silent")}
-					label="Send silently (no notification sound)"
+					label={t("Send silently (no notification sound)")}
 					onChange={(v) => setSettings({ ...settings, silent: v })}
 				/>
 			</SettingsSection>

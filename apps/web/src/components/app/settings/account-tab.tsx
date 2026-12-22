@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Avatar,
 	AvatarFallback,
@@ -14,6 +15,7 @@ import {
 } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
+import LanguageSelect from "@/components/app/language-select";
 
 import AccountPasskeysCard from "@/components/app/settings/account-passkeys";
 import AccountTwoFactorCard from "@/components/app/settings/account-two-factor";
@@ -30,7 +32,7 @@ const SESSIONS_QUERY_KEY = ["account", "sessions"];
 /** Very small user-agent reader for the sessions list — browser + OS only, no device model (not in the UA string). */
 function describeUserAgent(userAgent: string | null | undefined): string {
 	if (!userAgent) {
-		return "Unknown device";
+		return t("Unknown device");
 	}
 	const browser = (() => {
 		if (userAgent.includes("Edg/")) {
@@ -45,7 +47,7 @@ function describeUserAgent(userAgent: string | null | undefined): string {
 		if (userAgent.includes("Safari/")) {
 			return "Safari";
 		}
-		return "Browser";
+		return t("Browser");
 	})();
 	const os = (() => {
 		if (userAgent.includes("iPhone") || userAgent.includes("iPad")) {
@@ -63,9 +65,9 @@ function describeUserAgent(userAgent: string | null | undefined): string {
 		if (userAgent.includes("Linux")) {
 			return "Linux";
 		}
-		return "an unknown OS";
+		return t("an unknown OS");
 	})();
-	return `${browser} on ${os}`;
+	return t("{browser} on {os}", { browser, os });
 }
 
 function isMobileUserAgent(userAgent: string | null | undefined): boolean {
@@ -81,17 +83,17 @@ function relativeTime(value: string | Date): string {
 	const diffMs = Date.now() - date.getTime();
 	const minutes = Math.round(diffMs / 60_000);
 	if (minutes < 1) {
-		return "Active now";
+		return t("Active now");
 	}
 	if (minutes < 60) {
-		return `${minutes}m ago`;
+		return t("{minutes}m ago", { minutes });
 	}
 	const hours = Math.round(minutes / 60);
 	if (hours < 24) {
-		return `${hours}h ago`;
+		return t("{hours}h ago", { hours });
 	}
 	const days = Math.round(hours / 24);
-	return `${days}d ago`;
+	return t("{days}d ago", { days });
 }
 
 /** Settings → Account → Sessions: every device currently signed in, with a bulk "sign out other sessions". */
@@ -102,7 +104,7 @@ function SessionsSection() {
 		queryFn: async () => {
 			const { data, error } = await authClient.listSessions();
 			if (error) {
-				throw new Error(error.message || "Couldn't load sessions");
+				throw new Error(error.message || t("Couldn't load sessions"));
 			}
 			return data ?? [];
 		},
@@ -112,8 +114,8 @@ function SessionsSection() {
 
 	return (
 		<SettingsSection
-			description="Devices currently signed in to your account."
-			title="Sessions"
+			description={t("Devices currently signed in to your account.")}
+			title={t("Sessions")}
 		>
 			<div className="space-y-3 py-4">
 				<div className="divide-y divide-border rounded-lg border border-border">
@@ -133,7 +135,7 @@ function SessionsSection() {
 										{describeUserAgent(session.userAgent)}
 										{isCurrent ? (
 											<span className="font-medium text-success text-xs">
-												This device
+												{t("This device")}
 											</span>
 										) : null}
 									</p>
@@ -146,7 +148,7 @@ function SessionsSection() {
 					})}
 					{sessions.data && sessions.data.length === 0 ? (
 						<p className="px-3 py-4 text-center text-muted-foreground text-sm">
-							No active sessions.
+							{t("No active sessions.")}
 						</p>
 					) : null}
 				</div>
@@ -163,7 +165,7 @@ function SessionsSection() {
 									await queryClient.invalidateQueries({
 										queryKey: SESSIONS_QUERY_KEY,
 									});
-									toast.success("Other sessions signed out");
+									toast.success(t("Other sessions signed out"));
 								},
 							},
 						});
@@ -171,7 +173,7 @@ function SessionsSection() {
 					}}
 					variant="outline"
 				>
-					<LogOutIcon /> Sign out other sessions
+					<LogOutIcon /> {t("Sign out other sessions")}
 				</Button>
 			</div>
 		</SettingsSection>
@@ -236,13 +238,13 @@ export default function AccountSettingsTab() {
 												);
 											},
 											onSuccess: () => {
-												toast.success("Avatar updated");
+												toast.success(t("Avatar updated"));
 											},
 										}
 									);
 								} catch (error) {
 									toast.error(
-										error instanceof Error ? error.message : "Upload failed"
+										error instanceof Error ? error.message : t("Upload failed")
 									);
 								} finally {
 									setUploadingAvatar(false);
@@ -258,13 +260,14 @@ export default function AccountSettingsTab() {
 							type="button"
 							variant="outline"
 						>
-							<ImageIcon /> {uploadingAvatar ? "Uploading…" : "Change avatar"}
+							<ImageIcon />{" "}
+							{uploadingAvatar ? t("Uploading…") : t("Change avatar")}
 						</Button>
 					</div>
 				</div>
 				<SettingsRow
-					description="Shown on comments and shared activity."
-					label="Full name"
+					description={t("Shown on comments and shared activity.")}
+					label={t("Full name")}
 				>
 					<Input
 						onChange={(event) => setName(event.target.value)}
@@ -272,10 +275,18 @@ export default function AccountSettingsTab() {
 					/>
 				</SettingsRow>
 				<SettingsRow
-					description="Used to sign in and receive notifications."
-					label="Email"
+					description={t("Used to sign in and receive notifications.")}
+					label={t("Email")}
 				>
 					<Input disabled value={session.user.email} />
+				</SettingsRow>
+				<SettingsRow
+					description={t(
+						"Of this app, in this browser. Your forms have their own languages."
+					)}
+					label={t("App language")}
+				>
+					<LanguageSelect className="w-full" />
 				</SettingsRow>
 			</SettingsSection>
 
@@ -286,7 +297,7 @@ export default function AccountSettingsTab() {
 						type="button"
 						variant="outline"
 					>
-						Discard
+						{t("Discard")}
 					</Button>
 					<Button
 						disabled={savingName || !name.trim()}
@@ -299,23 +310,23 @@ export default function AccountSettingsTab() {
 										toast.error(error.error.message || error.error.statusText);
 									},
 									onSuccess: () => {
-										toast.success("Profile updated");
+										toast.success(t("Profile updated"));
 									},
 								}
 							);
 							setSavingName(false);
 						}}
 					>
-						{savingName ? "Saving…" : "Save changes"}
+						{savingName ? t("Saving…") : t("Save changes")}
 					</Button>
 				</SettingsFooter>
 			) : null}
 
 			<SettingsSection
-				description="Change the password used to sign in."
-				title="Password"
+				description={t("Change the password used to sign in.")}
+				title={t("Password")}
 			>
-				<SettingsRow label="Current password">
+				<SettingsRow label={t("Current password")}>
 					<Input
 						autoComplete="current-password"
 						onChange={(event) => setCurrentPassword(event.target.value)}
@@ -323,7 +334,10 @@ export default function AccountSettingsTab() {
 						value={currentPassword}
 					/>
 				</SettingsRow>
-				<SettingsRow description="At least 10 characters." label="New password">
+				<SettingsRow
+					description={t("At least 10 characters.")}
+					label={t("New password")}
+				>
 					<Input
 						autoComplete="new-password"
 						onChange={(event) => setNewPassword(event.target.value)}
@@ -331,7 +345,7 @@ export default function AccountSettingsTab() {
 						value={newPassword}
 					/>
 				</SettingsRow>
-				<SettingsRow label="Confirm new password">
+				<SettingsRow label={t("Confirm new password")}>
 					<div className="space-y-1">
 						<Input
 							aria-invalid={!passwordsMatch}
@@ -341,7 +355,9 @@ export default function AccountSettingsTab() {
 							value={confirmPassword}
 						/>
 						{passwordsMatch ? null : (
-							<p className="text-destructive text-xs">Passwords don't match.</p>
+							<p className="text-destructive text-xs">
+								{t("Passwords don't match.")}
+							</p>
 						)}
 					</div>
 				</SettingsRow>
@@ -364,7 +380,7 @@ export default function AccountSettingsTab() {
 									toast.error(error.error.message || error.error.statusText);
 								},
 								onSuccess: () => {
-									toast.success("Password changed");
+									toast.success(t("Password changed"));
 									setCurrentPassword("");
 									setNewPassword("");
 									setConfirmPassword("");
@@ -374,7 +390,7 @@ export default function AccountSettingsTab() {
 						setChangingPassword(false);
 					}}
 				>
-					{changingPassword ? "Updating…" : "Update password"}
+					{changingPassword ? t("Updating…") : t("Update password")}
 				</Button>
 			</div>
 

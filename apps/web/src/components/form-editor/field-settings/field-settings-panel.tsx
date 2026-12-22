@@ -1,5 +1,6 @@
 import { blockForField } from "@StryveForms/forms/blocks";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	Tabs,
 	TabsContent,
@@ -117,7 +118,7 @@ export function FieldSettingsPanel() {
 	if (!field) {
 		return (
 			<div className="flex h-full items-center justify-center p-6 text-center text-muted-foreground text-xs">
-				Select a field to edit its settings.
+				{t("Select a field to edit its settings.")}
 			</div>
 		);
 	}
@@ -145,10 +146,10 @@ export function FieldSettingsPanel() {
 							<div className={TAB_ROW_SCROLL}>
 								<TabsList className="gap-4 p-0" variant="line">
 									<TabsTrigger className="px-0.5 py-3" value="content">
-										Content
+										{t("Content")}
 									</TabsTrigger>
 									<TabsTrigger className="px-0.5 py-3" value="logic">
-										Logic
+										{t("Logic")}
 									</TabsTrigger>
 								</TabsList>
 							</div>
@@ -175,22 +176,22 @@ export function FieldSettingsPanel() {
 							<div className={TAB_ROW_SCROLL}>
 								<TabsList className="gap-4 p-0" variant="line">
 									<TabsTrigger className="px-0.5 py-3" value="general">
-										General
+										{t("General")}
 									</TabsTrigger>
 									<TabsTrigger className="px-0.5 py-3" value="options">
-										Options
+										{t("Options")}
 									</TabsTrigger>
 									<TabsTrigger className="px-0.5 py-3" value="logic">
-										Logic
+										{t("Logic")}
 									</TabsTrigger>
 									{hasDataSource ? (
 										<TabsTrigger className="px-0.5 py-3" value="source">
-											Data source
+											{t("Data source")}
 										</TabsTrigger>
 									) : null}
 									{hasValidation ? (
 										<TabsTrigger className="px-0.5 py-3" value="validation">
-											Validation
+											{t("Validation")}
 										</TabsTrigger>
 									) : null}
 								</TabsList>

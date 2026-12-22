@@ -1,6 +1,7 @@
 import type { PdfZone } from "@StryveForms/api/services/pdf/model";
 import { blockForField, type FieldType } from "@StryveForms/forms/blocks";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import {
 	CalendarClockIcon,
@@ -35,34 +36,34 @@ const VARIABLES: {
 	name: string;
 }[] = [
 	{
-		description: "A unique id for this response.",
+		description: t("A unique id for this response."),
 		icon: HashIcon,
 		kind: "submission_id",
-		name: "Submission ID",
+		name: t("Submission ID"),
 	},
 	{
-		description: "When the respondent submitted the form.",
+		description: t("When the respondent submitted the form."),
 		icon: CalendarClockIcon,
 		kind: "submitted_at",
-		name: "Submission date",
+		name: t("Submission date"),
 	},
 	{
-		description: "This form's title.",
+		description: t("This form's title."),
 		icon: FileTextIcon,
 		kind: "form_title",
-		name: "Form title",
+		name: t("Form title"),
 	},
 	{
-		description: "When this PDF was generated (right now).",
+		description: t("When this PDF was generated (right now)."),
 		icon: CalendarClockIcon,
 		kind: "generated_at",
-		name: "Date generated",
+		name: t("Date generated"),
 	},
 	{
-		description: 'The page number, e.g. "Page 2 of 5".',
+		description: t('The page number, e.g. "Page 2 of 5".'),
 		icon: HashIcon,
 		kind: "pagenumber",
-		name: "Page number",
+		name: t("Page number"),
 	},
 ];
 
@@ -94,7 +95,7 @@ function PaletteRow({
 			</span>
 			{placedCount > 0 ? (
 				<Badge className="shrink-0 text-[10px]" variant="secondary">
-					{placedCount} placed
+					{t("{placedCount} placed", { placedCount })}
 				</Badge>
 			) : (
 				<PlusIcon className="size-3.5 shrink-0 text-muted-foreground" />
@@ -141,17 +142,17 @@ export default function FieldPalette({
 		<div className="space-y-4">
 			<div>
 				<h4 className="mb-1 px-2 font-medium text-[11px] text-muted-foreground uppercase tracking-wide">
-					Form fields
+					{t("Form fields")}
 				</h4>
 				<div className="space-y-0.5">
 					{fields.length === 0 ? (
 						<p className="px-2 py-3 text-muted-foreground text-xs">
-							This form has no fields yet.
+							{t("This form has no fields yet.")}
 						</p>
 					) : null}
 					{fields.map((field) => (
 						<PaletteRow
-							description={blockForField(field)?.title ?? field.type}
+							description={t(blockForField(field)?.title ?? field.type)}
 							icon={fieldIcon(field.type)}
 							key={field.id}
 							name={field.name}
@@ -163,7 +164,7 @@ export default function FieldPalette({
 			</div>
 			<div>
 				<h4 className="mb-1 px-2 font-medium text-[11px] text-muted-foreground uppercase tracking-wide">
-					Variables
+					{t("Variables")}
 				</h4>
 				<div className="space-y-0.5">
 					{VARIABLES.map((variable) => (

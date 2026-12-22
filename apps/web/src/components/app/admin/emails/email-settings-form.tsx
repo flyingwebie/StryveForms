@@ -15,6 +15,7 @@ import {
 	type EmailSettings,
 	type EmailSocialLink,
 } from "@StryveForms/emails/settings";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
@@ -36,76 +37,76 @@ import ColorPicker, {
 import LogoUpload from "@/components/app/branding/logo-upload";
 
 const FONT_LABELS: Record<(typeof EMAIL_FONT_FAMILIES)[number], string> = {
-	georgia: "Georgia (serif)",
-	helvetica: "Helvetica / Arial",
+	georgia: t("Georgia (serif)"),
+	helvetica: t("Helvetica / Arial"),
 	inter: "Inter",
-	system: "System default",
+	system: t("System default"),
 };
 
 const RADIUS_LABELS: Record<(typeof EMAIL_CORNER_RADII)[number], string> = {
-	large: "Large",
-	none: "None",
-	small: "Small",
+	large: t("Large"),
+	none: t("None"),
+	small: t("Small"),
 };
 
 const HEADER_STYLE_LABELS: Record<
 	(typeof EMAIL_HEADER_STYLES)[number],
 	string
 > = {
-	banner: "Coloured banner",
-	logo: "Logo only",
-	"logo-name": "Logo + product name",
+	banner: t("Coloured banner"),
+	logo: t("Logo only"),
+	"logo-name": t("Logo + product name"),
 };
 
 const LOGO_ALIGN_LABELS: Record<(typeof EMAIL_LOGO_ALIGNS)[number], string> = {
-	center: "Centered",
-	left: "Left",
+	center: t("Centered"),
+	left: t("Left"),
 };
 
 const LOGO_MODE_LABELS: Record<(typeof EMAIL_LOGO_MODES)[number], string> = {
-	auto: "Main logo, dark mode logo for dark mode readers",
-	dark: "Always the dark mode logo",
-	main: "Always the main logo",
+	auto: t("Main logo, dark mode logo for dark mode readers"),
+	dark: t("Always the dark mode logo"),
+	main: t("Always the main logo"),
 };
 
 const BUTTON_STYLE_LABELS: Record<
 	(typeof EMAIL_BUTTON_STYLES)[number],
 	string
 > = {
-	filled: "Filled",
-	outline: "Outline",
+	filled: t("Filled"),
+	outline: t("Outline"),
 };
 
 const DARK_MODE_LABELS: Record<(typeof EMAIL_DARK_MODES)[number], string> = {
-	auto: "Auto (match the reader's email client)",
-	"light-only": "Always light",
+	auto: t("Auto (match the reader's email client)"),
+	"light-only": t("Always light"),
 };
 
 const SOCIAL_DISPLAY_LABELS: Record<
 	(typeof EMAIL_SOCIAL_DISPLAYS)[number],
 	string
 > = {
-	icons: "Icons only",
-	"icon-label": "Icon + label",
-	label: "Label only",
+	icons: t("Icons only"),
+	"icon-label": t("Icon + label"),
+	label: t("Label only"),
 };
 
 const SOCIAL_ICON_STYLE_LABELS: Record<
 	(typeof EMAIL_SOCIAL_ICON_STYLES)[number],
 	string
 > = {
-	brand: "Brand colours",
-	mono: "Single colour",
-	muted: "Muted grey",
+	brand: t("Brand colours"),
+	mono: t("Single colour"),
+	muted: t("Muted grey"),
 };
 
 const SOCIAL_ALIGN_LABELS: Record<
 	(typeof EMAIL_SOCIAL_ALIGNS)[number],
 	string
 > = {
-	center: "Centered",
-	left: "Left",
-	right: "Right",
+	center: t("Centered"),
+	left: t("Left"),
+	right: t("Right"),
 };
 
 function Section({
@@ -124,10 +125,10 @@ function Section({
 }
 
 const PADDING_SIDES = [
-	{ key: "contentPaddingTop", label: "Top" },
-	{ key: "contentPaddingRight", label: "Right" },
-	{ key: "contentPaddingBottom", label: "Bottom" },
-	{ key: "contentPaddingLeft", label: "Left" },
+	{ key: "contentPaddingTop", label: t("Top") },
+	{ key: "contentPaddingRight", label: t("Right") },
+	{ key: "contentPaddingBottom", label: t("Bottom") },
+	{ key: "contentPaddingLeft", label: t("Left") },
 ] as const;
 
 type PaddingKey = (typeof PADDING_SIDES)[number]["key"];
@@ -166,7 +167,9 @@ function PaddingFields({
 			<div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
 				{PADDING_SIDES.map(({ key, label }) => (
 					<div className="space-y-2" key={key}>
-						<Label htmlFor={`email-${key}`}>{label} (px)</Label>
+						<Label htmlFor={`email-${key}`}>
+							{t("{label} (px)", { label })}
+						</Label>
 						<Input
 							id={`email-${key}`}
 							max={EMAIL_MAX_CONTENT_PADDING}
@@ -181,7 +184,7 @@ function PaddingFields({
 				))}
 			</div>
 			<div className="flex flex-wrap items-center gap-2">
-				<span className="text-muted-foreground text-xs">All sides:</span>
+				<span className="text-muted-foreground text-xs">{t("All sides:")}</span>
 				{[16, 24, 32, 48].map((px) => (
 					<Button
 						key={px}
@@ -190,13 +193,14 @@ function PaddingFields({
 						type="button"
 						variant="outline"
 					>
-						{px}px
+						{t("{px}px", { px })}
 					</Button>
 				))}
 			</div>
 			<p className="text-muted-foreground text-xs">
-				Space between the edge of the email card and its content. The header
-				uses the same top, left and right padding.
+				{t(
+					"Space between the edge of the email card and its content. The header uses the same top, left and right padding."
+				)}
 			</p>
 		</div>
 	);
@@ -253,7 +257,7 @@ function DarkColorField({
 			<div className="flex items-center justify-between gap-3">
 				<Label>{label}</Label>
 				<div className="flex items-center gap-2">
-					<span className="text-subtle-foreground text-xs">Custom</span>
+					<span className="text-subtle-foreground text-xs">{t("Custom")}</span>
 					<Switch
 						checked={lightValue !== null}
 						onCheckedChange={(checked) => onChange(checked ? "#18181b" : null)}
@@ -262,7 +266,10 @@ function DarkColorField({
 			</div>
 			{lightValue === null ? (
 				<p className="text-subtle-foreground text-xs italic">
-					Auto-derived from the light colour (target lightness {autoTarget}%).
+					{t(
+						"Auto-derived from the light colour (target lightness {autoTarget}%).",
+						{ autoTarget }
+					)}
 				</p>
 			) : (
 				<ColorPicker
@@ -320,10 +327,10 @@ export default function EmailSettingsForm({
 
 	return (
 		<div className="space-y-8">
-			<Section title="Colours">
+			<Section title={t("Colours")}>
 				<div className="grid grid-cols-2 gap-4">
 					<ColorField
-						label="Accent"
+						label={t("Accent")}
 						onChange={(c) => set("accentColor", c)}
 						value={value.accentColor}
 					/>
@@ -331,10 +338,12 @@ export default function EmailSettingsForm({
 						allowTransparent
 						hint={
 							value.backgroundColor === "transparent"
-								? "Transparent: the reader's email app background shows through, in light and dark mode."
+								? t(
+										"Transparent: the reader's email app background shows through, in light and dark mode."
+									)
 								: undefined
 						}
-						label="Page background"
+						label={t("Page background")}
 						neutral
 						onChange={(c) => set("backgroundColor", c)}
 						value={value.backgroundColor}
@@ -343,28 +352,30 @@ export default function EmailSettingsForm({
 						allowTransparent
 						hint={
 							value.contentBackgroundColor === "transparent"
-								? "Transparent: the reader's email app background shows through, in light and dark mode."
+								? t(
+										"Transparent: the reader's email app background shows through, in light and dark mode."
+									)
 								: undefined
 						}
-						label="Card background"
+						label={t("Card background")}
 						neutral
 						onChange={(c) => set("contentBackgroundColor", c)}
 						value={value.contentBackgroundColor}
 					/>
 					<ColorField
-						label="Heading text"
+						label={t("Heading text")}
 						neutral
 						onChange={(c) => set("headingColor", c)}
 						value={value.headingColor}
 					/>
 					<ColorField
-						label="Body text"
+						label={t("Body text")}
 						neutral
 						onChange={(c) => set("textColor", c)}
 						value={value.textColor}
 					/>
 					<ColorField
-						label="Muted text"
+						label={t("Muted text")}
 						neutral
 						onChange={(c) => set("mutedColor", c)}
 						value={value.mutedColor}
@@ -374,9 +385,9 @@ export default function EmailSettingsForm({
 
 			<Separator />
 
-			<Section title="Dark mode">
+			<Section title={t("Dark mode")}>
 				<div className="space-y-2">
-					<Label>Support</Label>
+					<Label>{t("Support")}</Label>
 					<Select
 						items={EMAIL_DARK_MODES.map((m) => ({
 							label: DARK_MODE_LABELS[m],
@@ -397,9 +408,9 @@ export default function EmailSettingsForm({
 						</SelectContent>
 					</Select>
 					<p className="text-subtle-foreground text-xs">
-						"Auto" adds proper `color-scheme` CSS so Apple Mail, Gmail and
-						Outlook.com switch to a dark palette automatically. Each colour
-						below defaults to an automatic dark counterpart, or pick your own.
+						{t(
+							'"Auto" adds proper `color-scheme` CSS so Apple Mail, Gmail and Outlook.com switch to a dark palette automatically. Each colour below defaults to an automatic dark counterpart, or pick your own.'
+						)}
 					</p>
 				</div>
 
@@ -408,45 +419,52 @@ export default function EmailSettingsForm({
 						<DarkColorField
 							allowTransparent
 							autoTarget={10}
-							label="Page background"
+							label={t("Page background")}
 							onChange={(c) => set("darkBackgroundColor", c)}
 							value={value.darkBackgroundColor}
 						/>
 						<DarkColorField
 							allowTransparent
 							autoTarget={16}
-							label="Card background"
+							label={t("Card background")}
 							onChange={(c) => set("darkContentBackgroundColor", c)}
 							value={value.darkContentBackgroundColor}
 						/>
 						<DarkColorField
 							autoTarget={96}
-							label="Heading text"
+							label={t("Heading text")}
 							onChange={(c) => set("darkHeadingColor", c)}
 							value={value.darkHeadingColor}
 						/>
 						<DarkColorField
 							autoTarget={88}
-							label="Body text"
+							label={t("Body text")}
 							onChange={(c) => set("darkTextColor", c)}
 							value={value.darkTextColor}
 						/>
 						<DarkColorField
 							autoTarget={64}
-							label="Muted text"
+							label={t("Muted text")}
 							onChange={(c) => set("darkMutedColor", c)}
 							value={value.darkMutedColor}
 						/>
 						<DarkColorField
 							autoTarget={50}
-							label="Accent (buttons, banner)"
+							label={t("Accent (buttons, banner)")}
 							onChange={(c) => set("darkAccentColor", c)}
 							value={value.darkAccentColor}
 						/>
 						<p className="text-subtle-foreground text-xs">
-							Right now, auto colours resolve to: background{" "}
-							{autoDarkColor(value.backgroundColor, 10)}, card{" "}
-							{autoDarkColor(value.contentBackgroundColor, 16)}.
+							{t(
+								"Right now, auto colours resolve to: background {backgroundColor}, card {contentBackgroundColor}.",
+								{
+									backgroundColor: autoDarkColor(value.backgroundColor, 10),
+									contentBackgroundColor: autoDarkColor(
+										value.contentBackgroundColor,
+										16
+									),
+								}
+							)}
 						</p>
 					</div>
 				) : null}
@@ -454,9 +472,9 @@ export default function EmailSettingsForm({
 
 			<Separator />
 
-			<Section title="Typography">
+			<Section title={t("Typography")}>
 				<div className="space-y-2">
-					<Label>Font</Label>
+					<Label>{t("Font")}</Label>
 					<Select
 						items={EMAIL_FONT_FAMILIES.map((f) => ({
 							label: FONT_LABELS[f],
@@ -481,20 +499,20 @@ export default function EmailSettingsForm({
 
 			<Separator />
 
-			<Section title="Header & logo">
+			<Section title={t("Header & logo")}>
 				<LogoUpload
-					label="Main logo"
+					label={t("Main logo")}
 					onChange={(url) => set("logoUrl", url)}
 					value={value.logoUrl}
 				/>
 				<LogoUpload
-					label="Dark mode logo (optional)"
+					label={t("Dark mode logo (optional)")}
 					onChange={(url) => set("logoDarkUrl", url)}
 					value={value.logoDarkUrl}
 				/>
 				{value.logoDarkUrl ? (
 					<div className="space-y-2">
-						<Label>Logo to use</Label>
+						<Label>{t("Logo to use")}</Label>
 						<Select
 							items={EMAIL_LOGO_MODES.map((m) => ({
 								label: LOGO_MODE_LABELS[m],
@@ -516,14 +534,16 @@ export default function EmailSettingsForm({
 						</Select>
 						<p className="text-subtle-foreground text-xs">
 							{value.logoMode === "auto"
-								? "Mail apps in dark mode (Apple Mail, Gmail and Outlook apps) show the dark mode logo. Use the moon button on the preview to check it."
-								: "Every reader sees the same logo, in light and dark mode."}
+								? t(
+										"Mail apps in dark mode (Apple Mail, Gmail and Outlook apps) show the dark mode logo. Use the moon button on the preview to check it."
+									)
+								: t("Every reader sees the same logo, in light and dark mode.")}
 						</p>
 					</div>
 				) : null}
 				<div className="grid grid-cols-2 gap-4">
 					<div className="space-y-2">
-						<Label htmlFor="email-logo-width">Logo width (px)</Label>
+						<Label htmlFor="email-logo-width">{t("Logo width (px)")}</Label>
 						<Input
 							id="email-logo-width"
 							max={400}
@@ -536,7 +556,7 @@ export default function EmailSettingsForm({
 						/>
 					</div>
 					<div className="space-y-2">
-						<Label>Logo alignment</Label>
+						<Label>{t("Logo alignment")}</Label>
 						<Select
 							items={EMAIL_LOGO_ALIGNS.map((a) => ({
 								label: LOGO_ALIGN_LABELS[a],
@@ -559,7 +579,7 @@ export default function EmailSettingsForm({
 					</div>
 				</div>
 				<div className="space-y-2">
-					<Label>Header style</Label>
+					<Label>{t("Header style")}</Label>
 					<Select
 						items={EMAIL_HEADER_STYLES.map((s) => ({
 							label: HEADER_STYLE_LABELS[s],
@@ -584,10 +604,10 @@ export default function EmailSettingsForm({
 
 			<Separator />
 
-			<Section title="Buttons & corners">
+			<Section title={t("Buttons & corners")}>
 				<div className="grid grid-cols-2 gap-4">
 					<div className="space-y-2">
-						<Label>Button style</Label>
+						<Label>{t("Button style")}</Label>
 						<Select
 							items={EMAIL_BUTTON_STYLES.map((s) => ({
 								label: BUTTON_STYLE_LABELS[s],
@@ -609,7 +629,7 @@ export default function EmailSettingsForm({
 						</Select>
 					</div>
 					<div className="space-y-2">
-						<Label>Corner radius</Label>
+						<Label>{t("Corner radius")}</Label>
 						<Select
 							items={EMAIL_CORNER_RADII.map((r) => ({
 								label: RADIUS_LABELS[r],
@@ -635,7 +655,7 @@ export default function EmailSettingsForm({
 
 			<Separator />
 
-			<Section title="Spacing">
+			<Section title={t("Spacing")}>
 				<PaddingFields
 					onChange={(patch) => onChange({ ...value, ...patch })}
 					value={value}
@@ -644,20 +664,20 @@ export default function EmailSettingsForm({
 
 			<Separator />
 
-			<Section title="Footer">
+			<Section title={t("Footer")}>
 				<div className="space-y-2">
-					<Label>Footer text</Label>
+					<Label>{t("Footer text")}</Label>
 					<RichTextEditor
-						aria-label="Footer text"
+						aria-label={t("Footer text")}
 						minHeight={80}
 						onChange={(html) => set("footerText", html || null)}
-						placeholder="Questions? Reply to this email or contact us at…"
+						placeholder={t("Questions? Reply to this email or contact us at…")}
 						toolbar="basic"
 						value={value.footerText ?? ""}
 					/>
 				</div>
 				<div className="space-y-2">
-					<Label htmlFor="email-company-address">Company address</Label>
+					<Label htmlFor="email-company-address">{t("Company address")}</Label>
 					<Input
 						id="email-company-address"
 						onChange={(e) => set("companyAddress", e.target.value || null)}
@@ -667,10 +687,11 @@ export default function EmailSettingsForm({
 				</div>
 
 				<div className="space-y-2">
-					<Label>Social links</Label>
+					<Label>{t("Social links")}</Label>
 					<p className="text-subtle-foreground text-xs">
-						Paste a profile URL (or just a handle/domain) — we detect the
-						network automatically; override it with the picker if needed.
+						{t(
+							"Paste a profile URL (or just a handle/domain) — we detect the network automatically; override it with the picker if needed."
+						)}
 					</p>
 					<div className="space-y-2">
 						{value.socialLinks.map((link, index) => (
@@ -695,14 +716,14 @@ export default function EmailSettingsForm({
 							variant="outline"
 						>
 							<PlusIcon />
-							Add link
+							{t("Add link")}
 						</Button>
 					) : null}
 				</div>
 
 				<div className="grid grid-cols-2 gap-4 rounded-lg border border-border p-3">
 					<div className="space-y-2">
-						<Label>Show as</Label>
+						<Label>{t("Show as")}</Label>
 						<Select
 							items={EMAIL_SOCIAL_DISPLAYS.map((d) => ({
 								label: SOCIAL_DISPLAY_LABELS[d],
@@ -724,7 +745,7 @@ export default function EmailSettingsForm({
 						</Select>
 					</div>
 					<div className="space-y-2">
-						<Label>Alignment</Label>
+						<Label>{t("Alignment")}</Label>
 						<Select
 							items={EMAIL_SOCIAL_ALIGNS.map((a) => ({
 								label: SOCIAL_ALIGN_LABELS[a],
@@ -746,7 +767,7 @@ export default function EmailSettingsForm({
 						</Select>
 					</div>
 					<div className="space-y-2">
-						<Label>Icon colour</Label>
+						<Label>{t("Icon colour")}</Label>
 						<Select
 							items={EMAIL_SOCIAL_ICON_STYLES.map((s) => ({
 								label: SOCIAL_ICON_STYLE_LABELS[s],
@@ -769,13 +790,13 @@ export default function EmailSettingsForm({
 					</div>
 					{value.socialIconStyle === "mono" ? (
 						<ColorField
-							label="Icon colour"
+							label={t("Icon colour")}
 							onChange={(c) => set("socialIconColor", c)}
 							value={value.socialIconColor}
 						/>
 					) : null}
 					<div className="space-y-2">
-						<Label htmlFor="email-social-size">Icon size (px)</Label>
+						<Label htmlFor="email-social-size">{t("Icon size (px)")}</Label>
 						<Input
 							id="email-social-size"
 							max={64}
@@ -794,9 +815,11 @@ export default function EmailSettingsForm({
 
 				<div className="flex items-center justify-between rounded-lg border border-border p-3">
 					<div>
-						<p className="font-medium text-sm">Show "Sent with StryveForms"</p>
+						<p className="font-medium text-sm">
+							{t('Show "Sent with StryveForms"')}
+						</p>
 						<p className="text-subtle-foreground text-xs">
-							A small credit line in the footer of every email.
+							{t("A small credit line in the footer of every email.")}
 						</p>
 					</div>
 					<Switch

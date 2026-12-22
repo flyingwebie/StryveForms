@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import type {
 	SuggestionKeyDownProps,
@@ -56,13 +57,13 @@ export function SlashCommandList({
 	if (items.length === 0) {
 		return (
 			<div className="rounded-md border bg-popover p-2 text-muted-foreground text-xs shadow-md">
-				No matching blocks
+				{t("No matching blocks")}
 			</div>
 		);
 	}
 	return (
 		<div
-			aria-label="Insert a block"
+			aria-label={t("Insert a block")}
 			className="max-h-72 min-w-56 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
 			role="listbox"
 		>

@@ -1,4 +1,5 @@
 import type { ImportPreview } from "@StryveForms/api/services/import/preview";
+import { t } from "@StryveForms/i18n/t";
 import { useMutation } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
@@ -22,7 +23,7 @@ const DEFAULT_OPTIONS: ImportOptions = {
 };
 
 function optionSummary(options: ImportOptions): string[] {
-	const parts = [options.submissions ? "Submissions" : "No submissions"];
+	const parts = [options.submissions ? t("Submissions") : t("No submissions")];
 	if (options.submissions && options.files) {
 		parts.push("files");
 	}

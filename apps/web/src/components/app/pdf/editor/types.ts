@@ -7,6 +7,7 @@ import {
 	type PdfZoneType,
 } from "@StryveForms/api/services/pdf/model";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	AlignLeftIcon,
 	CheckSquareIcon,
@@ -96,32 +97,32 @@ export function createZone(type: PdfZoneType, page: number): PdfZone {
 }
 
 export const ZONE_TYPE_LABELS: Record<PdfZoneType, string> = {
-	checkbox: "Checkbox mark",
-	field: "Field answer",
-	image: "Image",
-	link: "Link",
-	line: "Line / divider",
-	meta: "Submission info",
-	pagenumber: "Page number",
-	qrcode: "QR code",
-	rect: "Box / rectangle",
-	signature: "Signature",
-	static: "Static text",
+	checkbox: t("Checkbox mark"),
+	field: t("Field answer"),
+	image: t("Image"),
+	link: t("Link"),
+	line: t("Line / divider"),
+	meta: t("Submission info"),
+	pagenumber: t("Page number"),
+	qrcode: t("QR code"),
+	rect: t("Box / rectangle"),
+	signature: t("Signature"),
+	static: t("Static text"),
 };
 
 /** One plain-language sentence per zone type, shown in the "Add zone" menu. */
 export const ZONE_TYPE_DESCRIPTIONS: Record<PdfZoneType, string> = {
-	checkbox: "Draws a checkmark when a field's answer matches a value.",
-	field: "Shows one question's answer.",
-	image: "A fixed picture, or a photo from an upload/signature field.",
-	link: "Clickable text that opens a URL in a PDF viewer.",
-	line: "A straight horizontal divider line.",
-	meta: "Submission id, date, form title, or when the PDF was generated.",
-	pagenumber: 'Shows the page number, e.g. "Page 2 of 5".',
-	qrcode: "A scannable QR code for text or a URL (supports @ mentions).",
-	rect: "A filled and/or outlined box, e.g. a background panel.",
-	signature: "Places the drawn signature from a signature field.",
-	static: 'Fixed text you write yourself — type "@" to insert an answer.',
+	checkbox: t("Draws a checkmark when a field's answer matches a value."),
+	field: t("Shows one question's answer."),
+	image: t("A fixed picture, or a photo from an upload/signature field."),
+	link: t("Clickable text that opens a URL in a PDF viewer."),
+	line: t("A straight horizontal divider line."),
+	meta: t("Submission id, date, form title, or when the PDF was generated."),
+	pagenumber: t('Shows the page number, e.g. "Page 2 of 5".'),
+	qrcode: t("A scannable QR code for text or a URL (supports @ mentions)."),
+	rect: t("A filled and/or outlined box, e.g. a background panel."),
+	signature: t("Places the drawn signature from a signature field."),
+	static: t('Fixed text you write yourself — type "@" to insert an answer.'),
 };
 
 /** Icon shown for each zone type, on the canvas and in the zones list. */

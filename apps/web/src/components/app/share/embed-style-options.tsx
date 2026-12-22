@@ -1,5 +1,6 @@
 import type { FormDto } from "@StryveForms/api/lib/serialize";
 import { type EmbedStyle, STYLE_HOOKS } from "@StryveForms/forms/embed-style";
+import { t, tr } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
@@ -21,53 +22,59 @@ const DEFAULT = "";
 const SELECTS = [
 	{
 		id: "theme",
-		label: "Colour scheme",
+		label: t("Colour scheme"),
 		options: [
-			["light", "Light"],
-			["dark", "Dark"],
-			["auto", "Follow the visitor's device"],
+			["light", t("Light")],
+			["dark", t("Dark")],
+			["auto", t("Follow the visitor's device")],
 		],
 	},
 	{
 		id: "radius",
-		label: "Corners",
+		label: t("Corners"),
 		options: [
-			["none", "Square"],
-			["small", "Rounded"],
-			["full", "Pill"],
+			["none", t("Square")],
+			["small", t("Rounded")],
+			["full", t("Pill")],
 		],
 	},
 	{
 		id: "size",
-		label: "Input size",
+		label: t("Input size"),
 		options: [
-			["sm", "Small"],
-			["md", "Medium"],
-			["lg", "Large"],
+			["sm", t("Small")],
+			["md", t("Medium")],
+			["lg", t("Large")],
 		],
 	},
 	{
 		id: "width",
-		label: "Width",
+		label: t("Width"),
 		options: [
-			["centered", "Centred column"],
-			["full", "Full width"],
+			["centered", t("Centred column")],
+			["full", t("Full width")],
 		],
 	},
 ] as const;
 
 const SWITCHES = [
 	{
-		description: "No card or page colour, so the website's background shows.",
+		description: t(
+			"No card or page colour, so the website's background shows."
+		),
 		id: "transparent",
-		label: "Transparent background",
+		label: t("Transparent background"),
 	},
 	{
-		description: "Useful when the page already has its own heading.",
+		description: t("Useful when the page already has its own heading."),
 		id: "hideTitle",
-		label: "Hide title",
+		label: t("Hide title"),
 	},
-	{ description: "Hide the form's logo.", id: "hideLogo", label: "Hide logo" },
+	{
+		description: t("Hide the form's logo."),
+		id: "hideLogo",
+		label: t("Hide logo"),
+	},
 ] as const;
 
 /**
@@ -105,10 +112,10 @@ export function EmbedStyleOptions({
 			>
 				<span>
 					<span className="block font-medium text-sm">
-						Style for this website
+						{t("Style for this website")}
 					</span>
 					<span className="block text-muted-foreground text-xs">
-						Override colours, font and layout in this embed code only.
+						{t("Override colours, font and layout in this embed code only.")}
 					</span>
 				</span>
 				<ChevronDownIcon
@@ -136,7 +143,7 @@ export function EmbedStyleOptions({
 									value={style[select.id] ?? DEFAULT}
 								>
 									<NativeSelectOption value={DEFAULT}>
-										Form default
+										{t("Form default")}
 									</NativeSelectOption>
 									{select.options.map(([value, label]) => (
 										<NativeSelectOption key={value} value={value}>
@@ -151,7 +158,7 @@ export function EmbedStyleOptions({
 					<div className="grid grid-cols-2 gap-3">
 						<div className="space-y-1.5">
 							<div className="flex items-center justify-between gap-2">
-								<Label htmlFor="embed-style-accent">Accent colour</Label>
+								<Label htmlFor="embed-style-accent">{t("Accent colour")}</Label>
 								<Switch
 									checked={style.accent !== undefined}
 									id="embed-style-accent"
@@ -168,23 +175,25 @@ export function EmbedStyleOptions({
 								/>
 							) : (
 								<p className="text-muted-foreground text-xs">
-									Using the form's colour ({form.color}).
+									{t("Using the form's colour ({color}).", {
+										color: form.color,
+									})}
 								</p>
 							)}
 						</div>
 						<div className="space-y-1.5">
-							<Label htmlFor="embed-style-font">Font</Label>
+							<Label htmlFor="embed-style-font">{t("Font")}</Label>
 							<Input
 								id="embed-style-font"
 								maxLength={60}
 								onChange={(event) =>
 									patch({ font: event.target.value.trim() || undefined })
 								}
-								placeholder={form.fontFamily ?? "Form default"}
+								placeholder={form.fontFamily ?? t("Form default")}
 								value={style.font ?? ""}
 							/>
 							<p className="text-muted-foreground text-xs">
-								Any Google Font, e.g. "Inter" or "Lora".
+								{t('Any Google Font, e.g. "Inter" or "Lora".')}
 							</p>
 						</div>
 					</div>
@@ -217,7 +226,7 @@ export function EmbedStyleOptions({
 							type="button"
 							variant="outline"
 						>
-							Reset to form defaults
+							{t("Reset to form defaults")}
 						</Button>
 					) : null}
 				</div>
@@ -245,7 +254,7 @@ export function EmbedCssEditor({ form }: { form: FormDto }) {
 				await queryClient.invalidateQueries({
 					queryKey: trpc.form.get.queryKey({ id: form.id }),
 				});
-				toast.success("Embed CSS saved");
+				toast.success(t("Embed CSS saved"));
 			},
 		})
 	);
@@ -259,9 +268,9 @@ export function EmbedCssEditor({ form }: { form: FormDto }) {
 				type="button"
 			>
 				<span>
-					<span className="block font-medium text-sm">Embed CSS</span>
+					<span className="block font-medium text-sm">{t("Embed CSS")}</span>
 					<span className="block text-muted-foreground text-xs">
-						Your own CSS, applied only when the form is embedded.
+						{t("Your own CSS, applied only when the form is embedded.")}
 					</span>
 				</span>
 				<ChevronDownIcon
@@ -272,7 +281,7 @@ export function EmbedCssEditor({ form }: { form: FormDto }) {
 			{open ? (
 				<div className="space-y-3 border-border border-t p-3">
 					<Textarea
-						aria-label="Embed CSS"
+						aria-label={t("Embed CSS")}
 						className="min-h-40 font-mono text-xs"
 						onChange={(event) => setCss(event.target.value)}
 						placeholder={
@@ -282,7 +291,7 @@ export function EmbedCssEditor({ form }: { form: FormDto }) {
 						value={css}
 					/>
 					<p className="text-muted-foreground text-xs">
-						Classes you can target:{" "}
+						{t("Classes you can target:")}{" "}
 						{STYLE_HOOKS.map((hook, index) => (
 							<span key={hook}>
 								<code className="rounded bg-muted px-1 py-0.5 font-mono">
@@ -291,12 +300,17 @@ export function EmbedCssEditor({ form }: { form: FormDto }) {
 								{index < STYLE_HOOKS.length - 1 ? " " : ""}
 							</span>
 						))}
-						. For one question, use{" "}
-						<code className="rounded bg-muted px-1 py-0.5 font-mono">
-							[data-field-name="Email"]
-						</code>
-						. CSS for every visitor, embedded or not, is in the form's Settings
-						→ Custom code.
+						{". "}
+						{tr(
+							'For one question, use <0>[data-field-name="Email"]</0>. CSS for every visitor, embedded or not, is in the form\'s Settings → Custom code.',
+							{
+								0: (text) => (
+									<code className="rounded bg-muted px-1 py-0.5 font-mono">
+										{text}
+									</code>
+								),
+							}
+						)}
 					</p>
 					<Button
 						className="w-full"
@@ -306,7 +320,7 @@ export function EmbedCssEditor({ form }: { form: FormDto }) {
 						}
 						type="button"
 					>
-						{save.isPending ? "Saving…" : "Save embed CSS"}
+						{save.isPending ? t("Saving…") : t("Save embed CSS")}
 					</Button>
 				</div>
 			) : null}

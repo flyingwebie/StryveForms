@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { z } from "zod";
@@ -18,6 +19,7 @@ import {
 	SETTINGS_GROUP_ORDER,
 	SETTINGS_SECTIONS,
 	SETTINGS_TABS,
+	type SettingsSectionGroup,
 } from "@/components/app/settings/settings-sections";
 import WorkspaceSettingsTab from "@/components/app/settings/workspace-tab";
 import SettingsShell, {
@@ -41,6 +43,12 @@ export const Route = createFileRoute("/_auth/dashboard/settings")({
 	validateSearch: searchSchema,
 });
 
+const GROUP_LABELS: Record<SettingsSectionGroup, string> = {
+	About: t("About"),
+	Personal: t("Personal"),
+	Workspace: t("Workspace"),
+};
+
 /** Hides a settings section from the nav+body unless its filter allows it. */
 function buildGroups(hidden: Set<(typeof TABS)[number]>): SettingsNavGroup[] {
 	return SETTINGS_GROUP_ORDER.map((group) => ({
@@ -52,7 +60,7 @@ function buildGroups(hidden: Set<(typeof TABS)[number]>): SettingsNavGroup[] {
 			label,
 			value,
 		})),
-		label: group,
+		label: GROUP_LABELS[group],
 	}));
 }
 
@@ -147,7 +155,7 @@ function RouteComponent() {
 			onValueChange={(value) =>
 				navigate({ search: { tab: value as (typeof TABS)[number] } })
 			}
-			title="Settings"
+			title={t("Settings")}
 			value={tab}
 		>
 			<SettingsTabContent

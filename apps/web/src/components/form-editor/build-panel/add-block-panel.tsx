@@ -1,4 +1,5 @@
 import { BLOCKS, type BlockDefinition } from "@StryveForms/forms/blocks";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -17,15 +18,15 @@ import { useEditor } from "../state/editor-context";
 
 /** Block sections, in the order they're listed. Shared with the ⌘K block picker. */
 export const BLOCK_CATEGORIES: { label: string; value: string }[] = [
-	{ label: "Input", value: "input" },
-	{ label: "Choice", value: "choice" },
-	{ label: "Advanced", value: "advanced" },
-	{ label: "Layout", value: "layout" },
-	{ label: "Media", value: "media" },
+	{ label: t("Input"), value: "input" },
+	{ label: t("Choice"), value: "choice" },
+	{ label: t("Advanced"), value: "advanced" },
+	{ label: t("Layout"), value: "layout" },
+	{ label: t("Media"), value: "media" },
 ];
 
 const ALL = "all";
-const CATEGORIES = [{ label: "All", value: ALL }, ...BLOCK_CATEGORIES];
+const CATEGORIES = [{ label: t("All"), value: ALL }, ...BLOCK_CATEGORIES];
 
 /** Blocks a form of this style can use, matching `search` (title or description) when given. */
 export function filterBlocks(
@@ -37,8 +38,8 @@ export function filterBlocks(
 		(block) =>
 			(block.availableIn as readonly string[]).includes(presentationStyle) &&
 			(!query ||
-				block.title.toLowerCase().includes(query) ||
-				block.description.toLowerCase().includes(query))
+				t(block.title).toLowerCase().includes(query) ||
+				t(block.description).toLowerCase().includes(query))
 	);
 }
 
@@ -95,10 +96,10 @@ function PaletteBlockCard({
 				<div className="flex size-9 shrink-0 items-center justify-center rounded-md bg-primary-soft text-primary-soft-foreground">
 					<BlockIcon className="size-4.5" name={block.icon} />
 				</div>
-				<p className="font-medium text-xs">{block.title}</p>
+				<p className="font-medium text-xs">{t(block.title)}</p>
 			</TooltipTrigger>
 			<TooltipContent align="center" side="top">
-				{block.description}
+				{t(block.description)}
 			</TooltipContent>
 		</Tooltip>
 	);
@@ -184,7 +185,7 @@ export function AddBlockPanel() {
 			}}
 		>
 			<div className="flex items-center justify-between gap-2 border-b p-3">
-				<p className="font-medium text-sm">Add a block</p>
+				<p className="font-medium text-sm">{t("Add a block")}</p>
 				<Button
 					onClick={closeAddBlockPanel}
 					size="icon-xs"
@@ -200,7 +201,7 @@ export function AddBlockPanel() {
 					<Input
 						className="pl-7"
 						onChange={(e) => setSearch(e.target.value)}
-						placeholder="Search blocks…"
+						placeholder={t("Search blocks…")}
 						value={search}
 					/>
 				</div>
@@ -223,7 +224,7 @@ export function AddBlockPanel() {
 			<div className="flex-1 overflow-y-auto p-3 pt-1 pb-24">
 				{groups.length === 0 ? (
 					<p className="p-6 text-center text-muted-foreground text-xs">
-						No blocks match "{search}".
+						{t('No blocks match "{search}".', { search })}
 					</p>
 				) : (
 					<div className="flex flex-col gap-4">
@@ -250,7 +251,7 @@ export function AddBlockPanel() {
 			</div>
 			<div className="flex items-center gap-1.5 border-t p-3 text-muted-foreground text-xs">
 				<GripVerticalIcon className="size-3.5 shrink-0" />
-				Drag onto the canvas, or click to add at the end
+				{t("Drag onto the canvas, or click to add at the end")}
 			</div>
 		</div>
 	);

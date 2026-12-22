@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -8,15 +9,16 @@ import {
 import { Input } from "@StryveForms/ui/components/input";
 import { Link } from "@tanstack/react-router";
 import { ArrowLeftIcon, EyeIcon, SaveIcon, Undo2Icon } from "lucide-react";
+import { dateLocale } from "@/lib/i18n";
 import type { RouterOutputs } from "@/utils/trpc";
 
 type Submission = RouterOutputs["submission"]["list"]["items"][number];
 
 function saveLabel({ dirty, saving }: { dirty: boolean; saving: boolean }) {
 	if (saving) {
-		return "Saving…";
+		return t("Saving…");
 	}
-	return dirty ? "Save changes" : "Saved";
+	return dirty ? t("Save changes") : t("Saved");
 }
 
 /** Top bar: back link, editable name, undo, preview (with a submission picker), save. */
@@ -51,8 +53,8 @@ export default function EditorToolbar({
 		? new Date(
 				submissions.find((s) => s.id === previewSubmissionId)?.createdAt ??
 					Date.now()
-			).toLocaleString()
-		: "Sample data";
+			).toLocaleString(dateLocale())
+		: t("Sample data");
 
 	return (
 		<div className="flex items-center gap-3 border-b px-4 py-2">
@@ -72,33 +74,33 @@ export default function EditorToolbar({
 				disabled={!canUndo}
 				onClick={onUndo}
 				size="icon-sm"
-				title="Undo"
+				title={t("Undo")}
 				variant="ghost"
 			>
 				<Undo2Icon />
 			</Button>
 			<div className="flex-1" />
-			<span className="text-muted-foreground text-sm">Preview data</span>
+			<span className="text-muted-foreground text-sm">{t("Preview data")}</span>
 			<DropdownMenu>
 				<DropdownMenuTrigger render={<Button size="sm" variant="outline" />}>
 					{selectedLabel}
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end">
 					<DropdownMenuItem onClick={() => onPreviewSubmissionChange(null)}>
-						Sample data
+						{t("Sample data")}
 					</DropdownMenuItem>
 					{submissions.map((submission) => (
 						<DropdownMenuItem
 							key={submission.id}
 							onClick={() => onPreviewSubmissionChange(submission.id)}
 						>
-							{new Date(submission.createdAt).toLocaleString()}
+							{new Date(submission.createdAt).toLocaleString(dateLocale())}
 						</DropdownMenuItem>
 					))}
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<Button onClick={onPreview} size="sm" variant="outline">
-				<EyeIcon /> Preview
+				<EyeIcon /> {t("Preview")}
 			</Button>
 			<Button disabled={!dirty || saving} onClick={onSave} size="sm">
 				<SaveIcon /> {saveLabel({ dirty, saving })}

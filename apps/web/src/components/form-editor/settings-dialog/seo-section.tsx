@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Input } from "@StryveForms/ui/components/input";
 import { Textarea } from "@StryveForms/ui/components/textarea";
 import { ImageIcon } from "lucide-react";
@@ -19,7 +20,7 @@ function SearchPreview({
 	return (
 		<div className="flex flex-col gap-1 rounded-lg border border-border bg-muted/30 p-3">
 			<span className="text-muted-foreground text-xs">
-				Search result preview
+				{t("Search result preview")}
 			</span>
 			<span className="truncate text-muted-foreground text-xs">{url}</span>
 			<span className="truncate font-medium text-primary text-sm">{title}</span>
@@ -44,14 +45,14 @@ export function SeoSection() {
 
 	return (
 		<fieldset className="flex flex-col gap-8" disabled={readOnly}>
-			<SettingsSection title="SEO">
+			<SettingsSection title={t("SEO")}>
 				<SettingsFullRow>
 					<SearchPreview description={description} title={title} url={url} />
 				</SettingsFullRow>
 				<SettingsRow
-					description="Shown in browser tabs and search results."
+					description={t("Shown in browser tabs and search results.")}
 					htmlFor="seo-title"
-					label="Meta title"
+					label={t("Meta title")}
 				>
 					<Input
 						id="seo-title"
@@ -60,9 +61,9 @@ export function SeoSection() {
 					/>
 				</SettingsRow>
 				<SettingsRow
-					description="Appears below the title in search results."
+					description={t("Appears below the title in search results.")}
 					htmlFor="seo-description"
-					label="Meta description"
+					label={t("Meta description")}
 				>
 					<Textarea
 						id="seo-description"
@@ -71,8 +72,8 @@ export function SeoSection() {
 					/>
 				</SettingsRow>
 				<SettingsRow
-					description="Shown when the link is shared."
-					label="Social thumbnail"
+					description={t("Shown when the link is shared.")}
+					label={t("Social thumbnail")}
 				>
 					<div className="flex justify-end">
 						{seo.page_thumbnail ? (
@@ -93,17 +94,24 @@ export function SeoSection() {
 						<UploadButton
 							accept="image/*"
 							label={
-								seo.page_thumbnail ? "Replace thumbnail" : "Upload thumbnail"
+								seo.page_thumbnail
+									? t("Replace thumbnail")
+									: t("Upload thumbnail")
 							}
 							onUploaded={(url_) => patchSeo({ page_thumbnail: url_ })}
 						/>
 					</div>
 				</SettingsRow>
-				<SettingsRow description="Shown in the browser tab." label="Favicon">
+				<SettingsRow
+					description={t("Shown in the browser tab.")}
+					label={t("Favicon")}
+				>
 					<div className="flex justify-end">
 						<UploadButton
 							accept="image/*"
-							label={seo.page_favicon ? "Replace favicon" : "Upload favicon"}
+							label={
+								seo.page_favicon ? t("Replace favicon") : t("Upload favicon")
+							}
 							onUploaded={(url_) => patchSeo({ page_favicon: url_ })}
 						/>
 					</div>

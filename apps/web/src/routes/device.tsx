@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	InputOTP,
@@ -51,7 +52,7 @@ function RouteComponent() {
 		event.preventDefault();
 		const formatted = code.trim().replace(NON_CODE_CHARS, "").toUpperCase();
 		if (formatted.length < 8) {
-			setError("Enter the code shown in your terminal.");
+			setError(t("Enter the code shown in your terminal."));
 			return;
 		}
 		setLoading(true);
@@ -63,7 +64,9 @@ function RouteComponent() {
 		if (verifyError) {
 			setError(
 				verifyError.error_description ??
-					"That code is invalid or has expired. Check your terminal and try again."
+					t(
+						"That code is invalid or has expired. Check your terminal and try again."
+					)
 			);
 			return;
 		}
@@ -83,10 +86,10 @@ function RouteComponent() {
 						</span>
 						<div className="space-y-1">
 							<h1 className="font-semibold text-xl tracking-tight">
-								Connect a device
+								{t("Connect a device")}
 							</h1>
 							<p className="text-muted-foreground text-sm">
-								Enter the code shown on your TV, CLI, or device screen.
+								{t("Enter the code shown on your TV, CLI, or device screen.")}
 							</p>
 						</div>
 					</div>
@@ -123,7 +126,7 @@ function RouteComponent() {
 					{error ? <p className="text-destructive text-sm">{error}</p> : null}
 
 					<Button className="w-full" disabled={loading} type="submit">
-						{loading ? "Checking…" : "Continue"}
+						{loading ? t("Checking…") : t("Continue")}
 					</Button>
 				</form>
 			</div>
