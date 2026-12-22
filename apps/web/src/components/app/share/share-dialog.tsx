@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Dialog,
 	DialogContent,
@@ -37,9 +38,9 @@ export default function ShareDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="max-h-[90vh] min-w-0 overflow-y-auto overflow-x-hidden sm:max-w-[min(72rem,calc(100vw-2rem))]">
 				<DialogHeader>
-					<DialogTitle>Share this form</DialogTitle>
+					<DialogTitle>{t("Share this form")}</DialogTitle>
 					<DialogDescription>
-						Send the link, share it on social, or embed it anywhere.
+						{t("Send the link, share it on social, or embed it anywhere.")}
 					</DialogDescription>
 				</DialogHeader>
 				{formQuery.data ? (

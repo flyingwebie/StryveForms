@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { XIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
@@ -72,10 +73,12 @@ export default function LogoPlacementPreview({
 	return (
 		<div className="space-y-4 rounded-2xl bg-subtle p-4">
 			<p className="font-semibold text-sm">
-				Where it appears · {isDark ? "dark mode" : "light mode"}
+				{t("Where it appears · {value}", {
+					value: isDark ? t("dark mode") : t("light mode"),
+				})}
 			</p>
 
-			<Placement label="Sidebar">
+			<Placement label={t("Sidebar")}>
 				<div
 					className={`rounded-xl border p-3 ${surface.border}`}
 					style={{ backgroundColor: surface.app }}
@@ -100,7 +103,7 @@ export default function LogoPlacementPreview({
 				</div>
 			</Placement>
 
-			<Placement label="Buttons & links">
+			<Placement label={t("Buttons & links")}>
 				<div
 					className={`flex items-center gap-3 rounded-xl border p-3 ${surface.border}`}
 					style={{ backgroundColor: surface.panel }}
@@ -109,15 +112,15 @@ export default function LogoPlacementPreview({
 						className="rounded-lg px-3 py-1.5 font-medium text-xs"
 						style={{ backgroundColor: color, color: readableForeground(color) }}
 					>
-						Publish
+						{t("Publish")}
 					</span>
 					<span className="font-medium text-xs underline" style={{ color }}>
-						View form
+						{t("View form")}
 					</span>
 				</div>
 			</Placement>
 
-			<Placement label="Sign-in page">
+			<Placement label={t("Sign-in page")}>
 				<div
 					className="space-y-3 rounded-xl p-4"
 					style={{
@@ -138,7 +141,7 @@ export default function LogoPlacementPreview({
 				</div>
 			</Placement>
 
-			<Placement label="Browser tab">
+			<Placement label={t("Browser tab")}>
 				<div
 					className={`flex items-center gap-2 rounded-t-lg border border-b-0 px-3 py-2 text-xs ${surface.border} ${surface.text}`}
 					style={{ backgroundColor: surface.panel }}
@@ -151,12 +154,14 @@ export default function LogoPlacementPreview({
 						name={value.name}
 						size="sm"
 					/>
-					<span className="min-w-0 flex-1 truncate">{value.name} · Forms</span>
+					<span className="min-w-0 flex-1 truncate">
+						{t("{name} · Forms", { name: value.name })}
+					</span>
 					<XIcon className="size-3 opacity-50" />
 				</div>
 			</Placement>
 
-			<Placement label="Collapsed sidebar · form editor">
+			<Placement label={t("Collapsed sidebar · form editor")}>
 				<div className="flex items-center gap-3">
 					<div
 						className={`rounded-xl border p-2 ${surface.border}`}
@@ -172,8 +177,8 @@ export default function LogoPlacementPreview({
 					</div>
 					<p className="text-muted-foreground text-xs">
 						{icon
-							? "Uses your app icon."
-							: "No app icon yet: showing a fallback."}
+							? t("Uses your app icon.")
+							: t("No app icon yet: showing a fallback.")}
 					</p>
 				</div>
 			</Placement>

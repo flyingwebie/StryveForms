@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Switch } from "@StryveForms/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LockIcon } from "lucide-react";
@@ -9,20 +10,20 @@ import { useTRPC } from "@/utils/trpc";
 
 type CapabilityRole = "readonly" | "user";
 const ROLE_COLUMNS: { label: string; role: CapabilityRole }[] = [
-	{ label: "Member", role: "user" },
-	{ label: "Read only", role: "readonly" },
+	{ label: t("Member"), role: "user" },
+	{ label: t("Read only"), role: "readonly" },
 ];
 
 /** Presentational-only grouping of the flat capability list, matching the design. */
 const CAPABILITY_GROUPS: { keys: string[]; label: string }[] = [
 	{
 		keys: ["view_forms", "edit_forms", "delete_forms", "publish_forms"],
-		label: "Content",
+		label: t("Content"),
 	},
-	{ keys: ["manage_submissions"], label: "Submissions" },
+	{ keys: ["manage_submissions"], label: t("Submissions") },
 	{
 		keys: ["manage_integrations", "manage_pdf_templates", "use_ai_assistant"],
-		label: "Integrations & AI",
+		label: t("Integrations & AI"),
 	},
 	{
 		keys: [
@@ -32,7 +33,7 @@ const CAPABILITY_GROUPS: { keys: string[]; label: string }[] = [
 			"import_data",
 			"export_workspace",
 		],
-		label: "Workspace",
+		label: t("Workspace"),
 	},
 ];
 
@@ -69,7 +70,9 @@ export default function RolesSettingsTab({
 
 	if (!permissions.data) {
 		return (
-			<p className="text-muted-foreground text-sm">Loading permissions…</p>
+			<p className="text-muted-foreground text-sm">
+				{t("Loading permissions…")}
+			</p>
 		);
 	}
 
@@ -89,14 +92,14 @@ export default function RolesSettingsTab({
 		<div className="space-y-6">
 			{!isAdmin && (
 				<p className="text-muted-foreground text-sm">
-					Only workspace admins can change these permissions.
+					{t("Only workspace admins can change these permissions.")}
 				</p>
 			)}
 
 			<div className="grid grid-cols-[1fr_repeat(3,96px)] items-center gap-x-4 border-border border-b pb-3 sm:grid-cols-[1fr_repeat(3,120px)]">
 				<span />
 				<span className="flex items-center justify-center gap-1 font-medium text-muted-foreground text-xs">
-					Admin <LockIcon className="size-3" />
+					{t("Admin")} <LockIcon className="size-3" />
 				</span>
 				{ROLE_COLUMNS.map((column) => (
 					<span
@@ -124,10 +127,10 @@ export default function RolesSettingsTab({
 								>
 									<div>
 										<p className="font-medium text-[13px]">
-											{capability.label}
+											{t(capability.label)}
 										</p>
 										<p className="text-subtle-foreground text-xs">
-											{capability.description}
+											{t(capability.description)}
 										</p>
 									</div>
 									<div className="flex justify-center">

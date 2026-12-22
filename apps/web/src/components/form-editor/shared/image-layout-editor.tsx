@@ -1,4 +1,5 @@
 import type { BlockImage } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Field, FieldLabel } from "@StryveForms/ui/components/field";
 import { Input } from "@StryveForms/ui/components/input";
 import { Slider } from "@StryveForms/ui/components/slider";
@@ -12,18 +13,19 @@ import { ImageLayoutPreview } from "../design/illustrations";
 import { OptionCard, OptionCardGrid } from "../design/option-card";
 
 const LAYOUT_LABELS: Record<string, string> = {
-	"split-left": "Split left",
-	"split-right": "Split right",
-	stack: "Stack",
-	wallpaper: "Wallpaper",
+	"split-left": t("Split left"),
+	"split-right": t("Split right"),
+	stack: t("Stack"),
+	wallpaper: t("Wallpaper"),
 };
 
 const LAYOUT_DESCRIPTIONS: Record<string, string> = {
-	"split-left": "Image fills the left half of the screen, full height.",
-	"split-right": "Image fills the right half of the screen, full height.",
-	stack: "Image sits above the question.",
-	wallpaper:
-		"Image fills the background, dimmed so the question stays readable.",
+	"split-left": t("Image fills the left half of the screen, full height."),
+	"split-right": t("Image fills the right half of the screen, full height."),
+	stack: t("Image sits above the question."),
+	wallpaper: t(
+		"Image fills the background, dimmed so the question stays readable."
+	),
 };
 
 /**
@@ -70,14 +72,16 @@ export function ImageLayoutEditor({
 			/>
 			{image.credit ? (
 				<p className="text-muted-foreground text-xs">
-					Picked from Unsplash — "Photo by {image.credit.name} on Unsplash"
-					shows automatically wherever this image appears.
+					{t(
+						'Picked from Unsplash — "Photo by {name} on Unsplash" shows automatically wherever this image appears.',
+						{ name: image.credit.name }
+					)}
 				</p>
 			) : null}
 			{image.url ? (
 				<>
 					<Field>
-						<FieldLabel>Layout</FieldLabel>
+						<FieldLabel>{t("Layout")}</FieldLabel>
 						<OptionCardGrid>
 							{FOCUSED_IMAGE_LAYOUTS.map((option) => (
 								<OptionCard
@@ -94,19 +98,21 @@ export function ImageLayoutEditor({
 						</p>
 					</Field>
 					<Field>
-						<FieldLabel htmlFor={`${idPrefix}-image-alt`}>Alt text</FieldLabel>
+						<FieldLabel htmlFor={`${idPrefix}-image-alt`}>
+							{t("Alt text")}
+						</FieldLabel>
 						<Input
 							id={`${idPrefix}-image-alt`}
 							onChange={(e) => onChange({ alt: e.target.value })}
-							placeholder="Describe the image for screen readers"
+							placeholder={t("Describe the image for screen readers")}
 							value={image.alt ?? ""}
 						/>
 						<p className="text-muted-foreground text-xs">
-							Read aloud by screen readers instead of the picture.
+							{t("Read aloud by screen readers instead of the picture.")}
 						</p>
 					</Field>
 					<Field>
-						<FieldLabel>Focal point — horizontal</FieldLabel>
+						<FieldLabel>{t("Focal point — horizontal")}</FieldLabel>
 						<Slider
 							max={100}
 							min={0}
@@ -120,7 +126,7 @@ export function ImageLayoutEditor({
 						/>
 					</Field>
 					<Field>
-						<FieldLabel>Focal point — vertical</FieldLabel>
+						<FieldLabel>{t("Focal point — vertical")}</FieldLabel>
 						<Slider
 							max={100}
 							min={0}
@@ -133,12 +139,13 @@ export function ImageLayoutEditor({
 							value={[image.focal_point?.y ?? 50]}
 						/>
 						<p className="text-muted-foreground text-xs">
-							Keeps the important part of the image visible when it's cropped
-							(split/wallpaper layouts).
+							{t(
+								"Keeps the important part of the image visible when it's cropped (split/wallpaper layouts)."
+							)}
 						</p>
 					</Field>
 					<Field>
-						<FieldLabel>Brightness</FieldLabel>
+						<FieldLabel>{t("Brightness")}</FieldLabel>
 						<Slider
 							max={100}
 							min={-100}

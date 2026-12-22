@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Card,
 	CardContent,
@@ -6,6 +7,8 @@ import {
 } from "@StryveForms/ui/components/card";
 import { format } from "date-fns";
 import { InboxIcon, type LucideIcon, StarIcon } from "lucide-react";
+import { dateLocale } from "@/lib/i18n";
+import { countLabel } from "@/lib/labels";
 
 interface DistributionItem {
 	count: number;
@@ -30,7 +33,7 @@ export interface FieldSummary {
 /** Small centered placeholder for a card with nothing to show yet. */
 function EmptyMini({
 	icon: Icon = InboxIcon,
-	text = "No answers yet",
+	text = t("No answers yet"),
 }: {
 	icon?: LucideIcon;
 	text?: string;
@@ -61,7 +64,11 @@ function DistributionBar({
 	return (
 		<div
 			className="group/bar space-y-1 rounded-md"
-			title={`${item.value}: ${item.count.toLocaleString()} (${item.percentage}% of answers)`}
+			title={t("{value}: {count} ({percentage}% of answers)", {
+				value: item.value,
+				count: item.count.toLocaleString(dateLocale()),
+				percentage: item.percentage,
+			})}
 		>
 			<div className="flex items-baseline justify-between gap-3 text-sm">
 				<span
@@ -70,7 +77,7 @@ function DistributionBar({
 					{item.value}
 				</span>
 				<span className="shrink-0 font-mono text-muted-foreground text-xs tabular-nums">
-					{item.count.toLocaleString()} · {item.percentage}%
+					{item.count.toLocaleString(dateLocale())} · {item.percentage}%
 				</span>
 			</div>
 			<div className="h-2 w-full rounded-full bg-muted">
@@ -105,15 +112,15 @@ function NumericStats({ data }: { data: Record<string, unknown> }) {
 	return (
 		<div className="grid grid-cols-3 gap-2">
 			<div className="space-y-1">
-				<p className="text-muted-foreground text-xs">Average</p>
+				<p className="text-muted-foreground text-xs">{t("Average")}</p>
 				<p className="font-semibold text-lg">{average ?? "—"}</p>
 			</div>
 			<div className="space-y-1">
-				<p className="text-muted-foreground text-xs">Min</p>
+				<p className="text-muted-foreground text-xs">{t("Min")}</p>
 				<p className="font-semibold text-lg">{min ?? "—"}</p>
 			</div>
 			<div className="space-y-1">
-				<p className="text-muted-foreground text-xs">Max</p>
+				<p className="text-muted-foreground text-xs">{t("Max")}</p>
 				<p className="font-semibold text-lg">{max ?? "—"}</p>
 			</div>
 		</div>
@@ -143,7 +150,9 @@ function RatingAverageBadge({ average }: { average: number }) {
 					<RatingStarIcon filled={i < rounded} key={i} />
 				))}
 			</div>
-			<span className="font-medium text-sm">{average} avg</span>
+			<span className="font-medium text-sm">
+				{t("{average} avg", { average })}
+			</span>
 		</div>
 	);
 }
@@ -205,13 +214,15 @@ function TextSamples({ data }: { data: Record<string, unknown> }) {
 						className="truncate rounded-lg bg-muted px-3 py-2 text-sm"
 						key={value}
 					>
-						{value || <span className="text-muted-foreground">(empty)</span>}
+						{value || (
+							<span className="text-muted-foreground">{t("(empty)")}</span>
+						)}
 					</li>
 				))}
 			</ul>
 			{total > values.length ? (
 				<p className="text-muted-foreground text-xs">
-					+{total - values.length} more
+					{t("+{total} more", { total: total - values.length })}
 				</p>
 			) : null}
 		</div>
@@ -235,11 +246,11 @@ function DateSummary({ data }: { data: Record<string, unknown> }) {
 	return (
 		<dl className="grid grid-cols-2 gap-2 text-sm">
 			<div>
-				<dt className="text-muted-foreground text-xs">Earliest</dt>
+				<dt className="text-muted-foreground text-xs">{t("Earliest")}</dt>
 				<dd>{formatSummaryDate(data.earliest as string | undefined)}</dd>
 			</div>
 			<div>
-				<dt className="text-muted-foreground text-xs">Latest</dt>
+				<dt className="text-muted-foreground text-xs">{t("Latest")}</dt>
 				<dd>{formatSummaryDate(data.latest as string | undefined)}</dd>
 			</div>
 		</dl>
@@ -270,10 +281,6 @@ function SummaryBody({ summary }: { summary: FieldSummary }) {
 	}
 }
 
-function answeredLabel(count: number): string {
-	return `${count.toLocaleString()} ${count === 1 ? "answer" : "answers"}`;
-}
-
 export default function FieldSummaryCard({
 	summary,
 }: {
@@ -290,9 +297,9 @@ export default function FieldSummaryCard({
 				<div className="min-w-0 space-y-0.5">
 					<CardTitle className="leading-snug">{summary.name}</CardTitle>
 					<p className="text-muted-foreground text-xs">
-						{answeredLabel(summary.answeredCount)}
+						{countLabel(summary.answeredCount, "answer")}
 						{fromText
-							? ` · grouped from free-text answers (${summary.data.distinctCount as number} distinct)`
+							? ` ${t("· grouped from free-text answers ({distinctCount} distinct)", { distinctCount: summary.data.distinctCount as number })}`
 							: ""}
 					</p>
 				</div>

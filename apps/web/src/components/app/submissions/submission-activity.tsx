@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
 import { formatDistanceToNow } from "date-fns";
@@ -86,7 +87,7 @@ export default function SubmissionActivity({
 	if (!activity) {
 		return (
 			<p className="text-muted-foreground text-sm">
-				Couldn't load activity for this submission.
+				{t("Couldn't load activity for this submission.")}
 			</p>
 		);
 	}
@@ -98,14 +99,14 @@ export default function SubmissionActivity({
 			<TimelineRow
 				icon={<CheckCircle2Icon className="size-4" />}
 				time={relative(activity.createdAt)}
-				title="Submitted"
+				title={t("Submitted")}
 				tone="success"
 			/>
 			{edited ? (
 				<TimelineRow
 					icon={<PencilIcon className="size-4" />}
 					time={relative(activity.updatedAt)}
-					title="Edited"
+					title={t("Edited")}
 				/>
 			) : null}
 			{activity.events.map((event) => (
@@ -122,16 +123,20 @@ export default function SubmissionActivity({
 					time={relative(event.createdAt)}
 					title={
 						event.type === "success"
-							? `Sent to ${event.integrationName}`
-							: `${event.integrationName} failed`
+							? t("Sent to {integrationName}", {
+									integrationName: event.integrationName,
+								})
+							: t("{integrationName} failed", {
+									integrationName: event.integrationName,
+								})
 					}
 					tone={event.type === "error" ? "error" : "success"}
 				/>
 			))}
 			{activity.events.length === 0 && !edited ? (
 				<p className="flex items-center gap-1.5 text-muted-foreground text-xs">
-					<MailIcon className="size-3.5" /> No integration deliveries recorded
-					for this submission.
+					<MailIcon className="size-3.5" />{" "}
+					{t("No integration deliveries recorded for this submission.")}
 				</p>
 			) : null}
 		</div>

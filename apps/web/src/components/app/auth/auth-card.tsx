@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Tabs,
 	TabsContent,
@@ -16,16 +17,18 @@ interface Heading {
 	title: string;
 }
 
-const HEADINGS: Record<Tab, Heading> = {
-	"sign-in": {
-		subtitle: "Sign in to manage your forms and responses.",
-		title: "Welcome back",
-	},
-	"sign-up": {
-		subtitle: "It only takes a minute to get started.",
-		title: "Create your account",
-	},
-};
+function defaultHeadings(): Record<Tab, Heading> {
+	return {
+		"sign-in": {
+			subtitle: t("Sign in to manage your forms and responses."),
+			title: t("Welcome back"),
+		},
+		"sign-up": {
+			subtitle: t("It only takes a minute to get started."),
+			title: t("Create your account"),
+		},
+	};
+}
 
 /** Who an invite link is for: the card then greets them and only offers that address. */
 export interface AuthCardInvite {
@@ -36,11 +39,18 @@ export interface AuthCardInvite {
 
 function inviteHeadings(invite: AuthCardInvite): Record<Tab, Heading> {
 	const subtitle = invite.inviterName
-		? `${invite.inviterName} invited ${invite.email} to join ${invite.workspaceName}.`
-		: `${invite.email} was invited to join ${invite.workspaceName}.`;
+		? t("{inviterName} invited {email} to join {workspaceName}.", {
+				inviterName: invite.inviterName,
+				email: invite.email,
+				workspaceName: invite.workspaceName,
+			})
+		: t("{email} was invited to join {workspaceName}.", {
+				email: invite.email,
+				workspaceName: invite.workspaceName,
+			});
 	return {
-		"sign-in": { subtitle, title: "Sign in to accept your invite" },
-		"sign-up": { subtitle, title: "Create your account to join" },
+		"sign-in": { subtitle, title: t("Sign in to accept your invite") },
+		"sign-up": { subtitle, title: t("Create your account to join") },
 	};
 }
 
@@ -70,7 +80,7 @@ export default function AuthCard({
 	// While the sign-in form is showing its 2FA step, the card drops its own
 	// heading and tabs so the 2FA screen can own the whole card (see design).
 	const [twoFactorActive, setTwoFactorActive] = useState(false);
-	const heading = (invite ? inviteHeadings(invite) : HEADINGS)[tab];
+	const heading = (invite ? inviteHeadings(invite) : defaultHeadings())[tab];
 
 	return (
 		<div className="w-full rounded-2xl border bg-card p-6 text-card-foreground shadow-black/5 shadow-xl sm:p-8 dark:shadow-black/40">
@@ -92,8 +102,8 @@ export default function AuthCard({
 				>
 					{twoFactorActive ? null : (
 						<TabsList className="grid w-full grid-cols-2">
-							<TabsTrigger value="sign-in">Sign in</TabsTrigger>
-							<TabsTrigger value="sign-up">Create account</TabsTrigger>
+							<TabsTrigger value="sign-in">{t("Sign in")}</TabsTrigger>
+							<TabsTrigger value="sign-up">{t("Create account")}</TabsTrigger>
 						</TabsList>
 					)}
 					<TabsContent
@@ -118,8 +128,9 @@ export default function AuthCard({
 					/>
 					{twoFactorActive ? null : (
 						<p className="rounded-lg bg-muted px-3 py-2 text-center text-muted-foreground text-xs">
-							New accounts are by invitation only. Ask an administrator to
-							invite you.
+							{t(
+								"New accounts are by invitation only. Ask an administrator to invite you."
+							)}
 						</p>
 					)}
 				</div>

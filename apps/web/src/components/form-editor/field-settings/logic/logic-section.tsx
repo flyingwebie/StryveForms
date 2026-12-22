@@ -1,6 +1,7 @@
 import { isLayoutType } from "@StryveForms/forms/blocks";
 import type { LogicAction } from "@StryveForms/forms/logic";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Field,
@@ -27,20 +28,23 @@ import { allowedActionsFor } from "./operators";
 export type Visibility = "always" | "hidden" | "hide-when" | "show-when";
 
 const VISIBILITY_CHOICES: { label: string; value: Visibility }[] = [
-	{ label: "Always show", value: "always" },
-	{ label: "Show only when…", value: "show-when" },
-	{ label: "Hide when…", value: "hide-when" },
-	{ label: "Always hidden", value: "hidden" },
+	{ label: t("Always show"), value: "always" },
+	{ label: t("Show only when…"), value: "show-when" },
+	{ label: t("Hide when…"), value: "hide-when" },
+	{ label: t("Always hidden"), value: "hidden" },
 ];
 
 const VISIBILITY_HINTS: Record<Visibility, string> = {
-	always: "Everyone sees this field.",
-	hidden:
-		"Nobody sees it. Useful for values filled from the URL or by other logic.",
-	"hide-when":
-		"Visible until the conditions below are met. A hidden field's answer isn't saved.",
-	"show-when":
-		"Hidden until the conditions below are met. While hidden it isn't required, and its answer isn't saved.",
+	always: t("Everyone sees this field."),
+	hidden: t(
+		"Nobody sees it. Useful for values filled from the URL or by other logic."
+	),
+	"hide-when": t(
+		"Visible until the conditions below are met. A hidden field's answer isn't saved."
+	),
+	"show-when": t(
+		"Hidden until the conditions below are met. While hidden it isn't required, and its answer isn't saved."
+	),
 };
 
 const SHOW_HIDE: LogicAction[] = ["show-block", "hide-block"];
@@ -54,10 +58,10 @@ export function visibilityOf(field: FormField): Visibility {
 }
 
 const ACTION_HINTS: Record<string, string> = {
-	"disable-block": "Field stays visible but respondents can't edit it.",
-	"enable-block": "Re-enables a field that starts disabled.",
-	"make-it-optional": "Respondents can submit without answering it.",
-	"require-answer": "Respondents must answer before submitting.",
+	"disable-block": t("Field stays visible but respondents can't edit it."),
+	"enable-block": t("Re-enables a field that starts disabled."),
+	"make-it-optional": t("Respondents can submit without answering it."),
+	"require-answer": t("Respondents must answer before submitting."),
 };
 
 export function LogicSection({ field }: { field: FormField }) {
@@ -98,17 +102,19 @@ export function LogicSection({ field }: { field: FormField }) {
 		updateField(field.id, { logic: { ...logic, actions: nextActions } });
 	}
 
-	let conditionsTitle = "When these conditions are met";
+	let conditionsTitle = t("When these conditions are met");
 	if (visibility === "show-when") {
-		conditionsTitle = "Show this field when";
+		conditionsTitle = t("Show this field when");
 	} else if (visibility === "hide-when") {
-		conditionsTitle = "Hide this field when";
+		conditionsTitle = t("Hide this field when");
 	}
 
 	return (
 		<FieldSet>
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-visibility`}>Visibility</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-visibility`}>
+					{t("Visibility")}
+				</FieldLabel>
 				<NativeSelect
 					className="w-full"
 					id={`${field.id}-visibility`}
@@ -135,9 +141,15 @@ export function LogicSection({ field }: { field: FormField }) {
 				/>
 				{conditional && !logic.conditions ? (
 					<p className="text-amber-600 text-xs dark:text-amber-400">
-						Add a condition, e.g. "Do you want to share any photos" equals
-						"Yes". Until then the field is{" "}
-						{visibility === "show-when" ? "always hidden" : "always visible"}.
+						{t(
+							'Add a condition, e.g. "Do you want to share any photos" equals "Yes". Until then the field is {value}.',
+							{
+								value:
+									visibility === "show-when"
+										? t("always hidden")
+										: t("always visible"),
+							}
+						)}
 					</p>
 				) : null}
 			</div>
@@ -145,7 +157,7 @@ export function LogicSection({ field }: { field: FormField }) {
 			{logic.conditions && otherActions.length > 0 ? (
 				<FieldSet className="gap-3">
 					<p className="font-medium text-sm">
-						{conditional ? "Also, when they're met" : "Then"}
+						{conditional ? t("Also, when they're met") : t("Then")}
 					</p>
 					{otherActions.map((action) => (
 						<Field key={action.value} orientation="horizontal">

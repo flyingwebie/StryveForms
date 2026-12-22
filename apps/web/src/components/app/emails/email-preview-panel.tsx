@@ -1,4 +1,5 @@
 import type { EmailTemplateId } from "@StryveForms/emails/preview";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -77,11 +78,14 @@ export function EmailPreviewPanel({
 	return (
 		<div className="space-y-3 self-start lg:sticky lg:top-6">
 			<p className="font-medium text-subtle-foreground text-xs uppercase tracking-wide">
-				Live preview
+				{t("Live preview")}
 			</p>
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<Select
-					items={templates.map((t) => ({ label: t.name, value: t.id }))}
+					items={templates.map((option) => ({
+						label: t(option.name),
+						value: option.id,
+					}))}
 					onValueChange={(v) => v && setTemplate(v as EmailTemplateId)}
 					value={template}
 				>
@@ -89,9 +93,9 @@ export function EmailPreviewPanel({
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						{templates.map((t) => (
-							<SelectItem key={t.id} value={t.id}>
-								{t.name}
+						{templates.map((option) => (
+							<SelectItem key={option.id} value={option.id}>
+								{t(option.name)}
 							</SelectItem>
 						))}
 					</SelectContent>
@@ -101,7 +105,7 @@ export function EmailPreviewPanel({
 						<Button
 							onClick={() => setColorScheme("light")}
 							size="icon-sm"
-							title="Preview in light mode"
+							title={t("Preview in light mode")}
 							variant={colorScheme === "light" ? "secondary" : "ghost"}
 						>
 							<SunIcon />
@@ -112,8 +116,8 @@ export function EmailPreviewPanel({
 							size="icon-sm"
 							title={
 								darkModeDisabled
-									? "Dark mode support is turned off for this design"
-									: "Preview in dark mode"
+									? t("Dark mode support is turned off for this design")
+									: t("Preview in dark mode")
 							}
 							variant={colorScheme === "dark" ? "secondary" : "ghost"}
 						>
@@ -124,7 +128,7 @@ export function EmailPreviewPanel({
 						<Button
 							onClick={() => setWidth("desktop")}
 							size="icon-sm"
-							title="Desktop width"
+							title={t("Desktop width")}
 							variant={width === "desktop" ? "secondary" : "ghost"}
 						>
 							<MonitorIcon />
@@ -132,7 +136,7 @@ export function EmailPreviewPanel({
 						<Button
 							onClick={() => setWidth("mobile")}
 							size="icon-sm"
-							title="Mobile width"
+							title={t("Mobile width")}
 							variant={width === "mobile" ? "secondary" : "ghost"}
 						>
 							<SmartphoneIcon />
@@ -147,15 +151,15 @@ export function EmailPreviewPanel({
 			>
 				<div className="space-y-1 border-border border-b bg-muted/30 p-3 text-xs">
 					<p>
-						<span className="text-muted-foreground">From: </span>
+						<span className="text-muted-foreground">{t("From:")} </span>
 						{from}
 					</p>
 					<p>
-						<span className="text-muted-foreground">To: </span>
+						<span className="text-muted-foreground">{t("To:")} </span>
 						{to}
 					</p>
 					<p>
-						<span className="text-muted-foreground">Subject: </span>
+						<span className="text-muted-foreground">{t("Subject:")} </span>
 						{preview?.subject ?? "…"}
 					</p>
 					<p className="text-muted-foreground">{preview?.preheader}</p>
@@ -168,7 +172,7 @@ export function EmailPreviewPanel({
 						key={colorScheme}
 						sandbox=""
 						srcDoc={preview.html}
-						title="Email preview"
+						title={t("Email preview")}
 					/>
 				) : (
 					<Skeleton className="h-[560px] w-full rounded-none" />
@@ -177,21 +181,27 @@ export function EmailPreviewPanel({
 
 			<div className="flex items-center gap-2 rounded-lg border border-border p-3">
 				<Input
-					aria-label="Send test email to"
+					aria-label={t("Send test email to")}
 					onChange={(e) => setTestTo(e.target.value)}
 					placeholder={toPlaceholder}
 					type="email"
 					value={state.testTo}
 				/>
 				<Button disabled={sending} onClick={onSendTest} variant="outline">
-					{sending ? "Sending…" : "Send test email"}
+					{sending ? t("Sending…") : t("Send test email")}
 				</Button>
 			</div>
 			<p className="text-subtle-foreground text-xs">
-				Sends the current draft (unsaved changes included) using this template's
-				sample data.{" "}
-				{note ??
-					"If SMTP isn't configured, it's logged on the server instead of delivered."}
+				{t(
+					"Sends the current draft (unsaved changes included) using this template's sample data. {note}",
+					{
+						note:
+							note ??
+							t(
+								"If SMTP isn't configured, it's logged on the server instead of delivered."
+							),
+					}
+				)}
 			</p>
 		</div>
 	);

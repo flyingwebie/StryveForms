@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -25,9 +26,9 @@ import { useTRPC } from "@/utils/trpc";
 const NO_FORM = "none";
 
 const VISIBILITY_LABELS: Record<string, string> = {
-	closed: "Closed",
-	draft: "Draft",
-	public: "Live",
+	closed: t("Closed"),
+	draft: t("Draft"),
+	public: t("Live"),
 };
 
 /** Starts a new chat, optionally pinned to one form so the assistant has that context right away. */
@@ -67,21 +68,24 @@ export function NewChatDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader>
-					<DialogTitle>New chat</DialogTitle>
+					<DialogTitle>{t("New chat")}</DialogTitle>
 					<DialogDescription>
-						Start a conversation with the assistant, optionally scoped to one
-						form.
+						{t(
+							"Start a conversation with the assistant, optionally scoped to one form."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="space-y-2">
-					<Label htmlFor="new-chat-search">Form context (optional)</Label>
+					<Label htmlFor="new-chat-search">
+						{t("Form context (optional)")}
+					</Label>
 					<div className="relative">
 						<SearchIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
 						<Input
 							className="pl-8"
 							id="new-chat-search"
 							onChange={(event) => setFormSearch(event.target.value)}
-							placeholder="Search…"
+							placeholder={t("Search…")}
 							value={formSearch}
 						/>
 					</div>
@@ -96,7 +100,7 @@ export function NewChatDialog({
 						>
 							<SparklesIcon className="size-4 shrink-0 text-muted-foreground" />
 							<span className="flex-1 font-medium text-sm">
-								No form — general chat
+								{t("No form — general chat")}
 							</span>
 							{formId === NO_FORM ? (
 								<CheckIcon className="size-4 shrink-0 text-primary" />
@@ -121,8 +125,15 @@ export function NewChatDialog({
 											{form.title}
 										</span>
 										<span className="text-subtle-foreground text-xs">
-											{fieldsCount} field{fieldsCount === 1 ? "" : "s"} ·{" "}
-											{VISIBILITY_LABELS[form.visibility] ?? form.visibility}
+											{t(
+												"{fieldsCount, plural, one {# field} other {# fields}} · {value}",
+												{
+													fieldsCount,
+													value:
+														VISIBILITY_LABELS[form.visibility] ??
+														form.visibility,
+												}
+											)}
 										</span>
 									</span>
 									{selected ? (
@@ -139,7 +150,7 @@ export function NewChatDialog({
 						type="button"
 						variant="outline"
 					>
-						Cancel
+						{t("Cancel")}
 					</Button>
 					<Button
 						disabled={create.isPending}
@@ -150,7 +161,8 @@ export function NewChatDialog({
 							})
 						}
 					>
-						<SparklesIcon /> {create.isPending ? "Starting…" : "Start chat"}
+						<SparklesIcon />{" "}
+						{create.isPending ? t("Starting…") : t("Start chat")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

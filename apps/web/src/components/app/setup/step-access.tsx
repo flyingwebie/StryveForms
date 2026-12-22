@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
@@ -11,14 +12,15 @@ import { useTRPC } from "@/utils/trpc";
 
 const ACCESS_OPTIONS = [
 	{
-		description:
-			"Anyone with an account on this instance can create or join a workspace.",
-		label: "Open",
+		description: t(
+			"Anyone can sign up on this instance and create a workspace."
+		),
+		label: t("Open to everyone"),
 		value: "open" as const,
 	},
 	{
-		description: "New members must be invited by a workspace admin.",
-		label: "Invite-only",
+		description: t("New members must be invited by a workspace admin."),
+		label: t("Invite-only"),
 		value: "closed" as const,
 	},
 ];
@@ -70,7 +72,7 @@ export default function SetupStepAccess({
 	return (
 		<div className="space-y-6">
 			<fieldset className="space-y-2">
-				<Label>Who can create an account?</Label>
+				<Label>{t("Who can create an account?")}</Label>
 				<div className="grid gap-2 sm:grid-cols-2">
 					{ACCESS_OPTIONS.map((option) => {
 						const selected = registrationMode === option.value;
@@ -105,7 +107,7 @@ export default function SetupStepAccess({
 
 			<div className="space-y-2">
 				<Label htmlFor="setup-domain-input">
-					Allowed email domains (optional)
+					{t("Allowed email domains (optional)")}
 				</Label>
 				<div className="flex flex-wrap items-center gap-2 rounded-lg border border-input p-2">
 					{domains.map((domain) => (
@@ -115,7 +117,7 @@ export default function SetupStepAccess({
 						>
 							{domain}
 							<button
-								aria-label={`Remove ${domain}`}
+								aria-label={t("Remove {domain}", { domain })}
 								onClick={() =>
 									setDomains((prev) => prev.filter((d) => d !== domain))
 								}
@@ -135,16 +137,18 @@ export default function SetupStepAccess({
 						value={domainDraft}
 					/>
 					<Button onClick={addDomain} size="xs" type="button" variant="ghost">
-						<PlusIcon /> Add domain
+						<PlusIcon /> {t("Add domain")}
 					</Button>
 				</div>
 				<p className="text-muted-foreground text-xs">
-					Press enter after each domain. Leave empty to allow any domain.
+					{t("Press enter after each domain. Leave empty to allow any domain.")}
 				</p>
 			</div>
 
 			<div className="space-y-2">
-				<Label htmlFor="setup-support-email">Support email (optional)</Label>
+				<Label htmlFor="setup-support-email">
+					{t("Support email (optional)")}
+				</Label>
 				<Input
 					id="setup-support-email"
 					onChange={(event) => setSupportEmail(event.target.value)}
@@ -155,7 +159,7 @@ export default function SetupStepAccess({
 
 			<div className="flex justify-between">
 				<Button onClick={onBack} type="button" variant="outline">
-					Back
+					{t("Back")}
 				</Button>
 				<Button
 					disabled={update.isPending}
@@ -168,7 +172,7 @@ export default function SetupStepAccess({
 					}
 					type="button"
 				>
-					{update.isPending ? "Saving…" : "Continue"}
+					{update.isPending ? t("Saving…") : t("Continue")}
 				</Button>
 			</div>
 		</div>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 /** Real share-intent URLs for each network, built from the form's public link. */
 export interface SocialLink {
 	bg: string;
@@ -16,7 +17,7 @@ export function buildSocialLinks(
 		{
 			bg: "#475569",
 			id: "email",
-			name: "Email",
+			name: t("Email"),
 			url: `mailto:?subject=${encodedTitle}&body=${encodeURIComponent(`${title}\n${shareUrl}`)}`,
 		},
 		{
@@ -34,7 +35,7 @@ export function buildSocialLinks(
 		{
 			bg: "#1877f2",
 			id: "facebook",
-			name: "Facebook",
+			name: t("Facebook"),
 			url: `https://www.facebook.com/sharer/sharer.php?u=${encodedUrl}`,
 		},
 		{

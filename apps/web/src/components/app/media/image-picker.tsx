@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -67,14 +68,14 @@ function ImagePicker({
 						render={
 							trigger ?? (
 								<Button size="sm" type="button" variant="outline">
-									{value ? "Replace image" : "Choose image"}
+									{value ? t("Replace image") : t("Choose image")}
 								</Button>
 							)
 						}
 					/>
 					<DialogContent className="sm:max-w-3xl">
 						<DialogHeader>
-							<DialogTitle>Choose an image</DialogTitle>
+							<DialogTitle>{t("Choose an image")}</DialogTitle>
 						</DialogHeader>
 						<Tabs
 							onValueChange={(value_) => setTab(value_ as ImagePickerTab)}
@@ -84,9 +85,9 @@ function ImagePicker({
 								className="w-full justify-start border-b"
 								variant="line"
 							>
-								<TabsTrigger value="upload">Upload</TabsTrigger>
-								<TabsTrigger value="library">Library</TabsTrigger>
-								<TabsTrigger value="unsplash">Unsplash</TabsTrigger>
+								<TabsTrigger value="upload">{t("Upload")}</TabsTrigger>
+								<TabsTrigger value="library">{t("Library")}</TabsTrigger>
+								<TabsTrigger value="unsplash">{t("Unsplash")}</TabsTrigger>
 							</TabsList>
 							<TabsContent className="pt-1" value="upload">
 								<UploadTab
@@ -111,7 +112,7 @@ function ImagePicker({
 						type="button"
 						variant="ghost"
 					>
-						Remove
+						{t("Remove")}
 					</Button>
 				) : null}
 			</div>

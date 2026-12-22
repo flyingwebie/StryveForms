@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Command,
 	CommandDialog,
@@ -63,7 +64,7 @@ export function BlockPickerDialog() {
 	return (
 		<CommandDialog
 			className="sm:max-w-2xl"
-			description="Search for a block to add to the form."
+			description={t("Search for a block to add to the form.")}
 			onOpenChange={(next) => {
 				setOpen(next);
 				if (!next) {
@@ -71,16 +72,18 @@ export function BlockPickerDialog() {
 				}
 			}}
 			open={open}
-			title="Add a block"
+			title={t("Add a block")}
 		>
 			<Command shouldFilter={false}>
 				<CommandInput
 					onValueChange={setSearch}
-					placeholder="Search blocks…"
+					placeholder={t("Search blocks…")}
 					value={search}
 				/>
 				<CommandList className="max-h-[min(32rem,70vh)]">
-					<CommandEmpty>No blocks match "{search}".</CommandEmpty>
+					<CommandEmpty>
+						{t('No blocks match "{search}".', { search })}
+					</CommandEmpty>
 					{groups.map((group) => (
 						<CommandGroup heading={group.label} key={group.value}>
 							{group.blocks.map((block) => (
@@ -94,9 +97,9 @@ export function BlockPickerDialog() {
 										<BlockIcon className="size-4" name={block.icon} />
 									</div>
 									<div className="flex min-w-0 flex-col gap-0.5">
-										<span className="font-medium">{block.title}</span>
+										<span className="font-medium">{t(block.title)}</span>
 										<span className="truncate text-muted-foreground text-xs">
-											{block.description}
+											{t(block.description)}
 										</span>
 									</div>
 								</CommandItem>

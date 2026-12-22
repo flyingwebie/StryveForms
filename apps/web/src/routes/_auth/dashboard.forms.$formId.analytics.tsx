@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Card,
 	CardContent,
@@ -22,6 +23,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Bar, BarChart, CartesianGrid, XAxis } from "recharts";
+import { dateLocale } from "@/lib/i18n";
 
 import { useTRPC } from "@/utils/trpc";
 
@@ -32,8 +34,8 @@ export const Route = createFileRoute(
 });
 
 const CHART_CONFIG = {
-	submissions: { color: "var(--chart-2)", label: "Submissions" },
-	views: { color: "var(--chart-1)", label: "Views" },
+	submissions: { color: "var(--chart-2)", label: t("Submissions") },
+	views: { color: "var(--chart-1)", label: t("Views") },
 };
 
 const RANGES = [7, 30, 90] as const;
@@ -89,12 +91,13 @@ function TrafficRow({
 	percentage: number;
 	value: string;
 }) {
+	const source = value === "Unknown" ? t("Unknown") : value;
 	return (
 		<div className="space-y-1.5">
 			<div className="flex items-center justify-between gap-2 text-sm">
-				<span className="truncate">{value}</span>
+				<span className="truncate">{source}</span>
 				<span className="shrink-0">
-					{count.toLocaleString()}{" "}
+					{count.toLocaleString(dateLocale())}{" "}
 					<span className="text-muted-foreground">{percentage}%</span>
 				</span>
 			</div>
@@ -114,7 +117,7 @@ function TrafficList({
 	items: { count: number; percentage: number; value: string }[];
 }) {
 	if (items.length === 0) {
-		return <p className="text-muted-foreground text-sm">No data yet</p>;
+		return <p className="text-muted-foreground text-sm">{t("No data yet")}</p>;
 	}
 	return (
 		<div className="space-y-3">
@@ -139,25 +142,29 @@ function RouteComponent() {
 			<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
 				<Tile
 					icon={EyeIcon}
-					label="Views"
+					label={t("Views")}
 					value={String(overview.data?.views ?? "—")}
 				/>
 				<Tile
 					icon={InboxIcon}
-					label="Submissions"
+					label={t("Submissions")}
 					value={String(overview.data?.submissions ?? "—")}
 				/>
 				<Tile
 					icon={CheckCircle2Icon}
-					label="Completion rate"
+					label={t("Completion rate")}
 					value={overview.data ? `${overview.data.completionRate}%` : "—"}
 				/>
 				<Tile
 					icon={TimerIcon}
-					label="Avg. completion time"
+					label={t("Avg. completion time")}
 					value={
 						overview.data?.averageCompletionSeconds
-							? `${Math.round(overview.data.averageCompletionSeconds / 60)} min`
+							? t("{minutes} min", {
+									minutes: Math.round(
+										overview.data.averageCompletionSeconds / 60
+									),
+								})
 							: "—"
 					}
 				/>
@@ -165,7 +172,7 @@ function RouteComponent() {
 
 			<Card>
 				<CardHeader className="flex-row items-center justify-between">
-					<CardTitle>Traffic over time</CardTitle>
+					<CardTitle>{t("Traffic over time")}</CardTitle>
 					<Tabs
 						onValueChange={(value) =>
 							setDays(Number(value) as (typeof RANGES)[number])
@@ -175,7 +182,7 @@ function RouteComponent() {
 						<TabsList>
 							{RANGES.map((range) => (
 								<TabsTrigger key={range} value={String(range)}>
-									{range} days
+									{t("{range} days", { range })}
 								</TabsTrigger>
 							))}
 						</TabsList>
@@ -185,11 +192,11 @@ function RouteComponent() {
 					<div className="flex items-center gap-4">
 						<ChartLegendSwatch
 							colorVar={CHART_CONFIG.views.color}
-							label="Views"
+							label={t("Views")}
 						/>
 						<ChartLegendSwatch
 							colorVar={CHART_CONFIG.submissions.color}
-							label="Submissions"
+							label={t("Submissions")}
 						/>
 					</div>
 					{/* biome-ignore lint/suspicious/noUnnecessaryConditions: isLoading is a runtime query-status flag */}
@@ -206,7 +213,7 @@ function RouteComponent() {
 									axisLine={false}
 									dataKey="date"
 									tickFormatter={(value: string) =>
-										new Date(value).toLocaleDateString(undefined, {
+										new Date(value).toLocaleDateString(dateLocale(), {
 											day: "numeric",
 											month: "short",
 										})
@@ -235,7 +242,7 @@ function RouteComponent() {
 			<div className="grid gap-4 sm:grid-cols-2">
 				<Card>
 					<CardHeader>
-						<CardTitle>Traffic sources</CardTitle>
+						<CardTitle>{t("Traffic sources")}</CardTitle>
 					</CardHeader>
 					<CardContent>
 						<TrafficList items={traffic.data?.sources ?? []} />
@@ -243,7 +250,7 @@ function RouteComponent() {
 				</Card>
 				<Card>
 					<CardHeader>
-						<CardTitle>Countries</CardTitle>
+						<CardTitle>{t("Countries")}</CardTitle>
 					</CardHeader>
 					<CardContent>
 						<TrafficList items={traffic.data?.countries ?? []} />

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLinkIcon, GitBranchIcon } from "lucide-react";
 
@@ -20,7 +21,7 @@ export default function AboutSettingsTab() {
 					src="/brand/stryveforms-mark.svg"
 					width={40}
 				/>
-				<p className="font-semibold">StryveForms</p>
+				<p className="font-semibold">{t("StryveForms")}</p>
 				<p className="font-mono text-subtle-foreground text-xs">
 					v{APP_VERSION}
 				</p>
@@ -29,15 +30,17 @@ export default function AboutSettingsTab() {
 						className={`size-1.5 rounded-full ${health.data ? "bg-success" : "bg-destructive"}`}
 					/>
 					<span className={health.data ? "text-success" : "text-destructive"}>
-						{health.data ? "API connected" : "API unreachable"}
+						{health.data ? t("API connected") : t("API unreachable")}
 					</span>
 				</p>
 			</div>
 
 			<SettingsSection>
 				<SettingsRow
-					description="Licensed under the GNU AGPL-3.0. StryveForms is free, open-source software."
-					label="License"
+					description={t(
+						"Licensed under the GNU AGPL-3.0. StryveForms is free, open-source software."
+					)}
+					label={t("License")}
 				>
 					<a
 						className="flex items-center justify-end gap-1.5 text-sm hover:underline sm:justify-start"
@@ -45,12 +48,14 @@ export default function AboutSettingsTab() {
 						rel="noopener"
 						target="_blank"
 					>
-						<ExternalLinkIcon className="size-3.5" /> View license
+						<ExternalLinkIcon className="size-3.5" /> {t("View license")}
 					</a>
 				</SettingsRow>
 				<SettingsRow
-					description="Contribute, report issues, or self-host your own instance."
-					label="Source code"
+					description={t(
+						"Contribute, report issues, or self-host your own instance."
+					)}
+					label={t("Source code")}
 				>
 					<a
 						className="flex items-center justify-end gap-1.5 font-mono text-sm hover:underline sm:justify-start"
@@ -59,7 +64,7 @@ export default function AboutSettingsTab() {
 						target="_blank"
 					>
 						<GitBranchIcon className="size-3.5" />
-						github.com/flyingwebie/stryveforms
+						{t("github.com/flyingwebie/stryveforms")}
 					</a>
 				</SettingsRow>
 			</SettingsSection>

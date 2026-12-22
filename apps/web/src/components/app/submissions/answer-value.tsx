@@ -6,6 +6,7 @@ import {
 	isCheckedAnswer,
 	isFileField,
 } from "@StryveForms/forms/values";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { FileIcon, PlayIcon, StarIcon } from "lucide-react";
 import { useState } from "react";
@@ -39,7 +40,7 @@ function MediaThumb({ item, onOpen }: { item: MediaItem; onOpen: () => void }) {
 	const label = displayFileName(item.name);
 	return (
 		<button
-			aria-label={`Open ${label}`}
+			aria-label={t("Open {label}", { label })}
 			className="group relative flex cursor-zoom-in flex-col items-center gap-1"
 			onClick={onOpen}
 			type="button"
@@ -142,13 +143,13 @@ function SignatureAnswer({ value }: { value: unknown }) {
 	return (
 		<>
 			<button
-				aria-label="Open signature"
+				aria-label={t("Open signature")}
 				className="cursor-zoom-in"
 				onClick={() => setOpen(true)}
 				type="button"
 			>
 				<img
-					alt="Signature"
+					alt={t("Signature")}
 					className="h-24 max-w-full rounded-lg border border-border bg-white object-contain p-2"
 					height={96}
 					src={resolved.url}
@@ -157,7 +158,7 @@ function SignatureAnswer({ value }: { value: unknown }) {
 			</button>
 			<MediaLightbox
 				index={0}
-				items={[{ kind: "image", name: "Signature", url: resolved.url }]}
+				items={[{ kind: "image", name: t("Signature"), url: resolved.url }]}
 				onIndexChange={() => undefined}
 				onOpenChange={setOpen}
 				open={open}
@@ -249,7 +250,7 @@ function MatrixAnswer({ field, value }: { field: FormField; value: unknown }) {
 						<td className="bg-muted/50 p-2 font-medium">{row}</td>
 						<td className="p-2">
 							{isEmpty(answers[row]) ? (
-								<span className="text-muted-foreground">No answer</span>
+								<span className="text-muted-foreground">{t("No answer")}</span>
 							) : (
 								String(answers[row])
 							)}
@@ -264,11 +265,13 @@ function MatrixAnswer({ field, value }: { field: FormField; value: unknown }) {
 function PaymentAnswer({ value }: { value: unknown }) {
 	const paid = typeof value === "string" && value.startsWith("pi_");
 	if (!paid) {
-		return <span className="text-muted-foreground">No payment recorded</span>;
+		return (
+			<span className="text-muted-foreground">{t("No payment recorded")}</span>
+		);
 	}
 	return (
 		<div className="flex items-center gap-2">
-			<Badge variant="default">Paid</Badge>
+			<Badge variant="default">{t("Paid")}</Badge>
 			<span className="font-mono text-muted-foreground text-xs">
 				{String(value)}
 			</span>
@@ -277,7 +280,7 @@ function PaymentAnswer({ value }: { value: unknown }) {
 }
 
 function NoAnswer() {
-	return <span className="text-muted-foreground">No answer</span>;
+	return <span className="text-muted-foreground">{t("No answer")}</span>;
 }
 
 /** Plain text that keeps the respondent's line breaks (long text, rich text). */
@@ -387,7 +390,7 @@ export default function AnswerValue({
 	if (field.type === "checkbox") {
 		return (
 			<Badge variant={isCheckedAnswer(value) ? "default" : "outline"}>
-				{isCheckedAnswer(value) ? "Yes" : "No"}
+				{isCheckedAnswer(value) ? t("Yes") : t("No")}
 			</Badge>
 		);
 	}

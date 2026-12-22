@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 /**
  * Operator tables per field-value type, matching the switch in
  * `@StryveForms/forms/logic`'s `propertyConditionMet` so the UI never offers
@@ -22,71 +23,71 @@ export interface OperatorDef {
 
 const CONTENT_LENGTH: OperatorDef[] = [
 	{
-		label: "Length equals",
+		label: t("Length equals"),
 		value: "content_length_equals",
 		valueKind: "number",
 	},
 	{
-		label: "Length doesn't equal",
+		label: t("Length doesn't equal"),
 		value: "content_length_does_not_equal",
 		valueKind: "number",
 	},
 	{
-		label: "Length is greater than",
+		label: t("Length is greater than"),
 		value: "content_length_greater_than",
 		valueKind: "number",
 	},
 	{
-		label: "Length is at least",
+		label: t("Length is at least"),
 		value: "content_length_greater_than_or_equal_to",
 		valueKind: "number",
 	},
 	{
-		label: "Length is less than",
+		label: t("Length is less than"),
 		value: "content_length_less_than",
 		valueKind: "number",
 	},
 	{
-		label: "Length is at most",
+		label: t("Length is at most"),
 		value: "content_length_less_than_or_equal_to",
 		valueKind: "number",
 	},
 ];
 
 const EMPTY_OPS: OperatorDef[] = [
-	{ label: "Is empty", value: "is_empty", valueKind: "none" },
-	{ label: "Is not empty", value: "is_not_empty", valueKind: "none" },
+	{ label: t("Is empty"), value: "is_empty", valueKind: "none" },
+	{ label: t("Is not empty"), value: "is_not_empty", valueKind: "none" },
 ];
 
 const TEXT_OPS: OperatorDef[] = [
-	{ label: "Equals", value: "equals", valueKind: "text" },
-	{ label: "Doesn't equal", value: "does_not_equal", valueKind: "text" },
-	{ label: "Contains", value: "contains", valueKind: "text" },
-	{ label: "Doesn't contain", value: "does_not_contain", valueKind: "text" },
-	{ label: "Starts with", value: "starts_with", valueKind: "text" },
-	{ label: "Ends with", value: "ends_with", valueKind: "text" },
+	{ label: t("Equals"), value: "equals", valueKind: "text" },
+	{ label: t("Doesn't equal"), value: "does_not_equal", valueKind: "text" },
+	{ label: t("Contains"), value: "contains", valueKind: "text" },
+	{ label: t("Doesn't contain"), value: "does_not_contain", valueKind: "text" },
+	{ label: t("Starts with"), value: "starts_with", valueKind: "text" },
+	{ label: t("Ends with"), value: "ends_with", valueKind: "text" },
 	...EMPTY_OPS,
 	...CONTENT_LENGTH,
-	{ label: "Matches regex", value: "matches_regex", valueKind: "text" },
+	{ label: t("Matches regex"), value: "matches_regex", valueKind: "text" },
 	{
-		label: "Doesn't match regex",
+		label: t("Doesn't match regex"),
 		value: "does_not_match_regex",
 		valueKind: "text",
 	},
 ];
 
 const NUMBER_OPS: OperatorDef[] = [
-	{ label: "Equals", value: "equals", valueKind: "number" },
-	{ label: "Doesn't equal", value: "does_not_equal", valueKind: "number" },
-	{ label: "Greater than", value: "greater_than", valueKind: "number" },
+	{ label: t("Equals"), value: "equals", valueKind: "number" },
+	{ label: t("Doesn't equal"), value: "does_not_equal", valueKind: "number" },
+	{ label: t("Greater than"), value: "greater_than", valueKind: "number" },
 	{
-		label: "Greater than or equal to",
+		label: t("Greater than or equal to"),
 		value: "greater_than_or_equal_to",
 		valueKind: "number",
 	},
-	{ label: "Less than", value: "less_than", valueKind: "number" },
+	{ label: t("Less than"), value: "less_than", valueKind: "number" },
 	{
-		label: "Less than or equal to",
+		label: t("Less than or equal to"),
 		value: "less_than_or_equal_to",
 		valueKind: "number",
 	},
@@ -94,69 +95,73 @@ const NUMBER_OPS: OperatorDef[] = [
 ];
 
 const CHECKBOX_OPS: OperatorDef[] = [
-	{ label: "Is checked", value: "is_checked", valueKind: "none" },
-	{ label: "Is not checked", value: "is_not_checked", valueKind: "none" },
+	{ label: t("Is checked"), value: "is_checked", valueKind: "none" },
+	{ label: t("Is not checked"), value: "is_not_checked", valueKind: "none" },
 ];
 
 const SELECT_OPS: OperatorDef[] = [
-	{ label: "Equals", value: "equals", valueKind: "option" },
-	{ label: "Doesn't equal", value: "does_not_equal", valueKind: "option" },
+	{ label: t("Equals"), value: "equals", valueKind: "option" },
+	{ label: t("Doesn't equal"), value: "does_not_equal", valueKind: "option" },
 	...EMPTY_OPS,
 ];
 
 const MULTI_SELECT_OPS: OperatorDef[] = [
-	{ label: "Contains", value: "contains", valueKind: "options" },
-	{ label: "Doesn't contain", value: "does_not_contain", valueKind: "options" },
+	{ label: t("Contains"), value: "contains", valueKind: "options" },
+	{
+		label: t("Doesn't contain"),
+		value: "does_not_contain",
+		valueKind: "options",
+	},
 	...EMPTY_OPS,
 ];
 
 const DATE_OPS: OperatorDef[] = [
-	{ label: "Equals", value: "equals", valueKind: "date" },
-	{ label: "Is before", value: "before", valueKind: "date" },
-	{ label: "Is after", value: "after", valueKind: "date" },
-	{ label: "Is on or before", value: "on_or_before", valueKind: "date" },
-	{ label: "Is on or after", value: "on_or_after", valueKind: "date" },
+	{ label: t("Equals"), value: "equals", valueKind: "date" },
+	{ label: t("Is before"), value: "before", valueKind: "date" },
+	{ label: t("Is after"), value: "after", valueKind: "date" },
+	{ label: t("Is on or before"), value: "on_or_before", valueKind: "date" },
+	{ label: t("Is on or after"), value: "on_or_after", valueKind: "date" },
 	{
-		label: "Is within the next X days",
+		label: t("Is within the next X days"),
 		value: "within_next_x_days",
 		valueKind: "number",
 	},
 	{
-		label: "Is within the past X days",
+		label: t("Is within the past X days"),
 		value: "within_past_x_days",
 		valueKind: "number",
 	},
 	{
-		label: "Is at least X days from now",
+		label: t("Is at least X days from now"),
 		value: "at_least_x_days_from_now",
 		valueKind: "number",
 	},
 	{
-		label: "Was at least X days ago",
+		label: t("Was at least X days ago"),
 		value: "at_least_x_days_ago",
 		valueKind: "number",
 	},
-	{ label: "Is in the next week", value: "next_week", valueKind: "none" },
-	{ label: "Is in the next month", value: "next_month", valueKind: "none" },
-	{ label: "Is in the next year", value: "next_year", valueKind: "none" },
-	{ label: "Was in the past week", value: "past_week", valueKind: "none" },
-	{ label: "Was in the past month", value: "past_month", valueKind: "none" },
-	{ label: "Was in the past year", value: "past_year", valueKind: "none" },
+	{ label: t("Is in the next week"), value: "next_week", valueKind: "none" },
+	{ label: t("Is in the next month"), value: "next_month", valueKind: "none" },
+	{ label: t("Is in the next year"), value: "next_year", valueKind: "none" },
+	{ label: t("Was in the past week"), value: "past_week", valueKind: "none" },
+	{ label: t("Was in the past month"), value: "past_month", valueKind: "none" },
+	{ label: t("Was in the past year"), value: "past_year", valueKind: "none" },
 	...EMPTY_OPS,
 ];
 
 const FILE_OPS: OperatorDef[] = [...EMPTY_OPS];
 
 const MATRIX_OPS: OperatorDef[] = [
-	{ label: "Equals", value: "equals", valueKind: "none" },
-	{ label: "Doesn't equal", value: "does_not_equal", valueKind: "none" },
-	{ label: "Contains", value: "contains", valueKind: "none" },
-	{ label: "Doesn't contain", value: "does_not_contain", valueKind: "none" },
+	{ label: t("Equals"), value: "equals", valueKind: "none" },
+	{ label: t("Doesn't equal"), value: "does_not_equal", valueKind: "none" },
+	{ label: t("Contains"), value: "contains", valueKind: "none" },
+	{ label: t("Doesn't contain"), value: "does_not_contain", valueKind: "none" },
 ];
 
 const PAYMENT_OPS: OperatorDef[] = [
-	{ label: "Has paid", value: "paid", valueKind: "none" },
-	{ label: "Hasn't paid", value: "not_paid", valueKind: "none" },
+	{ label: t("Has paid"), value: "paid", valueKind: "none" },
+	{ label: t("Hasn't paid"), value: "not_paid", valueKind: "none" },
 ];
 
 /**
@@ -167,12 +172,12 @@ const PAYMENT_OPS: OperatorDef[] = [
  */
 const EXISTS_IN_SUBMISSIONS_OPS: OperatorDef[] = [
 	{
-		label: "Already exists in submissions",
+		label: t("Already exists in submissions"),
 		value: "exists_in_submissions",
 		valueKind: "none",
 	},
 	{
-		label: "Doesn't exist in submissions yet",
+		label: t("Doesn't exist in submissions yet"),
 		value: "does_not_exist_in_submissions",
 		valueKind: "none",
 	},
@@ -252,12 +257,12 @@ export function operatorsForFieldType(
 }
 
 export const LOGIC_ACTIONS: { label: string; value: string }[] = [
-	{ label: "Show this field", value: "show-block" },
-	{ label: "Hide this field", value: "hide-block" },
-	{ label: "Require an answer", value: "require-answer" },
-	{ label: "Make it optional", value: "make-it-optional" },
-	{ label: "Disable this field", value: "disable-block" },
-	{ label: "Enable this field", value: "enable-block" },
+	{ label: t("Show this field"), value: "show-block" },
+	{ label: t("Hide this field"), value: "hide-block" },
+	{ label: t("Require an answer"), value: "require-answer" },
+	{ label: t("Make it optional"), value: "make-it-optional" },
+	{ label: t("Disable this field"), value: "disable-block" },
+	{ label: t("Enable this field"), value: "enable-block" },
 ];
 
 /**
@@ -274,8 +279,8 @@ export function allowedActionsFor(
 	options: { isLayoutBlock?: boolean } = {}
 ): { label: string; value: string }[] {
 	const showOrHide = field.hidden
-		? { label: "Show this field", value: "show-block" }
-		: { label: "Hide this field", value: "hide-block" };
+		? { label: t("Show this field"), value: "show-block" }
+		: { label: t("Hide this field"), value: "hide-block" };
 
 	// Layout blocks (text, page break, divider, image, video, audio, code)
 	// only support show/hide: `layout-block && hidden => ['show-block']`,
@@ -288,13 +293,13 @@ export function allowedActionsFor(
 	const actions: { label: string; value: string }[] = [showOrHide];
 	actions.push(
 		field.required
-			? { label: "Make it optional", value: "make-it-optional" }
-			: { label: "Require an answer", value: "require-answer" }
+			? { label: t("Make it optional"), value: "make-it-optional" }
+			: { label: t("Require an answer"), value: "require-answer" }
 	);
 	actions.push(
 		field.disabled
-			? { label: "Enable this field", value: "enable-block" }
-			: { label: "Disable this field", value: "disable-block" }
+			? { label: t("Enable this field"), value: "enable-block" }
+			: { label: t("Disable this field"), value: "disable-block" }
 	);
 	return actions;
 }

@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -18,11 +19,11 @@ export interface SimpleCondition {
 
 const OPERATORS = [
 	{ label: "equals", needsValue: true, value: "equals" },
-	{ label: "does not equal", needsValue: true, value: "does_not_equal" },
+	{ label: t("does not equal"), needsValue: true, value: "does_not_equal" },
 	{ label: "contains", needsValue: true, value: "contains" },
-	{ label: "does not contain", needsValue: true, value: "does_not_contain" },
-	{ label: "is empty", needsValue: false, value: "is_empty" },
-	{ label: "is not empty", needsValue: false, value: "is_not_empty" },
+	{ label: t("does not contain"), needsValue: true, value: "does_not_contain" },
+	{ label: t("is empty"), needsValue: false, value: "is_empty" },
+	{ label: t("is not empty"), needsValue: false, value: "is_not_empty" },
 ];
 
 /** A single "only send if <field> <operator> <value>" condition. */
@@ -48,7 +49,7 @@ export default function ConditionPicker({
 				size="sm"
 				variant="outline"
 			>
-				Only send if…
+				{t("Only send if…")}
 			</Button>
 		);
 	}
@@ -59,7 +60,7 @@ export default function ConditionPicker({
 	return (
 		<div className="flex flex-wrap items-center gap-2 rounded-xl bg-muted/50 p-3">
 			<span className="shrink-0 text-muted-foreground text-sm">
-				Only send if
+				{t("Only send if")}
 			</span>
 			<Select
 				items={fields.map((field) => ({ label: field.name, value: field.id }))}
@@ -69,7 +70,7 @@ export default function ConditionPicker({
 				value={condition.fieldId}
 			>
 				<SelectTrigger className="w-40">
-					<SelectValue placeholder="Field" />
+					<SelectValue placeholder={t("Field")} />
 				</SelectTrigger>
 				<SelectContent>
 					{fields.map((field) => (
@@ -103,7 +104,7 @@ export default function ConditionPicker({
 					onChange={(event) =>
 						onChange({ ...condition, value: event.target.value })
 					}
-					placeholder="Value"
+					placeholder={t("Value")}
 					value={condition.value}
 				/>
 			) : null}

@@ -1,8 +1,9 @@
+import { msg, t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { ShieldCheck, Sparkles, Zap } from "lucide-react";
 import type { ReactNode } from "react";
-
 import InstanceLogo from "@/components/app/instance-logo";
+import LanguageSelect from "@/components/app/language-select";
 import PoweredBy from "@/components/app/powered-by";
 import {
 	DEFAULT_HERO_SUBTITLE,
@@ -15,11 +16,11 @@ import MockForm from "./mock-form";
 const DEFAULT_PRIMARY_COLOR = "#7c3aed";
 
 const FEATURES = [
-	{ icon: Zap, text: "Publish a branded form in minutes" },
-	{ icon: Sparkles, text: "Match your workspace's colors and fonts" },
+	{ icon: Zap, text: msg("Publish a branded form in minutes") },
+	{ icon: Sparkles, text: msg("Match your workspace's colors and fonts") },
 	{
 		icon: ShieldCheck,
-		text: "Self-hosted — your submissions never leave home",
+		text: msg("Self-hosted — your submissions never leave home"),
 	},
 ];
 
@@ -32,8 +33,8 @@ const SHELL_SIZES = {
 
 function BrandPanel() {
 	const instance = useInstance();
-	const heroTitle = instance?.heroTitle || DEFAULT_HERO_TITLE;
-	const heroSubtitle = instance?.heroSubtitle || DEFAULT_HERO_SUBTITLE;
+	const heroTitle = instance?.heroTitle || t(DEFAULT_HERO_TITLE);
+	const heroSubtitle = instance?.heroSubtitle || t(DEFAULT_HERO_SUBTITLE);
 	const isDefaultBrand =
 		!instance?.primaryColor ||
 		instance.primaryColor.toLowerCase() === DEFAULT_PRIMARY_COLOR;
@@ -72,7 +73,7 @@ function BrandPanel() {
 							<span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white">
 								<Icon className="size-4" />
 							</span>
-							{text}
+							{t(text)}
 						</li>
 					))}
 				</ul>
@@ -114,7 +115,8 @@ export default function AuthShell({
 					</div>
 					<div className={cn("w-full", SHELL_SIZES[size])}>{children}</div>
 				</main>
-				<footer className="relative z-10 flex justify-center pb-8">
+				<footer className="relative z-10 flex flex-col items-center gap-4 pb-8">
+					<LanguageSelect />
 					<PoweredBy />
 				</footer>
 			</div>

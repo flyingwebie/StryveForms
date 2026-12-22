@@ -1,10 +1,12 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { DownloadIcon } from "lucide-react";
-
 import { apiBase } from "@/lib/api-url";
+import { dateLocale } from "@/lib/i18n";
+import { countLabel, jobStatusLabel } from "@/lib/labels";
 
-import { formatBytes, plural } from "../import/format";
+import { formatBytes } from "../import/format";
 import { useBackupJobs } from "./backup-rpc";
 
 const STATUS_VARIANT: Record<
@@ -27,12 +29,12 @@ function expiryLabel(expiresAt: string | null | undefined): string | null {
 	}
 	const days = Math.ceil((new Date(expiresAt).getTime() - Date.now()) / DAY_MS);
 	if (days <= 0) {
-		return "Deleted";
+		return t("Deleted");
 	}
 	if (days === 1) {
-		return "Deleted tomorrow";
+		return t("Deleted tomorrow");
 	}
-	return `Deleted in ${days} days`;
+	return t("Deleted in {days} days", { days });
 }
 
 /**
@@ -56,7 +58,7 @@ export default function ExportHistory({
 
 	return (
 		<div className="space-y-2">
-			<h3 className="font-semibold text-base">Export history</h3>
+			<h3 className="font-semibold text-base">{t("Export history")}</h3>
 			<div className="divide-y divide-border overflow-hidden rounded-xl border border-border">
 				{exportJobs.map((job) => {
 					const expiry = expiryLabel(job.expiresAt);
@@ -67,11 +69,8 @@ export default function ExportHistory({
 						>
 							<div className="min-w-0">
 								<div className="flex items-center gap-2">
-									<Badge
-										className="capitalize"
-										variant={STATUS_VARIANT[job.status] ?? "neutral"}
-									>
-										{job.status}
+									<Badge variant={STATUS_VARIANT[job.status] ?? "neutral"}>
+										{jobStatusLabel(job.status)}
 									</Badge>
 									{job.sizeBytes ? (
 										<span className="font-mono text-subtle-foreground text-xs">
@@ -80,7 +79,7 @@ export default function ExportHistory({
 									) : null}
 								</div>
 								<p className="mt-0.5 text-subtle-foreground text-xs">
-									{new Date(job.createdAt).toLocaleString()}
+									{new Date(job.createdAt).toLocaleString(dateLocale())}
 									{expiry ? ` · ${expiry}` : ""}
 								</p>
 							</div>
@@ -94,7 +93,7 @@ export default function ExportHistory({
 									size="sm"
 									variant="outline"
 								>
-									<DownloadIcon /> Download
+									<DownloadIcon /> {t("Download")}
 								</Button>
 							) : null}
 						</div>
@@ -102,8 +101,9 @@ export default function ExportHistory({
 				})}
 			</div>
 			<p className="text-subtle-foreground text-xs">
-				{plural(exportJobs.length, "export")} · finished files are deleted
-				automatically after 7 days.
+				{t("{count} · finished files are deleted automatically after 7 days.", {
+					count: countLabel(exportJobs.length, "export"),
+				})}
 			</p>
 		</div>
 	);

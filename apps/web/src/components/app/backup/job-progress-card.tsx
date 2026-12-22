@@ -2,9 +2,11 @@ import {
 	isJobActive,
 	isJobUnsuccessful,
 } from "@StryveForms/api/lib/job-lifecycle";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Progress } from "@StryveForms/ui/components/progress";
 import { CheckCircle2Icon, Loader2Icon, XCircleIcon } from "lucide-react";
+import { dateLocale } from "@/lib/i18n";
 
 import type { BackupJob } from "./contract";
 
@@ -19,16 +21,18 @@ function percent(done: number, total: number) {
 }
 
 const STATUS_TITLES: Record<string, string> = {
-	cancelled: "Cancelled",
-	completed: "Finished",
-	failed: "Failed",
-	pending: "Waiting to start",
-	running: "Working on it",
+	cancelled: t("Cancelled"),
+	completed: t("Finished"),
+	failed: t("Failed"),
+	pending: t("Waiting to start"),
+	running: t("Working on it"),
 };
 
-function titleCase(key: string): string {
-	return key.charAt(0).toUpperCase() + key.slice(1);
-}
+const ENTITY_LABELS: Record<string, string> = {
+	files: t("Files"),
+	forms: t("Forms"),
+	submissions: t("Submissions"),
+};
 
 /**
  * Shared "a backup job is running" card: status, one progress bar per
@@ -60,7 +64,7 @@ export default function JobProgressCard({
 					<XCircleIcon className="size-5 text-destructive" />
 				) : null}
 				<h2 className="font-medium text-lg">
-					{STATUS_TITLES[job.status] ?? titleCase(job.status)}
+					{STATUS_TITLES[job.status] ?? job.status}
 				</h2>
 			</div>
 
@@ -77,7 +81,7 @@ export default function JobProgressCard({
 				{counters.map(([key, value]) => (
 					<div className="space-y-1" key={key}>
 						<div className="flex justify-between text-sm">
-							<span>{titleCase(key)}</span>
+							<span>{ENTITY_LABELS[key] ?? key}</span>
 							<span className="text-muted-foreground">
 								{value.done}/{value.total}
 							</span>
@@ -101,18 +105,19 @@ export default function JobProgressCard({
 							}
 							key={`${entry.at}-${entry.message}`}
 						>
-							[{new Date(entry.at).toLocaleTimeString()}] {entry.message}
+							[{new Date(entry.at).toLocaleTimeString(dateLocale())}]{" "}
+							{entry.message}
 						</div>
 					))}
 					{job.log.length === 0 ? (
-						<p className="text-muted-foreground">Starting…</p>
+						<p className="text-muted-foreground">{t("Starting…")}</p>
 					) : null}
 				</div>
 			) : null}
 
 			{isRunning && onCancel ? (
 				<Button disabled={cancelling} onClick={onCancel} variant="outline">
-					Cancel
+					{t("Cancel")}
 				</Button>
 			) : null}
 		</div>

@@ -2,6 +2,7 @@ import { blockForField, getBlock } from "@StryveForms/forms/blocks";
 import { conversionTargets } from "@StryveForms/forms/field-conversion";
 import { usesFieldWidths } from "@StryveForms/forms/presentation";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -47,13 +48,13 @@ function fieldRowBadges(
 		badges.push({ label: field.width, variant: "neutral" });
 	}
 	if (field.required) {
-		badges.push({ label: "Required", variant: "neutral" });
+		badges.push({ label: t("Required"), variant: "neutral" });
 	}
 	if (field.logic) {
-		badges.push({ label: "Logic", variant: "soft" });
+		badges.push({ label: t("Logic"), variant: "soft" });
 	}
 	if (field.hidden) {
-		badges.push({ label: "Hidden", variant: "neutral" });
+		badges.push({ label: t("Hidden"), variant: "neutral" });
 	}
 	return badges;
 }
@@ -149,7 +150,7 @@ export function FieldRow({ field }: { field: FormField }) {
 							onClick={() => updateField(field.id, { hidden: !field.hidden })}
 						>
 							{field.hidden ? <EyeIcon /> : <EyeOffIcon />}
-							{field.hidden ? "Show field" : "Hide field"}
+							{field.hidden ? t("Show field") : t("Hide field")}
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							onClick={() =>
@@ -157,15 +158,15 @@ export function FieldRow({ field }: { field: FormField }) {
 							}
 						>
 							<CircleDashedIcon />
-							{field.required ? "Make optional" : "Make required"}
+							{field.required ? t("Make optional") : t("Make required")}
 						</DropdownMenuItem>
 						<DropdownMenuItem onClick={() => duplicateField(field.id)}>
-							<CopyIcon /> Duplicate
+							<CopyIcon /> {t("Duplicate")}
 						</DropdownMenuItem>
 						{targets.length > 0 ? (
 							<DropdownMenuSub>
 								<DropdownMenuSubTrigger>
-									<ArrowRightLeftIcon /> Change to
+									<ArrowRightLeftIcon /> {t("Change to")}
 								</DropdownMenuSubTrigger>
 								<DropdownMenuSubContent>
 									{targets.map((target) => (
@@ -185,7 +186,7 @@ export function FieldRow({ field }: { field: FormField }) {
 							onClick={() => removeField(field.id)}
 							variant="destructive"
 						>
-							<Trash2Icon /> Delete
+							<Trash2Icon /> {t("Delete")}
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>

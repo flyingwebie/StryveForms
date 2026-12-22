@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { apiBase } from "@/lib/api-url";
 
 /** Uploads an image (logo, favicon…) and returns its public URL. */
@@ -14,7 +15,7 @@ export async function uploadAsset(file: File): Promise<string> {
 		message?: string;
 	} | null;
 	if (!(response.ok && data?.url)) {
-		throw new Error(data?.message || "Upload failed");
+		throw new Error(data?.message || t("Upload failed"));
 	}
 	return data.url;
 }

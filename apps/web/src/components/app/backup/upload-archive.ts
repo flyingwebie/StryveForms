@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { apiBase } from "@/lib/api-url";
 
 export interface UploadedArchive {
@@ -47,14 +48,17 @@ export function uploadArchive(
 			} else {
 				reject(
 					new Error(
-						data.message || `Upload failed (${xhr.status || "network"})`
+						data.message ||
+							t("Upload failed ({status})", {
+								status: xhr.status || t("network"),
+							})
 					)
 				);
 			}
 		};
 		xhr.onerror = () =>
-			reject(new Error("Upload failed. Check your connection."));
-		xhr.onabort = () => reject(new Error("Upload cancelled"));
+			reject(new Error(t("Upload failed. Check your connection.")));
+		xhr.onabort = () => reject(new Error(t("Upload cancelled")));
 
 		signal?.addEventListener("abort", () => xhr.abort());
 

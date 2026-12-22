@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 
 import { STRYVEFORMS_URL } from "@/lib/instance";
@@ -36,19 +37,21 @@ export default function PoweredBy({ className }: { className?: string }) {
 					src="/brand/stryveforms-mark.svg"
 					width={14}
 				/>
-				Powered by StryveForms
+				{t("Powered by StryveForms")}
 			</a>
 			<div className="flex items-center gap-2 text-muted-foreground">
 				<span className="group-data-[collapsible=icon]:hidden">
-					v{APP_VERSION} · Open source · AGPL-3.0
+					{t("v{value} · Open source · AGPL-3.0", { value: APP_VERSION })}
 				</span>
 				<a
-					aria-label={`StryveForms v${APP_VERSION} on GitHub`}
+					aria-label={t("StryveForms v{value} on GitHub", {
+						value: APP_VERSION,
+					})}
 					className="ml-auto hover:text-foreground group-data-[collapsible=icon]:ml-0"
 					href={REPO_URL}
 					rel="noopener noreferrer"
 					target="_blank"
-					title="View source on GitHub"
+					title={t("View source on GitHub")}
 				>
 					<SimpleIcon className="size-3.5" path={GITHUB_PATH} />
 				</a>

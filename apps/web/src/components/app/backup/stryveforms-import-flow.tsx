@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { useState } from "react";
@@ -25,7 +26,13 @@ import ArchivePassphraseStep from "./passphrase-step";
 import type { UploadedArchive } from "./upload-archive";
 import UploadArchiveStep from "./upload-archive-step";
 
-const STEPS = ["Upload", "Overview", "Passphrase", "Members", "Import"];
+const STEPS = [
+	t("Upload"),
+	t("Overview"),
+	t("Passphrase"),
+	t("Members"),
+	t("Import"),
+];
 
 type Stage =
 	| { kind: "upload" }
@@ -152,11 +159,13 @@ export default function StryveformsImportFlow({
 						{ passphrase, uploadKey: stage.upload.uploadKey },
 						{
 							onError: () =>
-								setPassphraseError("That passphrase doesn't match this file."),
+								setPassphraseError(
+									t("That passphrase doesn't match this file.")
+								),
 							onSuccess: (overview) => {
 								if (overview.passphraseOk === false) {
 									setPassphraseError(
-										"That passphrase doesn't match this file."
+										t("That passphrase doesn't match this file.")
 									);
 									return;
 								}
@@ -221,7 +230,7 @@ export default function StryveformsImportFlow({
 		const result = job?.result as Partial<WorkspaceImportResult> | undefined;
 		if (!job) {
 			content = (
-				<p className="text-muted-foreground text-sm">Loading import…</p>
+				<p className="text-muted-foreground text-sm">{t("Loading import…")}</p>
 			);
 		} else if (job.status === "completed" && result?.workspaceId) {
 			// The job result carries members, real link changes and the reconnect
@@ -268,7 +277,7 @@ export default function StryveformsImportFlow({
 					onClick={onCancel}
 					type="button"
 				>
-					← Choose another source
+					{t("← Choose another source")}
 				</button>
 			)}
 		</div>

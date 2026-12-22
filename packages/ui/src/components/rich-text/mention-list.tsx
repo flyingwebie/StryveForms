@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import type {
 	SuggestionKeyDownProps,
@@ -51,13 +52,13 @@ export function MentionList({ command, items, query, ref }: MentionListProps) {
 	if (items.length === 0) {
 		return (
 			<div className="rounded-md border bg-popover p-2 text-muted-foreground text-xs shadow-md">
-				No matching fields
+				{t("No matching fields")}
 			</div>
 		);
 	}
 	return (
 		<div
-			aria-label="Fields"
+			aria-label={t("Fields")}
 			className="max-h-64 min-w-48 overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-md"
 			role="listbox"
 		>

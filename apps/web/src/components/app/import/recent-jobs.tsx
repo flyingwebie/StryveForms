@@ -1,6 +1,9 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { useQuery } from "@tanstack/react-query";
+import { dateLocale } from "@/lib/i18n";
+import { countLabel, jobStatusLabel } from "@/lib/labels";
 
 import { useTRPC } from "@/utils/trpc";
 
@@ -15,14 +18,6 @@ const STATUS_VARIANT: Record<
 	failed: "danger",
 	pending: "neutral",
 	running: "info",
-};
-
-const STATUS_LABEL: Record<string, string> = {
-	cancelled: "Cancelled",
-	completed: "Completed",
-	failed: "Failed",
-	pending: "Pending",
-	running: "Running",
 };
 
 interface JobProgress {
@@ -45,7 +40,7 @@ export default function RecentImportJobs({
 	return (
 		<div className="space-y-3">
 			<div className="flex items-center justify-between">
-				<h3 className="font-semibold text-base">Recent imports</h3>
+				<h3 className="font-semibold text-base">{t("Recent imports")}</h3>
 			</div>
 			<div className="divide-y divide-border overflow-hidden rounded-xl border bg-card">
 				{jobs.data.map((job) => {
@@ -54,14 +49,17 @@ export default function RecentImportJobs({
 					const sourceName =
 						SOURCES.find((s) => s.id === job.source)?.name ?? job.source;
 					const meta = [
-						`${forms.total || forms.done} ${forms.total === 1 ? "form" : "forms"}`,
-						submissions
-							? `${submissions.done.toLocaleString()} submissions`
-							: null,
-						`Imported ${new Date(job.createdAt).toLocaleDateString(undefined, {
-							day: "numeric",
-							month: "short",
-						})}`,
+						countLabel(forms.total || forms.done, "form"),
+						submissions ? countLabel(submissions.done, "submission") : null,
+						t("Imported {createdAt}", {
+							createdAt: new Date(job.createdAt).toLocaleDateString(
+								dateLocale(),
+								{
+									day: "numeric",
+									month: "short",
+								}
+							),
+						}),
 					]
 						.filter(Boolean)
 						.join(" · ");
@@ -85,21 +83,21 @@ export default function RecentImportJobs({
 								</p>
 							</div>
 							{job.notices.length > 0 ? (
-								<Badge variant="warning">Files missing</Badge>
+								<Badge variant="warning">{t("Files missing")}</Badge>
 							) : null}
 							<Badge variant={STATUS_VARIANT[job.status] ?? "neutral"}>
 								<span
 									aria-hidden="true"
 									className="size-1.5 rounded-full bg-current"
 								/>
-								{STATUS_LABEL[job.status] ?? job.status}
+								{jobStatusLabel(job.status)}
 							</Badge>
 							<Button
 								onClick={() => onResume(job.id)}
 								size="sm"
 								variant="ghost"
 							>
-								View
+								{t("View")}
 							</Button>
 						</div>
 					);

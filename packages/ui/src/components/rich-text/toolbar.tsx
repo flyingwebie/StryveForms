@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -104,14 +105,14 @@ function SourceToggleButton({
 }) {
 	return (
 		<Toggle
-			aria-label="Edit HTML source"
+			aria-label={t("Edit HTML source")}
 			onPressedChange={onClick}
 			pressed={active}
 			size="sm"
-			title="Edit HTML source"
+			title={t("Edit HTML source")}
 		>
 			<Code2 />
-			<span className="hidden sm:inline">HTML</span>
+			<span className="hidden sm:inline">{t("HTML")}</span>
 		</Toggle>
 	);
 }
@@ -203,7 +204,7 @@ function UrlButton({
 						value={url}
 					/>
 					<Button size="sm" type="submit">
-						Apply
+						{t("Apply")}
 					</Button>
 				</form>
 			</PopoverContent>
@@ -216,7 +217,7 @@ function LinkButton({ editor }: { editor: Editor }) {
 		<UrlButton
 			active={editor.isActive("link")}
 			initialUrl={() => editor.getAttributes("link").href ?? ""}
-			label="Link"
+			label={t("Link")}
 			onApply={(url) => {
 				const chain = editor.chain().focus().extendMarkRange("link");
 				if (url === "") {
@@ -239,7 +240,7 @@ function ColorButton({
 	kind: "text" | "highlight";
 }) {
 	const isText = kind === "text";
-	const label = isText ? "Text colour" : "Highlight";
+	const label = isText ? t("Text colour") : t("Highlight");
 	return (
 		<label
 			className="relative inline-flex size-7 cursor-pointer items-center justify-center hover:bg-muted"
@@ -278,7 +279,7 @@ function ImageButton({
 	if (!onImageUpload) {
 		return (
 			<UrlButton
-				label="Image"
+				label={t("Image")}
 				onApply={(src) => src && editor.chain().focus().setImage({ src }).run()}
 				placeholder="https://example.com/image.png"
 			>
@@ -288,12 +289,12 @@ function ImageButton({
 	}
 	return (
 		<>
-			<ToolButton label="Image" onClick={() => fileRef.current?.click()}>
+			<ToolButton label={t("Image")} onClick={() => fileRef.current?.click()}>
 				<ImageIcon />
 			</ToolButton>
 			<input
 				accept="image/*"
-				aria-label="Upload image"
+				aria-label={t("Upload image")}
 				className="hidden"
 				onChange={async (event) => {
 					const file = event.target.files?.[0];
@@ -322,19 +323,19 @@ function MentionButton({
 			<DropdownMenuTrigger
 				render={
 					<Button
-						aria-label="Insert field"
+						aria-label={t("Insert field")}
 						size="sm"
-						title="Insert field"
+						title={t("Insert field")}
 						variant="ghost"
 					/>
 				}
 			>
 				<AtSign />
-				<span className="hidden sm:inline">Field</span>
+				<span className="hidden sm:inline">{t("Field")}</span>
 			</DropdownMenuTrigger>
 			<DropdownMenuContent className="max-h-72 overflow-y-auto">
 				{mentions.length === 0 ? (
-					<DropdownMenuItem disabled>No fields yet</DropdownMenuItem>
+					<DropdownMenuItem disabled>{t("No fields yet")}</DropdownMenuItem>
 				) : (
 					mentions.map((item) => (
 						<DropdownMenuItem
@@ -369,10 +370,10 @@ function TableMenu({ editor }: { editor: Editor }) {
 			<DropdownMenuTrigger
 				render={
 					<Button
-						aria-label="Table"
+						aria-label={t("Table")}
 						className={cn(inTable && "bg-muted")}
 						size="icon-sm"
-						title="Table"
+						title={t("Table")}
 						variant="ghost"
 					/>
 				}
@@ -389,37 +390,37 @@ function TableMenu({ editor }: { editor: Editor }) {
 							.run()
 					}
 				>
-					Insert table
+					{t("Insert table")}
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					disabled={!inTable}
 					onClick={() => editor.chain().focus().addRowAfter().run()}
 				>
-					Add row
+					{t("Add row")}
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					disabled={!inTable}
 					onClick={() => editor.chain().focus().addColumnAfter().run()}
 				>
-					Add column
+					{t("Add column")}
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					disabled={!inTable}
 					onClick={() => editor.chain().focus().deleteRow().run()}
 				>
-					Delete row
+					{t("Delete row")}
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					disabled={!inTable}
 					onClick={() => editor.chain().focus().deleteColumn().run()}
 				>
-					Delete column
+					{t("Delete column")}
 				</DropdownMenuItem>
 				<DropdownMenuItem
 					disabled={!inTable}
 					onClick={() => editor.chain().focus().deleteTable().run()}
 				>
-					Delete table
+					{t("Delete table")}
 				</DropdownMenuItem>
 			</DropdownMenuContent>
 		</DropdownMenu>
@@ -436,9 +437,9 @@ function CtaButtonTool({ editor }: { editor: Editor }) {
 			<PopoverTrigger
 				render={
 					<Button
-						aria-label="Button"
+						aria-label={t("Button")}
 						size="icon-sm"
-						title="Button (call-to-action link)"
+						title={t("Button (call-to-action link)")}
 						variant="ghost"
 					/>
 				}
@@ -459,7 +460,7 @@ function CtaButtonTool({ editor }: { editor: Editor }) {
 							.insertContent({
 								attrs: {
 									href: url.trim(),
-									label: label.trim() || "Click here",
+									label: label.trim() || t("Click here"),
 								},
 								type: "ctaButton",
 							})
@@ -470,19 +471,19 @@ function CtaButtonTool({ editor }: { editor: Editor }) {
 					}}
 				>
 					<Input
-						aria-label="Button text"
+						aria-label={t("Button text")}
 						onChange={(event) => setLabel(event.target.value)}
-						placeholder="Button text"
+						placeholder={t("Button text")}
 						value={label}
 					/>
 					<Input
-						aria-label="Button URL"
+						aria-label={t("Button URL")}
 						onChange={(event) => setUrl(event.target.value)}
 						placeholder="https://example.com"
 						value={url}
 					/>
 					<Button className="w-full" size="sm" type="submit">
-						Insert button
+						{t("Insert button")}
 					</Button>
 				</form>
 			</PopoverContent>
@@ -491,15 +492,15 @@ function CtaButtonTool({ editor }: { editor: Editor }) {
 }
 
 const AI_ACTIONS: { action: AiAction; label: string; needsInput?: string }[] = [
-	{ action: "improve", label: "Improve writing" },
-	{ action: "shorten", label: "Shorten" },
-	{ action: "friendlier", label: "Make friendlier" },
-	{ action: "formal", label: "Make more formal" },
-	{ action: "grammar", label: "Fix grammar" },
+	{ action: "improve", label: t("Improve writing") },
+	{ action: "shorten", label: t("Shorten") },
+	{ action: "friendlier", label: t("Make friendlier") },
+	{ action: "formal", label: t("Make more formal") },
+	{ action: "grammar", label: t("Fix grammar") },
 	{
 		action: "translate",
-		label: "Translate…",
-		needsInput: "Target language",
+		label: t("Translate…"),
+		needsInput: t("Target language"),
 	},
 ];
 
@@ -517,17 +518,17 @@ function AiMenu({ ai, editor }: { ai: AiToolbarConfig; editor: Editor }) {
 				<PopoverTrigger
 					render={
 						<Button
-							aria-label="AI writing help"
+							aria-label={t("AI writing help")}
 							size="sm"
-							title="AI writing help"
+							title={t("AI writing help")}
 							variant="ghost"
 						/>
 					}
 				>
-					<SparklesIcon /> <span className="hidden sm:inline">AI</span>
+					<SparklesIcon /> <span className="hidden sm:inline">{t("AI")}</span>
 				</PopoverTrigger>
 				<PopoverContent className="w-64 p-3 text-muted-foreground text-sm">
-					{ai.hint ?? "No AI provider is configured for this workspace."}
+					{ai.hint ?? t("No AI provider is configured for this workspace.")}
 				</PopoverContent>
 			</Popover>
 		);
@@ -567,15 +568,15 @@ function AiMenu({ ai, editor }: { ai: AiToolbarConfig; editor: Editor }) {
 			<PopoverTrigger
 				render={
 					<Button
-						aria-label="AI writing help"
+						aria-label={t("AI writing help")}
 						size="sm"
-						title="AI writing help"
+						title={t("AI writing help")}
 						variant="ghost"
 					/>
 				}
 			>
 				{pending ? <Loader2 className="animate-spin" /> : <SparklesIcon />}
-				<span className="hidden sm:inline">AI</span>
+				<span className="hidden sm:inline">{t("AI")}</span>
 			</PopoverTrigger>
 			<PopoverContent className="w-64 space-y-1 p-2">
 				{inputFor ? (
@@ -591,7 +592,7 @@ function AiMenu({ ai, editor }: { ai: AiToolbarConfig; editor: Editor }) {
 							onChange={(event) => setInputValue(event.target.value)}
 							placeholder={
 								AI_ACTIONS.find((a) => a.action === inputFor)?.needsInput ??
-								"What should it say?"
+								t("What should it say?")
 							}
 							value={inputValue}
 						/>
@@ -601,7 +602,7 @@ function AiMenu({ ai, editor }: { ai: AiToolbarConfig; editor: Editor }) {
 							size="sm"
 							type="submit"
 						>
-							{pending ? "Working…" : "Go"}
+							{pending ? t("Working…") : t("Go")}
 						</Button>
 					</form>
 				) : (
@@ -610,7 +611,7 @@ function AiMenu({ ai, editor }: { ai: AiToolbarConfig; editor: Editor }) {
 							className="w-full"
 							onClick={() => setInputFor("write")}
 						>
-							Write from a prompt…
+							{t("Write from a prompt…")}
 						</DropdownMenuItem>
 						<Separator />
 						{AI_ACTIONS.map((item) =>
@@ -682,14 +683,14 @@ function FullTools({
 		<>
 			<ToolButton
 				disabled={!s.canUndo}
-				label="Undo"
+				label={t("Undo")}
 				onClick={() => chain().undo().run()}
 			>
 				<Undo2 />
 			</ToolButton>
 			<ToolButton
 				disabled={!s.canRedo}
-				label="Redo"
+				label={t("Redo")}
 				onClick={() => chain().redo().run()}
 			>
 				<Redo2 />
@@ -697,21 +698,21 @@ function FullTools({
 			<Divider />
 			<ToolButton
 				active={s.h1}
-				label="Heading 1"
+				label={t("Heading 1")}
 				onClick={() => chain().toggleHeading({ level: 1 }).run()}
 			>
 				<Heading1 />
 			</ToolButton>
 			<ToolButton
 				active={s.h2}
-				label="Heading 2"
+				label={t("Heading 2")}
 				onClick={() => chain().toggleHeading({ level: 2 }).run()}
 			>
 				<Heading2 />
 			</ToolButton>
 			<ToolButton
 				active={s.h3}
-				label="Heading 3"
+				label={t("Heading 3")}
 				onClick={() => chain().toggleHeading({ level: 3 }).run()}
 			>
 				<Heading3 />
@@ -719,28 +720,28 @@ function FullTools({
 			<Divider />
 			<ToolButton
 				active={s.strike}
-				label="Strikethrough"
+				label={t("Strikethrough")}
 				onClick={() => chain().toggleStrike().run()}
 			>
 				<Strikethrough />
 			</ToolButton>
 			<ToolButton
 				active={s.code}
-				label="Inline code"
+				label={t("Inline code")}
 				onClick={() => chain().toggleCode().run()}
 			>
 				<Code />
 			</ToolButton>
 			<ToolButton
 				active={s.subscript}
-				label="Subscript"
+				label={t("Subscript")}
 				onClick={() => chain().toggleSubscript().run()}
 			>
 				<Subscript />
 			</ToolButton>
 			<ToolButton
 				active={s.superscript}
-				label="Superscript"
+				label={t("Superscript")}
 				onClick={() => chain().toggleSuperscript().run()}
 			>
 				<Superscript />
@@ -750,28 +751,28 @@ function FullTools({
 			<Divider />
 			<ToolButton
 				active={s.align === "left"}
-				label="Align left"
+				label={t("Align left")}
 				onClick={() => chain().setTextAlign("left").run()}
 			>
 				<AlignLeft />
 			</ToolButton>
 			<ToolButton
 				active={s.align === "center"}
-				label="Align centre"
+				label={t("Align centre")}
 				onClick={() => chain().setTextAlign("center").run()}
 			>
 				<AlignCenter />
 			</ToolButton>
 			<ToolButton
 				active={s.align === "right"}
-				label="Align right"
+				label={t("Align right")}
 				onClick={() => chain().setTextAlign("right").run()}
 			>
 				<AlignRight />
 			</ToolButton>
 			<ToolButton
 				active={s.align === "justify"}
-				label="Justify"
+				label={t("Justify")}
 				onClick={() => chain().setTextAlign("justify").run()}
 			>
 				<AlignJustify />
@@ -779,27 +780,27 @@ function FullTools({
 			<Divider />
 			<ToolButton
 				active={s.taskList}
-				label="Checklist"
+				label={t("Checklist")}
 				onClick={() => chain().toggleTaskList().run()}
 			>
 				<ListChecks />
 			</ToolButton>
 			<ToolButton
 				active={s.blockquote}
-				label="Quote"
+				label={t("Quote")}
 				onClick={() => chain().toggleBlockquote().run()}
 			>
 				<Quote />
 			</ToolButton>
 			<ToolButton
 				active={s.codeBlock}
-				label="Code block"
+				label={t("Code block")}
 				onClick={() => chain().toggleCodeBlock().run()}
 			>
 				<SquareCode />
 			</ToolButton>
 			<ToolButton
-				label="Divider"
+				label={t("Divider")}
 				onClick={() => chain().setHorizontalRule().run()}
 			>
 				<Minus />
@@ -808,14 +809,14 @@ function FullTools({
 			<TableMenu editor={editor} />
 			<CtaButtonTool editor={editor} />
 			<UrlButton
-				label="Video"
+				label={t("Video")}
 				onApply={(src) => src && chain().setYoutubeVideo({ src }).run()}
 				placeholder="https://www.youtube.com/watch?v=…"
 			>
 				<SquarePlay />
 			</UrlButton>
 			<ToolButton
-				label="Clear formatting"
+				label={t("Clear formatting")}
 				onClick={() => chain().unsetAllMarks().clearNodes().run()}
 			>
 				<Eraser />
@@ -857,14 +858,14 @@ export function RichTextToolbar({
 		>
 			<ToolButton
 				active={s.bold}
-				label="Bold"
+				label={t("Bold")}
 				onClick={() => chain().toggleBold().run()}
 			>
 				<Bold />
 			</ToolButton>
 			<ToolButton
 				active={s.italic}
-				label="Italic"
+				label={t("Italic")}
 				onClick={() => chain().toggleItalic().run()}
 			>
 				<Italic />
@@ -872,7 +873,7 @@ export function RichTextToolbar({
 			{variant === "chat-no-underline" ? null : (
 				<ToolButton
 					active={s.underline}
-					label="Underline"
+					label={t("Underline")}
 					onClick={() => chain().toggleUnderline().run()}
 				>
 					<Underline />
@@ -881,14 +882,14 @@ export function RichTextToolbar({
 			<LinkButton editor={editor} />
 			<ToolButton
 				active={s.bulletList}
-				label="Bullet list"
+				label={t("Bullet list")}
 				onClick={() => chain().toggleBulletList().run()}
 			>
 				<List />
 			</ToolButton>
 			<ToolButton
 				active={s.orderedList}
-				label="Numbered list"
+				label={t("Numbered list")}
 				onClick={() => chain().toggleOrderedList().run()}
 			>
 				<ListOrdered />
@@ -898,28 +899,28 @@ export function RichTextToolbar({
 					<Divider />
 					<ToolButton
 						active={s.strike}
-						label="Strikethrough"
+						label={t("Strikethrough")}
 						onClick={() => chain().toggleStrike().run()}
 					>
 						<Strikethrough />
 					</ToolButton>
 					<ToolButton
 						active={s.code}
-						label="Inline code"
+						label={t("Inline code")}
 						onClick={() => chain().toggleCode().run()}
 					>
 						<Code />
 					</ToolButton>
 					<ToolButton
 						active={s.codeBlock}
-						label="Code block"
+						label={t("Code block")}
 						onClick={() => chain().toggleCodeBlock().run()}
 					>
 						<SquareCode />
 					</ToolButton>
 					<ToolButton
 						active={s.blockquote}
-						label="Quote"
+						label={t("Quote")}
 						onClick={() => chain().toggleBlockquote().run()}
 					>
 						<Quote />

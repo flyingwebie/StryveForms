@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -154,7 +155,7 @@ export default function TemplateCard({
 							<DropdownMenuTrigger
 								render={
 									<Button
-										aria-label="Template actions"
+										aria-label={t("Template actions")}
 										size="icon-sm"
 										variant="ghost"
 									/>
@@ -164,16 +165,16 @@ export default function TemplateCard({
 							</DropdownMenuTrigger>
 							<DropdownMenuContent align="end">
 								<DropdownMenuItem onClick={onEdit}>
-									<PencilIcon /> Edit details
+									<PencilIcon /> {t("Edit details")}
 								</DropdownMenuItem>
 								{onMoveToFolder ? (
 									<DropdownMenuSub>
 										<DropdownMenuSubTrigger>
-											<FolderInputIcon /> Move to folder
+											<FolderInputIcon /> {t("Move to folder")}
 										</DropdownMenuSubTrigger>
 										<DropdownMenuSubContent>
 											<DropdownMenuItem onClick={() => onMoveToFolder(null)}>
-												<FolderMinusIcon /> No folder
+												<FolderMinusIcon /> {t("No folder")}
 											</DropdownMenuItem>
 											{(folders ?? []).map((f) => (
 												<DropdownMenuItem
@@ -189,7 +190,7 @@ export default function TemplateCard({
 								) : null}
 								<DropdownMenuSeparator />
 								<DropdownMenuItem onClick={onDelete} variant="destructive">
-									<Trash2Icon /> Delete
+									<Trash2Icon /> {t("Delete")}
 								</DropdownMenuItem>
 							</DropdownMenuContent>
 						</DropdownMenu>
@@ -201,7 +202,7 @@ export default function TemplateCard({
 				<h3 className="truncate font-medium text-sm">{template.name}</h3>
 				{template.category ? (
 					<span className="text-subtle-foreground text-xs">
-						{template.category}
+						{t(template.category)}
 					</span>
 				) : null}
 			</div>
@@ -212,7 +213,9 @@ export default function TemplateCard({
 
 			<div className="relative">
 				<div className="flex flex-wrap items-center gap-1.5 transition-opacity sm:group-hover:pointer-events-none sm:group-hover:opacity-0 sm:group-focus-within:pointer-events-none sm:group-focus-within:opacity-0">
-					<Badge variant="outline">{template.fieldsCount} fields</Badge>
+					<Badge variant="outline">
+						{t("{fieldsCount} fields", { fieldsCount: template.fieldsCount })}
+					</Badge>
 				</div>
 				<div className="mt-2 flex items-center gap-2 opacity-100 transition-opacity sm:pointer-events-none sm:absolute sm:inset-0 sm:mt-0 sm:opacity-0 sm:group-hover:pointer-events-auto sm:group-hover:opacity-100 sm:group-focus-within:pointer-events-auto sm:group-focus-within:opacity-100">
 					<Button
@@ -221,10 +224,10 @@ export default function TemplateCard({
 						size="sm"
 						variant="outline"
 					>
-						<EyeIcon /> Preview
+						<EyeIcon /> {t("Preview")}
 					</Button>
 					<Button className="flex-1 sm:flex-none" onClick={onUse} size="sm">
-						<SparklesIcon /> Use template
+						<SparklesIcon /> {t("Use template")}
 					</Button>
 				</div>
 			</div>

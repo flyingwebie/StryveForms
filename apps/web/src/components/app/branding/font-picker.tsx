@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Command,
@@ -27,7 +28,7 @@ import {
 } from "@/lib/google-fonts";
 
 const PREVIEW_CSS = googleFontsPreviewCssUrl(GOOGLE_FONTS.map((f) => f.family));
-const SAMPLE = "The quick brown fox jumps over the lazy form. 0123456789";
+const SAMPLE = t("The quick brown fox jumps over the lazy form. 0123456789");
 
 /**
  * Google Fonts picker: search, grouped suggestions shown in their own
@@ -35,7 +36,7 @@ const SAMPLE = "The quick brown fox jumps over the lazy form. 0123456789";
  * chosen font. `null` means the theme's default font.
  */
 export default function FontPicker({
-	defaultLabel = "Default",
+	defaultLabel = t("Default"),
 	id,
 	onChange,
 	value,
@@ -95,14 +96,14 @@ export default function FontPicker({
 					<Command>
 						<CommandInput
 							onValueChange={setSearch}
-							placeholder="Search Google Fonts…"
+							placeholder={t("Search Google Fonts…")}
 							value={search}
 						/>
 						<CommandList className="max-h-80">
 							<CommandEmpty>
 								{canUseTyped
 									? null
-									: "No match. Type a Google Fonts family name to use it."}
+									: t("No match. Type a Google Fonts family name to use it.")}
 							</CommandEmpty>
 							<CommandGroup>
 								<CommandItem onSelect={() => choose(null)} value="default">
@@ -134,12 +135,12 @@ export default function FontPicker({
 								</CommandGroup>
 							))}
 							{canUseTyped ? (
-								<CommandGroup heading="Any Google Font">
+								<CommandGroup heading={t("Any Google Font")}>
 									<CommandItem
 										onSelect={() => choose(typed)}
 										value={`use-${typed}`}
 									>
-										Use “{typed}” from Google Fonts
+										{t("Use “{typed}” from Google Fonts", { typed })}
 									</CommandItem>
 								</CommandGroup>
 							) : null}
@@ -162,7 +163,7 @@ export default function FontPicker({
 				rel="noopener"
 				target="_blank"
 			>
-				Browse all Google Fonts <ExternalLinkIcon className="size-3" />
+				{t("Browse all Google Fonts")} <ExternalLinkIcon className="size-3" />
 			</a>
 		</div>
 	);

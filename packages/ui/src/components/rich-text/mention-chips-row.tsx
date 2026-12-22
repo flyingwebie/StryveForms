@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import type { Editor } from "@tiptap/react";
 import type { MentionItem } from "./field-mention";
 
@@ -28,7 +29,7 @@ export function MentionChipsRow({
 }) {
 	return (
 		<div className="flex flex-wrap items-center gap-1.5 border-b bg-muted/30 p-2">
-			<span className="text-muted-foreground text-xs">Insert:</span>
+			<span className="text-muted-foreground text-xs">{t("Insert:")}</span>
 			{mentions.map((item) => (
 				<button
 					className="rounded bg-primary/10 px-1.5 py-0.5 font-medium text-primary text-xs hover:bg-primary/20"

@@ -1,11 +1,12 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
 const STEPS = [
-	{ label: "Admin", step: 1 },
-	{ label: "Branding", step: 2 },
-	{ label: "Access", step: 3 },
-	{ label: "Done", step: 4 },
+	{ label: t("Admin"), step: 1 },
+	{ label: t("Branding"), step: 2 },
+	{ label: t("Access"), step: 3 },
+	{ label: t("Done"), step: 4 },
 ] as const;
 
 /** Horizontal numbered progress indicator for the setup wizard's four steps. */

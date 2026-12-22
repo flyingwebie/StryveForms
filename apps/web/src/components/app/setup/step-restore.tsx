@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
@@ -36,13 +37,15 @@ export default function SetupStepRestore({ onBack }: { onBack: () => void }) {
 				method: "POST",
 			});
 			if (!response.ok) {
-				throw new Error(`Upload failed (${response.status})`);
+				throw new Error(
+					t("Upload failed ({status})", { status: response.status })
+				);
 			}
 			const data = (await response.json()) as { uploadKey: string };
 			setUploadKey(data.uploadKey);
 		} catch (uploadError) {
 			toast.error(
-				uploadError instanceof Error ? uploadError.message : "Upload failed"
+				uploadError instanceof Error ? uploadError.message : t("Upload failed")
 			);
 		} finally {
 			setUploading(false);
@@ -66,12 +69,14 @@ export default function SetupStepRestore({ onBack }: { onBack: () => void }) {
 				ok?: boolean;
 			};
 			if (!(response.ok && data.ok)) {
-				throw new Error(data.message ?? "Restore failed");
+				throw new Error(data.message ?? t("Restore failed"));
 			}
 			setPhase("ready");
 		} catch (restoreError) {
 			setError(
-				restoreError instanceof Error ? restoreError.message : "Restore failed"
+				restoreError instanceof Error
+					? restoreError.message
+					: t("Restore failed")
 			);
 			setPhase("upload");
 		}
@@ -81,14 +86,16 @@ export default function SetupStepRestore({ onBack }: { onBack: () => void }) {
 		return (
 			<div className="space-y-4 text-center">
 				<p className="text-sm">
-					Restore complete. Sign in with an account from the restored instance.
+					{t(
+						"Restore complete. Sign in with an account from the restored instance."
+					)}
 				</p>
 				<Button
 					className="w-full"
 					onClick={() => navigate({ to: "/login" })}
 					type="button"
 				>
-					Go to sign in
+					{t("Go to sign in")}
 				</Button>
 			</div>
 		);
@@ -97,7 +104,9 @@ export default function SetupStepRestore({ onBack }: { onBack: () => void }) {
 	return (
 		<div className="space-y-4">
 			<div className="space-y-2">
-				<Label htmlFor="setup-restore-file">Backup file (.stryve-backup)</Label>
+				<Label htmlFor="setup-restore-file">
+					{t("Backup file (.stryve-backup)")}
+				</Label>
 				<BackupFileDrop
 					disabled={phase === "restoring"}
 					fileName={fileName || undefined}
@@ -109,7 +118,7 @@ export default function SetupStepRestore({ onBack }: { onBack: () => void }) {
 
 			{uploadKey ? (
 				<div className="space-y-2">
-					<Label htmlFor="setup-restore-passphrase">Passphrase</Label>
+					<Label htmlFor="setup-restore-passphrase">{t("Passphrase")}</Label>
 					<Input
 						id="setup-restore-passphrase"
 						onChange={(event) => setPassphrase(event.target.value)}
@@ -123,7 +132,7 @@ export default function SetupStepRestore({ onBack }: { onBack: () => void }) {
 
 			<div className="flex gap-2">
 				<Button onClick={onBack} type="button" variant="outline">
-					Back
+					{t("Back")}
 				</Button>
 				<Button
 					className="flex-1"
@@ -133,7 +142,7 @@ export default function SetupStepRestore({ onBack }: { onBack: () => void }) {
 					onClick={handleRestore}
 					type="button"
 				>
-					{phase === "restoring" ? "Restoring…" : "Restore"}
+					{phase === "restoring" ? t("Restoring…") : t("Restore")}
 				</Button>
 			</div>
 		</div>

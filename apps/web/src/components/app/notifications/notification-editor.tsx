@@ -1,6 +1,7 @@
 import type { FormDto } from "@StryveForms/api/lib/serialize";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
+import { t, tr } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
@@ -126,7 +127,7 @@ function SenderFields({
 	const [advancedOpen, setAdvancedOpen] = useState(false);
 	return (
 		<div className="space-y-2">
-			<Label>Sender</Label>
+			<Label>{t("Sender")}</Label>
 			<SenderSelect
 				onChange={(senderId) => setData((d) => ({ ...d, senderId }))}
 				value={data.senderId ?? null}
@@ -137,12 +138,12 @@ function SenderFields({
 					<ChevronDownIcon
 						className={advancedOpen ? "size-3 rotate-180" : "size-3"}
 					/>
-					Advanced: override sender name / reply-to
+					{t("Advanced: override sender name / reply-to")}
 				</CollapsibleTrigger>
 				<CollapsibleContent className="grid gap-3 pt-2 sm:grid-cols-2">
-					<Field label="Sender name override">
+					<Field label={t("Sender name override")}>
 						<Input
-							aria-label="Sender name override"
+							aria-label={t("Sender name override")}
 							onChange={(event) =>
 								setData((d) => ({ ...d, sender_name: event.target.value }))
 							}
@@ -150,9 +151,11 @@ function SenderFields({
 						/>
 					</Field>
 					<EmailAddressInput
-						description="Replies go here. Use the respondent's email to answer them directly."
+						description={t(
+							"Replies go here. Use the respondent's email to answer them directly."
+						)}
 						emailFields={emailFields}
-						label="Reply-to override"
+						label={t("Reply-to override")}
 						multiple={false}
 						onChange={(html) => setData((d) => ({ ...d, reply_to: html }))}
 						placeholder="name@example.com"
@@ -166,14 +169,17 @@ function SenderFields({
 
 const FORMAT_OPTIONS = [
 	{
-		description: "Your logo, colours and footer, with the answers in a table.",
-		label: "Designed email",
+		description: t(
+			"Your logo, colours and footer, with the answers in a table."
+		),
+		label: t("Designed email"),
 		value: "html",
 	},
 	{
-		description:
-			"No design: just the words, the answers and links as text, like an email typed by hand.",
-		label: "Plain text",
+		description: t(
+			"No design: just the words, the answers and links as text, like an email typed by hand."
+		),
+		label: t("Plain text"),
 		value: "text",
 	},
 ] as const;
@@ -189,7 +195,7 @@ function FormatField({
 	const value = data.email_format ?? "html";
 	const current = FORMAT_OPTIONS.find((o) => o.value === value);
 	return (
-		<Field label="Format">
+		<Field label={t("Format")}>
 			<Select
 				items={FORMAT_OPTIONS.map((o) => ({ label: o.label, value: o.value }))}
 				onValueChange={(next) =>
@@ -234,11 +240,14 @@ function AttachPdfField({
 	}
 	const value = data.attach_pdf_template_id || NONE_VALUE;
 	return (
-		<Field label="Attach PDF">
+		<Field label={t("Attach PDF")}>
 			<Select
 				items={[
-					{ label: "None", value: NONE_VALUE },
-					...templates.map((t) => ({ label: t.name, value: t.id })),
+					{ label: t("None"), value: NONE_VALUE },
+					...templates.map((template) => ({
+						label: template.name,
+						value: template.id,
+					})),
 				]}
 				onValueChange={(next) =>
 					setData((d) => ({
@@ -252,10 +261,10 @@ function AttachPdfField({
 					<SelectValue />
 				</SelectTrigger>
 				<SelectContent>
-					<SelectItem value={NONE_VALUE}>None</SelectItem>
-					{templates.map((t) => (
-						<SelectItem key={t.id} value={t.id}>
-							{t.name}
+					<SelectItem value={NONE_VALUE}>{t("None")}</SelectItem>
+					{templates.map((template) => (
+						<SelectItem key={template.id} value={template.id}>
+							{template.name}
 						</SelectItem>
 					))}
 				</SelectContent>
@@ -299,7 +308,7 @@ function PreviewPanel({
 	return (
 		<div className="flex w-full flex-col overflow-hidden rounded-xl border border-border bg-muted/20 lg:sticky lg:top-[4.75rem] lg:max-h-[calc(100svh-10rem)] lg:w-[440px] lg:shrink-0 lg:overflow-y-auto xl:w-[480px]">
 			<div className="flex items-center justify-between gap-2 border-border border-b p-4">
-				<p className="font-medium text-sm">Live preview</p>
+				<p className="font-medium text-sm">{t("Live preview")}</p>
 				<div
 					className={
 						data.email_format === "text"
@@ -312,14 +321,14 @@ function PreviewPanel({
 						size="sm"
 						variant={colorScheme === "light" ? "secondary" : "ghost"}
 					>
-						Light
+						{t("Light")}
 					</Button>
 					<Button
 						onClick={() => onColorSchemeChange("dark")}
 						size="sm"
 						variant={colorScheme === "dark" ? "secondary" : "ghost"}
 					>
-						Dark
+						{t("Dark")}
 					</Button>
 				</div>
 			</div>
@@ -328,19 +337,19 @@ function PreviewPanel({
 				<div className="overflow-hidden rounded-xl border border-border">
 					<div className="space-y-1 border-border border-b bg-background p-3 text-xs">
 						<p>
-							<span className="text-muted-foreground">From: </span>
+							<span className="text-muted-foreground">{t("From:")} </span>
 							{preview?.fromAddress
 								? `${preview.senderName} <${preview.fromAddress}>`
-								: "Workspace default sender"}
+								: t("Workspace default sender")}
 						</p>
 						<p>
-							<span className="text-muted-foreground">To: </span>
+							<span className="text-muted-foreground">{t("To:")} </span>
 							{preview?.recipients.length
 								? preview.recipients.join(", ")
-								: "No recipients set yet"}
+								: t("No recipients set yet")}
 						</p>
 						<p>
-							<span className="text-muted-foreground">Subject: </span>
+							<span className="text-muted-foreground">{t("Subject:")} </span>
 							{preview?.subject ?? "…"}
 						</p>
 					</div>
@@ -351,7 +360,7 @@ function PreviewPanel({
 							key={colorScheme}
 							sandbox=""
 							srcDoc={preview.html}
-							title="Email preview"
+							title={t("Email preview")}
 						/>
 					) : (
 						<Skeleton className="h-[480px] w-full rounded-none" />
@@ -360,9 +369,10 @@ function PreviewPanel({
 
 				{attachedTemplateName ? (
 					<p className="text-muted-foreground text-xs">
-						📎 Attaches{" "}
-						<span className="font-medium">{attachedTemplateName}</span>
-						.pdf
+						{tr("📎 Attaches <0>{attachedTemplateName}</0>.pdf", {
+							0: (text) => <span className="font-medium">{text}</span>,
+							attachedTemplateName,
+						})}
 					</p>
 				) : null}
 
@@ -372,12 +382,12 @@ function PreviewPanel({
 					onClick={() => sendTest.mutate({ data, formId })}
 					variant="outline"
 				>
-					{sendTest.isPending ? "Sending…" : "Send test email to me"}
+					{sendTest.isPending ? t("Sending…") : t("Send test email to me")}
 				</Button>
 				<p className="text-muted-foreground text-xs">
-					Uses the form's latest submission (or sample values if there isn't one
-					yet) and always sends to your own address, regardless of "Send to"
-					above.
+					{t(
+						"Uses the form's latest submission (or sample values if there isn't one yet) and always sends to your own address, regardless of \"Send to\" above."
+					)}
 				</p>
 			</div>
 		</div>
@@ -456,11 +466,16 @@ export default function NotificationEditor({
 		available: Boolean(aiCredentialQuery.data?.hasKey),
 		hint: (
 			<span>
-				No AI provider is configured for this workspace.{" "}
-				<Link search={{ tab: "ai" }} to="/dashboard/settings">
-					Set one up in Settings
-				</Link>
-				.
+				{tr(
+					"No AI provider is configured for this workspace. <0>Set one up in Settings</0>.",
+					{
+						0: (text) => (
+							<Link search={{ tab: "ai" }} to="/dashboard/settings">
+								{text}
+							</Link>
+						),
+					}
+				)}
 			</span>
 		),
 		onAction: async ({ action, html, instruction }) => {
@@ -495,7 +510,7 @@ export default function NotificationEditor({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Notification added");
+				toast.success(t("Notification added"));
 				onClose();
 			},
 		})
@@ -505,7 +520,7 @@ export default function NotificationEditor({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Notification updated");
+				toast.success(t("Notification updated"));
 				onClose();
 			},
 		})
@@ -516,8 +531,11 @@ export default function NotificationEditor({
 			onSuccess: (result) =>
 				toast.success(
 					result.loggedOnly
-						? `SMTP isn't configured — logged on the server instead of sent to ${result.to}`
-						: `Test email sent to ${result.to}`
+						? t(
+								"SMTP isn't configured — logged on the server instead of sent to {to}",
+								{ to: result.to }
+							)
+						: t("Test email sent to {to}", { to: result.to })
 				),
 		})
 	);
@@ -573,14 +591,19 @@ export default function NotificationEditor({
 	}, [dirty]);
 
 	const attachedTemplate = pdfTemplates.find(
-		(t) => t.id === data.attach_pdf_template_id
+		(template) => template.id === data.attach_pdf_template_id
 	);
 
 	return (
 		<div className="space-y-4">
 			<div className="sticky top-0 z-20 -mx-1 flex flex-wrap items-center justify-between gap-3 border-border border-b bg-background/95 px-1 py-3 backdrop-blur">
 				<div className="flex min-w-0 items-center gap-3">
-					<Button onClick={goBack} size="icon-sm" title="Back" variant="ghost">
+					<Button
+						onClick={goBack}
+						size="icon-sm"
+						title={t("Back")}
+						variant="ghost"
+					>
 						<ArrowLeftIcon />
 					</Button>
 					<Separator className="h-6" orientation="vertical" />
@@ -588,12 +611,13 @@ export default function NotificationEditor({
 						<h3 className="truncate font-semibold text-sm">
 							{data.title?.trim() ||
 								(existing
-									? "Edit submission notification"
-									: "New submission notification")}
+									? t("Edit submission notification")
+									: t("New submission notification"))}
 						</h3>
 						<p className="truncate text-muted-foreground text-xs">
-							Sent automatically whenever this form is submitted (unless a
-							condition below says otherwise).
+							{t(
+								"Sent automatically whenever this form is submitted (unless a condition below says otherwise)."
+							)}
 						</p>
 					</div>
 				</div>
@@ -607,7 +631,7 @@ export default function NotificationEditor({
 							id="notification-active"
 							onCheckedChange={setActive}
 						/>
-						Active
+						{t("Active")}
 					</label>
 					{dirty ? (
 						<span className="hidden items-center gap-1.5 text-warning text-xs sm:inline-flex">
@@ -615,14 +639,14 @@ export default function NotificationEditor({
 								aria-hidden="true"
 								className="size-1.5 rounded-full bg-warning"
 							/>
-							Unsaved changes
+							{t("Unsaved changes")}
 						</span>
 					) : null}
 					<Button disabled={isPending} onClick={goBack} variant="outline">
-						Cancel
+						{t("Cancel")}
 					</Button>
 					<Button disabled={isPending} onClick={save}>
-						<SaveIcon /> {isPending ? "Saving…" : "Save"}
+						<SaveIcon /> {isPending ? t("Saving…") : t("Save")}
 					</Button>
 				</div>
 			</div>
@@ -632,23 +656,26 @@ export default function NotificationEditor({
 					<div className="space-y-6 p-6 pb-10">
 						<div className="space-y-4">
 							<div className="space-y-2">
-								<Label htmlFor="notification-title">Title</Label>
+								<Label htmlFor="notification-title">{t("Title")}</Label>
 								<Input
 									id="notification-title"
 									maxLength={120}
 									onChange={(event) =>
 										setData((d) => ({ ...d, title: event.target.value }))
 									}
-									placeholder="e.g. Confirmation to respondent"
+									placeholder={t("e.g. Confirmation to respondent")}
 									value={data.title ?? ""}
 								/>
 							</div>
 							<div className="space-y-2">
 								<Label htmlFor="notification-description">
-									Description{" "}
-									<span className="font-normal text-muted-foreground">
-										(optional)
-									</span>
+									{tr("Description <0>(optional)</0>", {
+										0: (text) => (
+											<span className="font-normal text-muted-foreground">
+												{text}
+											</span>
+										),
+									})}
 								</Label>
 								<Textarea
 									id="notification-description"
@@ -656,7 +683,9 @@ export default function NotificationEditor({
 									onChange={(event) =>
 										setData((d) => ({ ...d, description: event.target.value }))
 									}
-									placeholder="What this notification is for. Only your team sees this."
+									placeholder={t(
+										"What this notification is for. Only your team sees this."
+									)}
 									rows={2}
 									value={data.description ?? ""}
 								/>
@@ -666,12 +695,14 @@ export default function NotificationEditor({
 						<Separator />
 
 						<EmailAddressInput
-							description="One or more addresses, comma-separated. Use the respondent's email to send them a confirmation."
+							description={t(
+								"One or more addresses, comma-separated. Use the respondent's email to send them a confirmation."
+							)}
 							emailFields={emailFields}
-							label="Send to"
+							label={t("Send to")}
 							multiple
 							onChange={(html) => setData((d) => ({ ...d, send_to: html }))}
-							placeholder="name@example.com, or @ for an email field"
+							placeholder={t("name@example.com, or @ for an email field")}
 							value={data.send_to ?? ""}
 						/>
 
@@ -684,21 +715,21 @@ export default function NotificationEditor({
 
 						<FormatField data={data} setData={setData} />
 
-						<Field label="Subject">
+						<Field label={t("Subject")}>
 							<RichTextEditor
-								aria-label="Subject"
+								aria-label={t("Subject")}
 								mentions={mentionsAll}
 								onChange={(html) => setData((d) => ({ ...d, subject: html }))}
-								placeholder="New submission: {Form title}"
+								placeholder={t("New submission: {Form title}")}
 								singleLine
 								value={data.subject ?? ""}
 							/>
 						</Field>
 
-						<Field label="Message">
+						<Field label={t("Message")}>
 							<RichTextEditor
 								ai={ai}
-								aria-label="Message"
+								aria-label={t("Message")}
 								mentions={mentionsAll}
 								minHeight={260}
 								onChange={(html) =>
@@ -709,24 +740,28 @@ export default function NotificationEditor({
 								value={data.email_content ?? ""}
 							/>
 							<p className="text-muted-foreground text-xs">
-								Drag the handle at the bottom edge to resize. "@" inserts a form
-								field; "AI" writes or rewrites the message for you.
-								{data.email_format === "text"
-									? " Plain text drops bold, colours and images; links show their address."
-									: ""}
+								{t(
+									'Drag the handle at the bottom edge to resize. "@" inserts a form field; "AI" writes or rewrites the message for you.{value}',
+									{
+										value:
+											data.email_format === "text"
+												? ` ${t("Plain text drops bold, colours and images; links show their address.")}`
+												: "",
+									}
+								)}
 							</p>
 						</Field>
 
 						<CheckField
 							checked={data.include_submission_data ?? true}
-							label="Include submission data"
+							label={t("Include submission data")}
 							onChange={(v) =>
 								setData((d) => ({ ...d, include_submission_data: v }))
 							}
 						/>
 						<CheckField
 							checked={data.include_hidden_fields_submission_data ?? false}
-							label="Include hidden fields"
+							label={t("Include hidden fields")}
 							onChange={(v) =>
 								setData((d) => ({
 									...d,
@@ -736,7 +771,7 @@ export default function NotificationEditor({
 						/>
 						<CheckField
 							checked={data.link_edit_submission ?? false}
-							label="Include a link to edit the submission"
+							label={t("Include a link to edit the submission")}
 							onChange={(v) =>
 								setData((d) => ({ ...d, link_edit_submission: v }))
 							}
@@ -755,7 +790,7 @@ export default function NotificationEditor({
 								onChange={setCondition}
 							/>
 							<p className="text-muted-foreground text-xs">
-								Leave unset to send on every submission.
+								{t("Leave unset to send on every submission.")}
 							</p>
 						</div>
 					</div>
@@ -773,15 +808,15 @@ export default function NotificationEditor({
 			</div>
 
 			<ConfirmDialog
-				confirmLabel="Discard changes"
-				description="Your changes to this notification haven't been saved."
+				confirmLabel={t("Discard changes")}
+				description={t("Your changes to this notification haven't been saved.")}
 				onConfirm={() => {
 					setConfirmLeave(false);
 					onClose();
 				}}
 				onOpenChange={setConfirmLeave}
 				open={confirmLeave}
-				title="Discard unsaved changes?"
+				title={t("Discard unsaved changes?")}
 			/>
 		</div>
 	);

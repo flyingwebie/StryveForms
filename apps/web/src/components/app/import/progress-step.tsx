@@ -1,5 +1,6 @@
 import type { ImportNotice } from "@StryveForms/api/lib/import-notices";
 import { isJobActive } from "@StryveForms/api/lib/job-lifecycle";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Progress } from "@StryveForms/ui/components/progress";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +15,8 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
+import { dateLocale } from "@/lib/i18n";
+import { countLabel } from "@/lib/labels";
 
 import { useWorkspaces } from "@/lib/workspace";
 import { useTRPC } from "@/utils/trpc";
@@ -133,27 +136,35 @@ function CompletedPanel({
 				<CheckIcon className="size-6" />
 			</span>
 			<div className="space-y-2">
-				<h2 className="font-display text-4xl">Import complete.</h2>
+				<h2 className="font-display text-4xl">{t("Import complete.")}</h2>
 				<p className="text-muted-foreground text-sm">
-					{plural(forms.total, "form")}, {submissions.total.toLocaleString()}{" "}
-					submissions and {files.total.toLocaleString()} files were imported
-					{sourceName ? ` from ${sourceName}` : ""}.
+					{t(
+						sourceName
+							? "{forms}, {submissions} and {files} were imported from {sourceName}."
+							: "{forms}, {submissions} and {files} were imported.",
+						{
+							sourceName,
+							files: countLabel(files.total, "file"),
+							forms: countLabel(forms.total, "form"),
+							submissions: countLabel(submissions.total, "submission"),
+						}
+					)}
 				</p>
 			</div>
 			<div className="flex flex-wrap items-center justify-center gap-3">
 				<DoneStat
 					icon={<FileTextIcon className="size-3.5" />}
-					label="Forms"
+					label={t("Forms")}
 					value={forms.total}
 				/>
 				<DoneStat
 					icon={<InboxIcon className="size-3.5" />}
-					label="Submissions"
-					value={submissions.total.toLocaleString()}
+					label={t("Submissions")}
+					value={submissions.total.toLocaleString(dateLocale())}
 				/>
 				<DoneStat
 					icon={<TimerIcon className="size-3.5" />}
-					label="Time taken"
+					label={t("Time taken")}
 					value={elapsed}
 				/>
 			</div>
@@ -163,9 +174,9 @@ function CompletedPanel({
 			) : null}
 			<div className="flex items-center gap-3">
 				<Button onClick={onStartAnother} variant="outline">
-					Start another import
+					{t("Start another import")}
 				</Button>
-				<Button render={<Link to="/dashboard" />}>Go to forms</Button>
+				<Button render={<Link to="/dashboard" />}>{t("Go to forms")}</Button>
 			</div>
 		</div>
 	);
@@ -185,6 +196,9 @@ function RunningPanel({
 	sourceName?: string;
 }) {
 	const isRunning = isJobActive(job.status);
+	const runningTitle = sourceName
+		? t("Importing from {sourceName}…", { sourceName })
+		: t("Importing…");
 	const progress = (job.progress ?? {}) as JobProgress;
 	const forms = progress.forms ?? { done: 0, total: 0 };
 	const submissions = progress.submissions ?? { done: 0, total: 0 };
@@ -194,25 +208,25 @@ function RunningPanel({
 		<div className="space-y-6">
 			<div>
 				<h2 className="font-semibold text-lg">
-					{isRunning
-						? `Importing${sourceName ? ` from ${sourceName}` : ""}…`
-						: "Import stopped"}
+					{isRunning ? runningTitle : t("Import stopped")}
 				</h2>
 				<p className="text-muted-foreground text-sm">
 					{isRunning
-						? "This usually takes a few minutes. You can safely close this tab — we'll email you when it's done."
-						: (job.error ?? "This import didn't finish.")}
+						? t(
+								"This usually takes a few minutes. You can safely close this tab — we'll email you when it's done."
+							)
+						: (job.error ?? t("This import didn't finish."))}
 				</p>
 			</div>
 
 			<div className="grid gap-4 sm:grid-cols-3">
-				<ProgressRow done={forms.done} label="Forms" total={forms.total} />
+				<ProgressRow done={forms.done} label={t("Forms")} total={forms.total} />
 				<ProgressRow
 					done={submissions.done}
-					label="Submissions"
+					label={t("Submissions")}
 					total={submissions.total}
 				/>
-				<ProgressRow done={files.done} label="Files" total={files.total} />
+				<ProgressRow done={files.done} label={t("Files")} total={files.total} />
 			</div>
 
 			<ImportNotices notices={job.notices} />
@@ -223,12 +237,15 @@ function RunningPanel({
 						className={LOG_COLORS[entry.level]}
 						key={`${entry.at}-${entry.message}`}
 					>
-						[{new Date(entry.at).toLocaleTimeString()}] {entry.message}
+						[{new Date(entry.at).toLocaleTimeString(dateLocale())}]{" "}
+						{entry.message}
 					</div>
 				))}
 				{progress.currentForm ? (
 					<div className="text-foreground">
-						Importing "{progress.currentForm}"…
+						{t('Importing "{currentForm}"…', {
+							currentForm: progress.currentForm,
+						})}
 					</div>
 				) : null}
 			</div>
@@ -236,7 +253,9 @@ function RunningPanel({
 			{isRunning ? null : (
 				<div className="flex items-center gap-2 text-destructive text-sm">
 					<XCircleIcon className="size-4" />
-					{job.status === "cancelled" ? "Import cancelled" : "Import failed"}
+					{job.status === "cancelled"
+						? t("Import cancelled")
+						: t("Import failed")}
 				</div>
 			)}
 
@@ -244,11 +263,11 @@ function RunningPanel({
 				{isRunning ? (
 					<Button disabled={cancelPending} onClick={onCancel} variant="outline">
 						<XIcon />
-						Cancel import
+						{t("Cancel import")}
 					</Button>
 				) : (
 					<Button onClick={onStartAnother} variant="outline">
-						Start another import
+						{t("Start another import")}
 					</Button>
 				)}
 			</div>
@@ -285,14 +304,16 @@ export default function ProgressStep({
 				await queryClient.invalidateQueries({
 					queryKey: trpc.importer.job.queryKey({ jobId }),
 				});
-				toast.success("Import cancelled");
+				toast.success(t("Import cancelled"));
 			},
 		})
 	);
 
 	const job = jobQuery.data;
 	if (!job) {
-		return <p className="text-muted-foreground text-sm">Loading import…</p>;
+		return (
+			<p className="text-muted-foreground text-sm">{t("Loading import…")}</p>
+		);
 	}
 
 	if (job.status === "completed") {
@@ -337,8 +358,4 @@ function ProgressRow({
 			<Progress value={percent(done, total)} />
 		</div>
 	);
-}
-
-function plural(count: number, word: string): string {
-	return `${count.toLocaleString()} ${word}${count === 1 ? "" : "s"}`;
 }

@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Field,
@@ -26,17 +27,17 @@ export function PhonePanel({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-simple-input`}>
-						Use a plain text input instead of a phone picker
+						{t("Use a plain text input instead of a phone picker")}
 					</FieldLabel>
 					<FieldDescription>
-						Skips the country-code dropdown and formatting.
+						{t("Skips the country-code dropdown and formatting.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
 			{!field.use_simple_text_input && (
 				<Field>
 					<FieldLabel htmlFor={`${field.id}-unavailable-countries`}>
-						Unavailable countries
+						{t("Unavailable countries")}
 					</FieldLabel>
 					<Input
 						id={`${field.id}-unavailable-countries`}
@@ -48,11 +49,11 @@ export function PhonePanel({ field }: { field: FormField }) {
 									.filter(Boolean),
 							})
 						}
-						placeholder="US, CA"
+						placeholder={t("US, CA")}
 						value={(field.unavailable_countries ?? []).join(", ")}
 					/>
 					<FieldDescription>
-						Comma-separated ISO country codes to hide from the picker.
+						{t("Comma-separated ISO country codes to hide from the picker.")}
 					</FieldDescription>
 				</Field>
 			)}

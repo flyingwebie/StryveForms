@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { mergeAttributes, Node } from "@tiptap/core";
 
 export interface CtaButtonAttrs {
@@ -20,7 +21,7 @@ export const CtaButton = Node.create({
 	addAttributes() {
 		return {
 			href: { default: "" },
-			label: { default: "Click here" },
+			label: { default: t("Click here") },
 		};
 	},
 

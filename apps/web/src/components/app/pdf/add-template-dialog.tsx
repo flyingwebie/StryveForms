@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -64,7 +65,7 @@ export default function AddTemplateDialog({
 		trpc.pdf.createFromUpload.mutationOptions({
 			onError: (error) => toast.error(error.message),
 			onSuccess: (row) => {
-				toast.success("Template created");
+				toast.success(t("Template created"));
 				onCreated(row.id);
 			},
 		})
@@ -73,7 +74,7 @@ export default function AddTemplateDialog({
 		trpc.pdf.createBlank.mutationOptions({
 			onError: (error) => toast.error(error.message),
 			onSuccess: (row) => {
-				toast.success("Template created");
+				toast.success(t("Template created"));
 				onCreated(row.id);
 			},
 		})
@@ -82,7 +83,7 @@ export default function AddTemplateDialog({
 	async function handleUpload() {
 		const file = fileInputRef.current?.files?.[0];
 		if (!file) {
-			toast.error("Choose a PDF file first");
+			toast.error(t("Choose a PDF file first"));
 			return;
 		}
 		setUploading(true);
@@ -97,7 +98,7 @@ export default function AddTemplateDialog({
 			});
 			const json = await res.json();
 			if (!res.ok) {
-				throw new Error(json.message ?? "Upload failed");
+				throw new Error(json.message ?? t("Upload failed"));
 			}
 			createFromUpload.mutate({
 				formId,
@@ -106,7 +107,7 @@ export default function AddTemplateDialog({
 				sourceFileKey: json.sourceFileKey,
 			});
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Upload failed");
+			toast.error(error instanceof Error ? error.message : t("Upload failed"));
 		} finally {
 			setUploading(false);
 		}
@@ -114,7 +115,7 @@ export default function AddTemplateDialog({
 
 	function handleCreateBlank() {
 		if (!scratchName.trim()) {
-			toast.error("Give the template a name");
+			toast.error(t("Give the template a name"));
 			return;
 		}
 		createBlank.mutate({
@@ -133,34 +134,36 @@ export default function AddTemplateDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-lg">
 				<DialogHeader>
-					<DialogTitle>Add a PDF template</DialogTitle>
+					<DialogTitle>{t("Add a PDF template")}</DialogTitle>
 					<DialogDescription>
-						Upload a PDF to fill in, or start from blank pages.
+						{t("Upload a PDF to fill in, or start from blank pages.")}
 					</DialogDescription>
 				</DialogHeader>
 
 				<Tabs defaultValue="upload">
 					<TabsList>
 						<TabsTrigger value="upload">
-							<UploadIcon /> Upload PDF
+							<UploadIcon /> {t("Upload PDF")}
 						</TabsTrigger>
 						<TabsTrigger value="scratch">
-							<FileTextIcon /> Create from scratch
+							<FileTextIcon /> {t("Create from scratch")}
 						</TabsTrigger>
 					</TabsList>
 
 					<TabsContent className="space-y-4" value="upload">
 						<Field>
-							<FieldLabel htmlFor="pdf-upload-name">Template name</FieldLabel>
+							<FieldLabel htmlFor="pdf-upload-name">
+								{t("Template name")}
+							</FieldLabel>
 							<Input
 								id="pdf-upload-name"
 								onChange={(e) => setUploadName(e.target.value)}
-								placeholder="Invoice"
+								placeholder={t("Invoice")}
 								value={uploadName}
 							/>
 						</Field>
 						<Field>
-							<FieldLabel htmlFor="pdf-upload-file">PDF file</FieldLabel>
+							<FieldLabel htmlFor="pdf-upload-file">{t("PDF file")}</FieldLabel>
 							<Input
 								accept="application/pdf"
 								id="pdf-upload-file"
@@ -168,33 +171,35 @@ export default function AddTemplateDialog({
 								type="file"
 							/>
 							<p className="text-muted-foreground text-xs">
-								Up to 20 MB. You'll place zones on it in the editor next.
+								{t("Up to 20 MB. You'll place zones on it in the editor next.")}
 							</p>
 						</Field>
 						<DialogFooter>
 							<Button disabled={busy} onClick={handleUpload}>
-								{busy ? "Uploading…" : "Upload and continue"}
+								{busy ? t("Uploading…") : t("Upload and continue")}
 							</Button>
 						</DialogFooter>
 					</TabsContent>
 
 					<TabsContent className="space-y-4" value="scratch">
 						<Field>
-							<FieldLabel htmlFor="pdf-scratch-name">Template name</FieldLabel>
+							<FieldLabel htmlFor="pdf-scratch-name">
+								{t("Template name")}
+							</FieldLabel>
 							<Input
 								id="pdf-scratch-name"
 								onChange={(e) => setScratchName(e.target.value)}
-								placeholder="Confirmation letter"
+								placeholder={t("Confirmation letter")}
 								value={scratchName}
 							/>
 						</Field>
 						<div className="grid grid-cols-2 gap-3">
 							<Field>
-								<FieldLabel>Page size</FieldLabel>
+								<FieldLabel>{t("Page size")}</FieldLabel>
 								<Select
 									items={[
 										{ label: "A4", value: "A4" },
-										{ label: "Letter", value: "Letter" },
+										{ label: t("Letter"), value: "Letter" },
 									]}
 									onValueChange={(value) => setPageSize(value as PageSize)}
 									value={pageSize}
@@ -204,16 +209,16 @@ export default function AddTemplateDialog({
 									</SelectTrigger>
 									<SelectContent>
 										<SelectItem value="A4">A4</SelectItem>
-										<SelectItem value="Letter">Letter</SelectItem>
+										<SelectItem value="Letter">{t("Letter")}</SelectItem>
 									</SelectContent>
 								</Select>
 							</Field>
 							<Field>
-								<FieldLabel>Orientation</FieldLabel>
+								<FieldLabel>{t("Orientation")}</FieldLabel>
 								<Select
 									items={[
-										{ label: "Portrait", value: "portrait" },
-										{ label: "Landscape", value: "landscape" },
+										{ label: t("Portrait"), value: "portrait" },
+										{ label: t("Landscape"), value: "landscape" },
 									]}
 									onValueChange={(value) =>
 										setOrientation(value as Orientation)
@@ -224,14 +229,14 @@ export default function AddTemplateDialog({
 										<SelectValue />
 									</SelectTrigger>
 									<SelectContent>
-										<SelectItem value="portrait">Portrait</SelectItem>
-										<SelectItem value="landscape">Landscape</SelectItem>
+										<SelectItem value="portrait">{t("Portrait")}</SelectItem>
+										<SelectItem value="landscape">{t("Landscape")}</SelectItem>
 									</SelectContent>
 								</Select>
 							</Field>
 						</div>
 						<Field>
-							<FieldLabel htmlFor="pdf-scratch-pages">Pages</FieldLabel>
+							<FieldLabel htmlFor="pdf-scratch-pages">{t("Pages")}</FieldLabel>
 							<Input
 								id="pdf-scratch-pages"
 								max={20}
@@ -248,11 +253,12 @@ export default function AddTemplateDialog({
 						<div className="flex items-center justify-between gap-3 rounded-lg border border-border p-3">
 							<div>
 								<Label htmlFor="pdf-auto-zones">
-									Auto-generate zones for each field
+									{t("Auto-generate zones for each field")}
 								</Label>
 								<p className="text-muted-foreground text-xs">
-									Lays out a label and answer for every question, like a summary
-									page.
+									{t(
+										"Lays out a label and answer for every question, like a summary page."
+									)}
 								</p>
 							</div>
 							<Switch
@@ -263,7 +269,7 @@ export default function AddTemplateDialog({
 						</div>
 						<DialogFooter>
 							<Button disabled={busy} onClick={handleCreateBlank}>
-								{busy ? "Creating…" : "Create and continue"}
+								{busy ? t("Creating…") : t("Create and continue")}
 							</Button>
 						</DialogFooter>
 					</TabsContent>

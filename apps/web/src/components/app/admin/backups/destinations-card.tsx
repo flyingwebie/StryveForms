@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -34,7 +35,7 @@ export default function DestinationsCard() {
 				await queryClient.invalidateQueries({
 					queryKey: trpc.backupAdmin.destinations.list.queryKey(),
 				});
-				toast.success("Destination removed");
+				toast.success(t("Destination removed"));
 			},
 		})
 	);
@@ -53,23 +54,26 @@ export default function DestinationsCard() {
 		<section className="space-y-4">
 			<div className="flex items-start justify-between gap-4">
 				<div>
-					<h3 className="font-semibold text-base">Destination</h3>
+					<h3 className="font-semibold text-base">{t("Destination")}</h3>
 					<p className="text-[13px] text-subtle-foreground">
-						Where backup archives are stored. Add your own storage, Cloudflare
-						R2, RustFS, MinIO or any other S3-compatible service.
+						{t(
+							"Where backup archives are stored. Add your own storage, Cloudflare R2, RustFS, MinIO or any other S3-compatible service."
+						)}
 					</p>
 				</div>
 				<Button onClick={openCreate} size="sm" type="button" variant="outline">
-					<PlusIcon /> Add destination
+					<PlusIcon /> {t("Add destination")}
 				</Button>
 			</div>
 
 			{destinations.data && destinations.data.length === 0 ? (
 				<Empty className="rounded-xl border border-dashed bg-subtle/50">
 					<ServerIcon className="size-8 text-subtle-foreground" />
-					<EmptyTitle>No destinations yet</EmptyTitle>
+					<EmptyTitle>{t("No destinations yet")}</EmptyTitle>
 					<EmptyDescription>
-						Add one before turning on scheduled backups or running a manual one.
+						{t(
+							"Add one before turning on scheduled backups or running a manual one."
+						)}
 					</EmptyDescription>
 				</Empty>
 			) : null}
@@ -86,19 +90,19 @@ export default function DestinationsCard() {
 									{destination.label}
 									<Badge variant="neutral">
 										{destination.kind === "server"
-											? "This instance's storage"
-											: (destination.preset ?? "S3-compatible")}
+											? t("This instance's storage")
+											: (destination.preset ?? t("S3-compatible"))}
 									</Badge>
 								</div>
 								<p className="truncate font-mono text-subtle-foreground text-xs">
 									{destination.kind === "server"
-										? `Prefix: ${destination.prefix}`
+										? t("Prefix: {prefix}", { prefix: destination.prefix })
 										: `${destination.bucket} · ${destination.endpoint}`}
 								</p>
 							</div>
 							<div className="flex shrink-0 items-center gap-1">
 								<Button
-									aria-label={`Edit ${destination.label}`}
+									aria-label={t("Edit {label}", { label: destination.label })}
 									onClick={() => openEdit(destination)}
 									size="icon-sm"
 									type="button"
@@ -107,7 +111,7 @@ export default function DestinationsCard() {
 									<PencilIcon />
 								</Button>
 								<Button
-									aria-label={`Remove ${destination.label}`}
+									aria-label={t("Remove {label}", { label: destination.label })}
 									disabled={remove.isPending}
 									onClick={() => remove.mutate({ id: destination.id })}
 									size="icon-sm"

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 /**
  * Copy-paste config snippets for connecting an MCP client to this instance's
  * `/api/mcp` endpoint. Shared by the admin "AI agents & MCP" tab and the
@@ -33,7 +34,7 @@ export function buildMcpConnectSnippets(input: {
 			{
 				code: `claude mcp add --transport http ${SERVER_NAME} ${mcpUrl} --header "Authorization: Bearer ${bearer}"`,
 				id: "claude-code",
-				label: "Claude Code",
+				label: t("Claude Code"),
 				language: "bash",
 			},
 			{
@@ -51,7 +52,7 @@ export function buildMcpConnectSnippets(input: {
 					2
 				),
 				id: "claude-desktop",
-				label: "Claude Desktop",
+				label: t("Claude Desktop"),
 				language: "json",
 			},
 			{
@@ -68,7 +69,7 @@ export function buildMcpConnectSnippets(input: {
 					2
 				),
 				id: "cursor",
-				label: "Cursor",
+				label: t("Cursor"),
 				language: "json",
 			},
 			{
@@ -92,7 +93,7 @@ export function buildMcpConnectSnippets(input: {
 			{
 				code: `[mcp_servers.${SERVER_NAME}]\nurl = "${mcpUrl}"\nheaders = { Authorization = "Bearer ${bearer}" }`,
 				id: "codex",
-				label: "Codex",
+				label: t("Codex"),
 				language: "toml",
 			},
 			{
@@ -109,7 +110,7 @@ export function buildMcpConnectSnippets(input: {
 					2
 				),
 				id: "windsurf",
-				label: "Windsurf",
+				label: t("Windsurf"),
 				language: "json",
 			},
 			{
@@ -123,7 +124,7 @@ export function buildMcpConnectSnippets(input: {
 					2
 				),
 				id: "generic",
-				label: "Generic JSON",
+				label: t("Generic JSON"),
 				language: "json",
 			},
 		];
@@ -133,7 +134,7 @@ export function buildMcpConnectSnippets(input: {
 		{
 			code: `claude mcp add --transport http ${SERVER_NAME} ${mcpUrl}`,
 			id: "claude-code",
-			label: "Claude Code",
+			label: t("Claude Code"),
 			language: "bash",
 		},
 		{
@@ -143,7 +144,7 @@ export function buildMcpConnectSnippets(input: {
 				2
 			),
 			id: "claude-desktop",
-			label: "Claude Desktop",
+			label: t("Claude Desktop"),
 			language: "json",
 		},
 		{
@@ -153,7 +154,7 @@ export function buildMcpConnectSnippets(input: {
 				2
 			),
 			id: "cursor",
-			label: "Cursor",
+			label: t("Cursor"),
 			language: "json",
 		},
 		{
@@ -169,7 +170,7 @@ export function buildMcpConnectSnippets(input: {
 		{
 			code: `[mcp_servers.${SERVER_NAME}]\nurl = "${mcpUrl}"`,
 			id: "codex",
-			label: "Codex",
+			label: t("Codex"),
 			language: "toml",
 		},
 		{
@@ -179,13 +180,13 @@ export function buildMcpConnectSnippets(input: {
 				2
 			),
 			id: "windsurf",
-			label: "Windsurf",
+			label: t("Windsurf"),
 			language: "json",
 		},
 		{
 			code: JSON.stringify({ transport: "http", url: mcpUrl }, null, 2),
 			id: "generic",
-			label: "Generic JSON (OAuth)",
+			label: t("Generic JSON (OAuth)"),
 			language: "json",
 		},
 	];
@@ -196,26 +197,26 @@ export const MCP_TOOL_SUMMARY: ReadonlyArray<{
 	label: string;
 	tools: string;
 }> = [
-	{ label: "Workspaces", tools: "list_workspaces" },
+	{ label: t("Workspaces"), tools: "list_workspaces" },
 	{
-		label: "Forms",
+		label: t("Forms"),
 		tools:
 			"list_forms, get_form, create_form, update_form_fields, update_form_settings, set_form_visibility, set_website_access, create_submit_key",
 	},
 	{
-		label: "Submissions",
+		label: t("Submissions"),
 		tools:
 			"list_submissions, get_submission, get_submission_stats, export_submissions_csv_link",
 	},
 	{
-		label: "Integrations",
+		label: t("Integrations"),
 		tools:
 			"list_integrations, list_integration_types, create_integration, update_integration, delete_integration, test_integration",
 	},
 	{
-		label: "Email notifications",
+		label: t("Email notifications"),
 		tools:
 			"list_email_notifications, create_email_notification, update_email_notification, delete_email_notification, preview_email_notification, send_test_email_notification",
 	},
-	{ label: "Senders", tools: "list_senders" },
+	{ label: t("Senders"), tools: "list_senders" },
 ];

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -58,7 +59,7 @@ export default function SaveAsTemplateDialog({
 				await queryClient.invalidateQueries({
 					queryKey: trpc.template.listMine.queryKey({ workspaceId }),
 				});
-				toast.success("Template saved");
+				toast.success(t("Template saved"));
 				onOpenChange(false);
 			},
 		})
@@ -67,7 +68,7 @@ export default function SaveAsTemplateDialog({
 	function handleSubmit() {
 		const trimmed = name.trim();
 		if (!trimmed) {
-			toast.error("Give the template a name");
+			toast.error(t("Give the template a name"));
 			return;
 		}
 		create.mutate({
@@ -83,15 +84,17 @@ export default function SaveAsTemplateDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-sm">
 				<DialogHeader>
-					<DialogTitle>Save as template</DialogTitle>
+					<DialogTitle>{t("Save as template")}</DialogTitle>
 					<DialogDescription>
-						Reuse this form's fields and design next time you create a new one.
+						{t(
+							"Reuse this form's fields and design next time you create a new one."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 
 				<div className="space-y-4">
 					<div className="space-y-1.5">
-						<Label htmlFor="template-name">Name</Label>
+						<Label htmlFor="template-name">{t("Name")}</Label>
 						<Input
 							id="template-name"
 							onChange={(event) => setName(event.target.value)}
@@ -99,7 +102,9 @@ export default function SaveAsTemplateDialog({
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<Label htmlFor="template-description">Description (optional)</Label>
+						<Label htmlFor="template-description">
+							{t("Description (optional)")}
+						</Label>
 						<Textarea
 							id="template-description"
 							onChange={(event) => setDescription(event.target.value)}
@@ -108,7 +113,7 @@ export default function SaveAsTemplateDialog({
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<Label>Icon</Label>
+						<Label>{t("Icon")}</Label>
 						<div className="flex flex-wrap gap-1.5">
 							{FOLDER_EMOJIS.map((option) => (
 								<button
@@ -125,7 +130,7 @@ export default function SaveAsTemplateDialog({
 						</div>
 					</div>
 					<div className="space-y-1.5">
-						<Label>Colour</Label>
+						<Label>{t("Colour")}</Label>
 						<div className="flex flex-wrap gap-1.5">
 							{FOLDER_COLORS.map((option) => (
 								<button
@@ -150,14 +155,14 @@ export default function SaveAsTemplateDialog({
 						type="button"
 						variant="ghost"
 					>
-						Cancel
+						{t("Cancel")}
 					</Button>
 					<Button
 						disabled={create.isPending}
 						onClick={handleSubmit}
 						type="button"
 					>
-						<StarIcon /> Save template
+						<StarIcon /> {t("Save template")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

@@ -1,4 +1,5 @@
 import type { FieldWidth } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 
 /** Ordered largest → smallest, matching the 12-col grid spans the renderer uses. */
 export const WIDTH_SEQUENCE: FieldWidth[] = [
@@ -38,7 +39,7 @@ export function widthForSpan(span: number): FieldWidth {
 
 /** Width label shown in the live resize badge, e.g. "1/2". */
 export function widthLabel(width: FieldWidth): string {
-	return width === "full" ? "Full" : width;
+	return width === "full" ? t("Full width") : width;
 }
 
 export function nextWidth(current: FieldWidth): FieldWidth {

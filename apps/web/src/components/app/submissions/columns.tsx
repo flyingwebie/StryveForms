@@ -1,5 +1,6 @@
 import type { SubmissionDto } from "@StryveForms/api/routers/submission";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import type { ColumnDef } from "@tanstack/react-table";
 import { format } from "date-fns";
@@ -45,9 +46,8 @@ export function useSubmissionColumns(
 			},
 			{
 				accessorKey: "createdAt",
-				cell: ({ row }) =>
-					format(new Date(row.original.createdAt), "MMM d, h:mm a"),
-				header: "Submitted",
+				cell: ({ row }) => format(new Date(row.original.createdAt), "PP p"),
+				header: t("Submitted"),
 				id: "createdAt",
 				minSize: 120,
 				size: 160,
@@ -57,7 +57,7 @@ export function useSubmissionColumns(
 				cell: ({ row }) => (
 					<SubmissionStatusBadge status={row.original.status} />
 				),
-				header: "Status",
+				header: t("Status"),
 				id: "status",
 				minSize: 110,
 				size: 130,

@@ -1,6 +1,7 @@
 import type { FormField } from "@StryveForms/forms/types";
 import { fieldOptions } from "@StryveForms/forms/types";
 import { isCheckedAnswer } from "@StryveForms/forms/values";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import { Input } from "@StryveForms/ui/components/input";
 import { PhoneInput } from "@StryveForms/ui/components/phone-input";
@@ -71,7 +72,7 @@ function SingleSelectInput({
 			value={typeof value === "string" ? value : ""}
 		>
 			<SelectTrigger className="w-full">
-				<SelectValue placeholder="Select an option" />
+				<SelectValue placeholder={t("Select an option")} />
 			</SelectTrigger>
 			<SelectContent>
 				{options.map((option) => (
@@ -153,7 +154,7 @@ export default function SubmissionFieldInput({
 		case "matrix":
 			return (
 				<p className="text-muted-foreground text-sm">
-					This answer type can't be edited here yet.
+					{t("This answer type can't be edited here yet.")}
 				</p>
 			);
 		default:

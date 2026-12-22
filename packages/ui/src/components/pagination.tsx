@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { cn } from "@StryveForms/ui/lib/utils";
 import {
@@ -10,7 +11,7 @@ import * as React from "react";
 function Pagination({ className, ...props }: React.ComponentProps<"nav">) {
 	return (
 		<nav
-			aria-label="pagination"
+			aria-label={t("pagination")}
 			className={cn("mx-auto flex w-full justify-center", className)}
 			data-slot="pagination"
 			role="navigation"
@@ -67,12 +68,12 @@ function PaginationLink({
 
 function PaginationPrevious({
 	className,
-	text = "Previous",
+	text = t("Previous"),
 	...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
 	return (
 		<PaginationLink
-			aria-label="Go to previous page"
+			aria-label={t("Go to previous page")}
 			className={cn("pl-2!", className)}
 			size="default"
 			{...props}
@@ -85,12 +86,12 @@ function PaginationPrevious({
 
 function PaginationNext({
 	className,
-	text = "Next",
+	text = t("Next"),
 	...props
 }: React.ComponentProps<typeof PaginationLink> & { text?: string }) {
 	return (
 		<PaginationLink
-			aria-label="Go to next page"
+			aria-label={t("Go to next page")}
 			className={cn("pr-2!", className)}
 			size="default"
 			{...props}
@@ -116,7 +117,7 @@ function PaginationEllipsis({
 			{...props}
 		>
 			<MoreHorizontalIcon />
-			<span className="sr-only">More pages</span>
+			<span className="sr-only">{t("More pages")}</span>
 		</span>
 	);
 }

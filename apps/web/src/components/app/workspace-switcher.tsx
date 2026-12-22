@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	DropdownMenu,
 	DropdownMenuContent,
@@ -20,9 +21,9 @@ import {
 	UploadIcon,
 } from "lucide-react";
 import { useState } from "react";
-
 import EntityIcon from "@/components/app/icons/entity-icon";
 import { useInstance } from "@/lib/instance";
+import { roleLabel } from "@/lib/labels";
 import type { WorkspaceSummary } from "@/lib/workspace";
 
 import CreateWorkspaceDialog from "./create-workspace-dialog";
@@ -56,11 +57,17 @@ export default function WorkspaceSwitcher({
 						</span>
 						<div className="flex min-w-0 flex-col">
 							<span className="truncate font-semibold">
-								{activeWorkspace?.name ?? "Select workspace"}
+								{activeWorkspace?.name ?? t("Select workspace")}
 							</span>
 							<span className="truncate text-muted-foreground text-xs">
 								{activeWorkspace
-									? `${activeWorkspace.role.charAt(0).toUpperCase()}${activeWorkspace.role.slice(1)} · ${activeWorkspace.formsCount} form${activeWorkspace.formsCount === 1 ? "" : "s"}`
+									? t(
+											"{role} · {formsCount, plural, one {# form} other {# forms}}",
+											{
+												role: roleLabel(activeWorkspace.role),
+												formsCount: activeWorkspace.formsCount,
+											}
+										)
 									: ""}
 							</span>
 						</div>
@@ -68,7 +75,7 @@ export default function WorkspaceSwitcher({
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="start" className="w-64">
 						<DropdownMenuGroup>
-							<DropdownMenuLabel>Workspaces</DropdownMenuLabel>
+							<DropdownMenuLabel>{t("Workspaces")}</DropdownMenuLabel>
 							{workspaces.map((workspace) => (
 								<DropdownMenuItem
 									key={workspace.id}
@@ -84,9 +91,14 @@ export default function WorkspaceSwitcher({
 									</span>
 									<span className="flex min-w-0 flex-1 flex-col">
 										<span className="truncate">{workspace.name}</span>
-										<span className="text-muted-foreground text-xs capitalize">
-											{workspace.role} · {workspace.formsCount} form
-											{workspace.formsCount === 1 ? "" : "s"}
+										<span className="text-muted-foreground text-xs">
+											{t(
+												"{role} · {formsCount, plural, one {# form} other {# forms}}",
+												{
+													role: roleLabel(workspace.role),
+													formsCount: workspace.formsCount,
+												}
+											)}
 										</span>
 									</span>
 									{workspace.id === activeWorkspace?.id ? (
@@ -97,7 +109,7 @@ export default function WorkspaceSwitcher({
 						</DropdownMenuGroup>
 						<DropdownMenuSeparator />
 						<DropdownMenuItem onClick={() => setCreateOpen(true)}>
-							<PlusIcon /> New workspace
+							<PlusIcon /> {t("New workspace")}
 						</DropdownMenuItem>
 						<DropdownMenuItem
 							onClick={() =>
@@ -107,7 +119,7 @@ export default function WorkspaceSwitcher({
 								})
 							}
 						>
-							<UploadIcon /> Import a workspace
+							<UploadIcon /> {t("Import a workspace")}
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>

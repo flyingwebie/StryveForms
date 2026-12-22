@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { ScrollArea } from "@StryveForms/ui/components/scroll-area";
 import { fetchServerSentEvents } from "@tanstack/ai-client";
@@ -19,21 +20,21 @@ import { FormHeaderCard } from "./form-header-card";
 
 const SAVE_DEBOUNCE_MS = 1000;
 const TITLE_MAX_LENGTH = 60;
-const DEFAULT_TITLE = "New chat";
+const DEFAULT_TITLE = t("New chat");
 /** Tools whose completed call means the attached form changed in the DB — the editor needs to reload. */
 const MUTATING_TOOLS = new Set(["create_form", "update_form_fields"]);
 
 /** Starter prompts for a fresh, unattached chat — also used by the Assistant page's home screen. */
 export const SUGGESTIONS_GENERAL = [
-	"Build a customer feedback form",
-	"Build an event signup form with name, email, and ticket type",
-	"What can you help me do here?",
+	t("Build a customer feedback form"),
+	t("Build an event signup form with name, email, and ticket type"),
+	t("What can you help me do here?"),
 ];
 
 const SUGGESTIONS_COMPACT = [
-	"Add a phone field",
-	"Make this form shorter",
-	"Summarise the latest responses",
+	t("Add a phone field"),
+	t("Make this form shorter"),
+	t("Summarise the latest responses"),
 ];
 
 function suggestionsFor(formTitle: string | null, compact?: boolean): string[] {
@@ -44,9 +45,9 @@ function suggestionsFor(formTitle: string | null, compact?: boolean): string[] {
 		return SUGGESTIONS_GENERAL;
 	}
 	return [
-		`Summarize the responses to "${formTitle}"`,
-		`Add a required phone number field to "${formTitle}"`,
-		`Explain this form's conditional logic`,
+		t('Summarize the responses to "{formTitle}"', { formTitle }),
+		t('Add a required phone number field to "{formTitle}"', { formTitle }),
+		t("Explain this form's conditional logic"),
 	];
 }
 
@@ -64,12 +65,12 @@ function emptyStateMessage(
 	formTitle: string | null
 ) {
 	if (compact) {
-		return "Ask the assistant to change this form, or about its responses.";
+		return t("Ask the assistant to change this form, or about its responses.");
 	}
 	if (formTitle) {
-		return `Ask about "${formTitle}", or anything else.`;
+		return t('Ask about "{formTitle}", or anything else.', { formTitle });
 	}
-	return "Ask the assistant to build a form, or ask a question.";
+	return t("Ask the assistant to build a form, or ask a question.");
 }
 
 /** Whether the turn that just finished wrote to the attached form (create_form / update_form_fields). */
@@ -201,7 +202,7 @@ export function ChatPanel({
 
 	useEffect(() => {
 		if (error) {
-			toast.error(error.message || "The assistant hit an error");
+			toast.error(error.message || t("The assistant hit an error"));
 		}
 	}, [error]);
 
@@ -235,8 +236,10 @@ export function ChatPanel({
 					parts: [
 						{
 							content: variables.formId
-								? `Context switched to "${data.formTitle}".`
-								: "Form context removed.",
+								? t('Context switched to "{formTitle}".', {
+										formTitle: data.formTitle,
+									})
+								: t("Form context removed."),
 							type: "text",
 						},
 					],
@@ -316,14 +319,14 @@ export function ChatPanel({
 								{message.role === "assistant" && (
 									<div className="mt-1 flex gap-1">
 										<Button
-											aria-label="Copy"
+											aria-label={t("Copy")}
 											onClick={() => {
 												const text = message.parts
 													.filter((p) => p.type === "text")
 													.map((p) => p.content)
 													.join("\n\n");
 												navigator.clipboard.writeText(text).then(() => {
-													toast.success("Copied");
+													toast.success(t("Copied"));
 												});
 											}}
 											size="icon-sm"
@@ -333,7 +336,7 @@ export function ChatPanel({
 										</Button>
 										{index === lastAssistantIndex && !isLoading && (
 											<Button
-												aria-label="Retry"
+												aria-label={t("Retry")}
 												onClick={() => reload()}
 												size="icon-sm"
 												variant="ghost"

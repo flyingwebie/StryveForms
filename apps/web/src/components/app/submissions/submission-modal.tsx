@@ -3,6 +3,7 @@ import type { SubmissionDto } from "@StryveForms/api/routers/submission";
 import { languageName } from "@StryveForms/forms/localization";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
+import { appLocale, t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
@@ -81,7 +82,9 @@ function DownloadPdfAction({
 }) {
 	const trpc = useTRPC();
 	const templatesQuery = useQuery(trpc.pdf.list.queryOptions({ formId }));
-	const templates = (templatesQuery.data ?? []).filter((t) => t.enabled);
+	const templates = (templatesQuery.data ?? []).filter(
+		(template) => template.enabled
+	);
 	if (templates.length === 0) {
 		return null;
 	}
@@ -94,14 +97,14 @@ function DownloadPdfAction({
 				size="sm"
 				variant="outline"
 			>
-				<DownloadIcon /> Download PDF
+				<DownloadIcon /> {t("Download PDF")}
 			</Button>
 		);
 	}
 	return (
 		<DropdownMenu>
 			<DropdownMenuTrigger render={<Button size="sm" variant="outline" />}>
-				<DownloadIcon /> Download PDF
+				<DownloadIcon /> {t("Download PDF")}
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start">
 				{templates.map((template) => (
@@ -165,14 +168,17 @@ function DetailsPanel({
 
 	return (
 		<div className="space-y-4">
-			<h3 className="font-semibold text-sm">Details</h3>
+			<h3 className="font-semibold text-sm">{t("Details")}</h3>
 			<DetailRow
-				copyLabel="Copy submission id"
-				label="Submission ID"
+				copyLabel={t("Copy submission id")}
+				label={t("Submission ID")}
 				value={submission.publicId}
 			/>
 			{language ? (
-				<DetailRow label="Form language" value={languageName(language, "en")} />
+				<DetailRow
+					label={t("Form language")}
+					value={languageName(language, appLocale())}
+				/>
 			) : null}
 			{editUrl ? (
 				<div className="space-y-1.5">
@@ -182,16 +188,18 @@ function DetailsPanel({
 						rel="noopener noreferrer"
 						target="_blank"
 					>
-						<PencilIcon className="size-3.5" /> Edit response
+						<PencilIcon className="size-3.5" /> {t("Edit response")}
 					</a>
 					<div className="flex items-center gap-1">
 						<span
 							className="flex-1 truncate text-muted-foreground text-xs"
-							title="Respondent's edit link — lets them come back and change their answers"
+							title={t(
+								"Respondent's edit link — lets them come back and change their answers"
+							)}
 						>
 							{editUrl}
 						</span>
-						<CopyButton label="Copy edit link" text={editUrl} />
+						<CopyButton label={t("Copy edit link")} text={editUrl} />
 						<Button
 							render={
 								<a href={editUrl} rel="noopener noreferrer" target="_blank" />
@@ -200,25 +208,29 @@ function DetailsPanel({
 							variant="ghost"
 						>
 							<ExternalLinkIcon className="size-3.5" />
-							<span className="sr-only">Open edit link</span>
+							<span className="sr-only">{t("Open edit link")}</span>
 						</Button>
 					</div>
 				</div>
 			) : null}
 			<DetailRow
-				label="IP address"
-				value={ip ?? "Not recorded"}
-				{...(ip ? { copyLabel: "Copy IP address" } : {})}
+				label={t("IP address")}
+				value={ip ?? t("Not recorded")}
+				{...(ip ? { copyLabel: t("Copy IP address") } : {})}
 			/>
-			<DetailRow label="Device & browser" value={formatDeviceLabel(device)} />
+			<DetailRow
+				label={t("Device & browser")}
+				value={formatDeviceLabel(device)}
+			/>
 			{referrer ? (
-				<DetailRow label="Referrer" value={hostnameOf(referrer)} />
+				<DetailRow label={t("Referrer")} value={hostnameOf(referrer)} />
 			) : null}
 			{attribution && Object.keys(attribution).length > 0 ? (
 				<div className="space-y-1.5">
 					<span className="block text-muted-foreground text-xs">
-						Source / attribution — tracking parameters present on the form URL
-						when they submitted
+						{t(
+							"Source / attribution — tracking parameters present on the form URL when they submitted"
+						)}
 					</span>
 					<div className="flex flex-wrap gap-1">
 						{Object.entries(attribution).map(([key, value]) => (
@@ -258,7 +270,7 @@ function SectionAnswers({
 				</h3>
 				{section.kind === "hidden" || section.kind === "removed" ? (
 					<Badge variant="outline">
-						{section.kind === "hidden" ? "Hidden" : "Removed"}
+						{section.kind === "hidden" ? t("Hidden") : t("Removed")}
 					</Badge>
 				) : null}
 				<span aria-hidden="true" className="h-px flex-1 bg-border" />
@@ -288,7 +300,7 @@ function SectionAnswers({
 							</div>
 							{empty ? null : (
 								<CopyButton
-									label={`Copy ${field.name}`}
+									label={t("Copy {name}", { name: field.name })}
 									text={answerValueText(field, value)}
 								/>
 							)}
@@ -412,7 +424,7 @@ export default function SubmissionModal({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Submission updated");
+				toast.success(t("Submission updated"));
 				setEditing(false);
 			},
 		})
@@ -422,7 +434,7 @@ export default function SubmissionModal({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Submission deleted");
+				toast.success(t("Submission deleted"));
 				onClose();
 			},
 		})
@@ -448,9 +460,9 @@ export default function SubmissionModal({
 		]);
 		try {
 			await navigator.clipboard.writeText(lines.join("\n").trim());
-			toast.success("Copied as text");
+			toast.success(t("Copied as text"));
 		} catch {
-			toast.error("Couldn't copy to clipboard");
+			toast.error(t("Couldn't copy to clipboard"));
 		}
 	};
 	const copyAsJson = async () => {
@@ -465,9 +477,9 @@ export default function SubmissionModal({
 		}
 		try {
 			await navigator.clipboard.writeText(JSON.stringify(obj, null, 2));
-			toast.success("Copied as JSON");
+			toast.success(t("Copied as JSON"));
 		} catch {
-			toast.error("Couldn't copy to clipboard");
+			toast.error(t("Couldn't copy to clipboard"));
 		}
 	};
 
@@ -502,11 +514,12 @@ export default function SubmissionModal({
 								</div>
 								<div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-muted-foreground text-xs">
 									<span>
-										Submitted <RelativeTime iso={submission.createdAt} />
+										{t("Submitted")} <RelativeTime iso={submission.createdAt} />
 									</span>
 									{edited ? (
 										<span>
-											· Edited <RelativeTime iso={submission.updatedAt} />
+											{t("· Edited")}{" "}
+											<RelativeTime iso={submission.updatedAt} />
 										</span>
 									) : null}
 									{completionLabel ? (
@@ -524,7 +537,7 @@ export default function SubmissionModal({
 									variant="outline"
 								>
 									<ChevronLeftIcon />
-									<span className="sr-only">Previous submission</span>
+									<span className="sr-only">{t("Previous submission")}</span>
 								</Button>
 								{positionLabel ? (
 									<span className="whitespace-nowrap px-1 text-muted-foreground text-xs tabular-nums">
@@ -538,7 +551,7 @@ export default function SubmissionModal({
 									variant="outline"
 								>
 									<ChevronRightIcon />
-									<span className="sr-only">Next submission</span>
+									<span className="sr-only">{t("Next submission")}</span>
 								</Button>
 								<DialogClose
 									render={
@@ -546,7 +559,7 @@ export default function SubmissionModal({
 									}
 								>
 									<XIcon />
-									<span className="sr-only">Close</span>
+									<span className="sr-only">{t("Close")}</span>
 								</DialogClose>
 							</div>
 						</div>
@@ -590,7 +603,7 @@ export default function SubmissionModal({
 														className="text-muted-foreground text-xs"
 														htmlFor="hide-empty-answers"
 													>
-														Hide empty answers
+														{t("Hide empty answers")}
 													</label>
 												</div>
 												{sections.map((section) => (
@@ -609,7 +622,8 @@ export default function SubmissionModal({
 										<Separator />
 										<div className="space-y-3">
 											<h3 className="flex items-center gap-1.5 font-medium text-sm">
-												<MonitorSmartphoneIcon className="size-4" /> Activity
+												<MonitorSmartphoneIcon className="size-4" />{" "}
+												{t("Activity")}
 											</h3>
 											<SubmissionActivity
 												formId={form.id}
@@ -630,24 +644,24 @@ export default function SubmissionModal({
 									size="sm"
 									variant="ghost"
 								>
-									<Trash2Icon /> Delete
+									<Trash2Icon /> {t("Delete")}
 								</Button>
 								<DownloadPdfAction
 									formId={form.id}
 									submissionId={submission.id}
 								/>
 								<Button onClick={copyAsText} size="sm" variant="outline">
-									<CopyIcon /> Copy as text
+									<CopyIcon /> {t("Copy as text")}
 								</Button>
 								<Button onClick={copyAsJson} size="sm" variant="outline">
-									<BracesIcon /> Copy as JSON
+									<BracesIcon /> {t("Copy as JSON")}
 								</Button>
 								<Button
 									onClick={() => window.print()}
 									size="sm"
 									variant="outline"
 								>
-									<PrinterIcon /> Print
+									<PrinterIcon /> {t("Print")}
 								</Button>
 							</div>
 							{editing ? (
@@ -657,7 +671,7 @@ export default function SubmissionModal({
 										size="sm"
 										variant="outline"
 									>
-										Cancel
+										{t("Cancel")}
 									</Button>
 									<Button
 										disabled={update.isPending}
@@ -670,12 +684,12 @@ export default function SubmissionModal({
 										}
 										size="sm"
 									>
-										{update.isPending ? "Saving…" : "Save"}
+										{update.isPending ? t("Saving…") : t("Save")}
 									</Button>
 								</div>
 							) : (
 								<Button onClick={() => setEditing(true)} size="sm">
-									<PencilIcon /> Edit answers
+									<PencilIcon /> {t("Edit answers")}
 								</Button>
 							)}
 						</div>
@@ -684,14 +698,16 @@ export default function SubmissionModal({
 			</DialogContent>
 
 			<ConfirmDialog
-				description="This permanently removes the submission and its answers."
+				description={t(
+					"This permanently removes the submission and its answers."
+				)}
 				loading={remove.isPending}
 				onConfirm={() =>
 					submission && remove.mutate({ formId: form.id, ids: [submission.id] })
 				}
 				onOpenChange={setConfirmDeleteOpen}
 				open={confirmDeleteOpen}
-				title="Delete this submission?"
+				title={t("Delete this submission?")}
 			/>
 		</Dialog>
 	);

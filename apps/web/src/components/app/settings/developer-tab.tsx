@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -36,26 +37,26 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-
 import McpInstructions from "@/components/app/admin/mcp-instructions";
 import { CodeBlock } from "@/components/app/code-block";
 import ConfirmDialog from "@/components/app/confirm-dialog";
 import { SettingsSection } from "@/components/app/settings-shell";
 import { formatTrpcError } from "@/lib/format-trpc-error";
+import { dateLocale } from "@/lib/i18n";
 import { useTRPC } from "@/utils/trpc";
 
 const EXPIRY_OPTIONS = [
-	{ label: "Never", value: "never" },
-	{ label: "30 days", value: "30" },
-	{ label: "90 days", value: "90" },
-	{ label: "1 year", value: "365" },
+	{ label: t("Never"), value: "never" },
+	{ label: t("30 days"), value: "30" },
+	{ label: t("90 days"), value: "90" },
+	{ label: t("1 year"), value: "365" },
 ] as const;
 
 function relativeDate(value: string | Date | null) {
 	if (!value) {
-		return "Never";
+		return t("Never");
 	}
-	return new Date(value).toLocaleDateString(undefined, {
+	return new Date(value).toLocaleDateString(dateLocale(), {
 		day: "numeric",
 		month: "short",
 		year: "numeric",
@@ -106,34 +107,35 @@ function CreateTokenDialog({
 			<DialogTrigger
 				render={
 					<Button size="sm">
-						<PlusIcon /> Create token
+						<PlusIcon /> {t("Create token")}
 					</Button>
 				}
 			/>
 			<DialogContent className="rounded-xl">
 				<DialogHeader>
-					<DialogTitle>Create a personal API token</DialogTitle>
+					<DialogTitle>{t("Create a personal API token")}</DialogTitle>
 					<DialogDescription>
-						Generates an API token scoped to you. It's shown once — copy it
-						before closing this dialog.
+						{t(
+							"Generates an API token scoped to you. It's shown once — copy it before closing this dialog."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="space-y-4">
 					<div className="space-y-2">
-						<Label htmlFor="token-name">Name</Label>
+						<Label htmlFor="token-name">{t("Name")}</Label>
 						<Input
 							id="token-name"
 							onChange={(event) => setName(event.target.value)}
-							placeholder="e.g. My laptop CLI"
+							placeholder={t("e.g. My laptop CLI")}
 							value={name}
 						/>
 					</div>
 					<div className="space-y-2">
-						<Label>Access</Label>
+						<Label>{t("Access")}</Label>
 						<Select
 							items={[
-								{ label: "Read only", value: "read" },
-								{ label: "Read & write", value: "write" },
+								{ label: t("Read only"), value: "read" },
+								{ label: t("Read & write"), value: "write" },
 							]}
 							onValueChange={(value) =>
 								value && setScope(value as "read" | "write")
@@ -144,18 +146,18 @@ function CreateTokenDialog({
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
-								<SelectItem value="read">Read only</SelectItem>
-								<SelectItem value="write">Read &amp; write</SelectItem>
+								<SelectItem value="read">{t("Read only")}</SelectItem>
+								<SelectItem value="write">{t("Read & write")}</SelectItem>
 							</SelectContent>
 						</Select>
 						<p className="text-muted-foreground text-xs">
-							Read & write lets this token create, edit and publish forms.
-							Choose Read only unless the thing using this token needs to make
-							changes.
+							{t(
+								"Read & write lets this token create, edit and publish forms. Choose Read only unless the thing using this token needs to make changes."
+							)}
 						</p>
 					</div>
 					<div className="space-y-2">
-						<Label>Expiry</Label>
+						<Label>{t("Expiry")}</Label>
 						<Select
 							items={EXPIRY_OPTIONS}
 							onValueChange={(value) => value && setExpiry(value)}
@@ -185,7 +187,7 @@ function CreateTokenDialog({
 							})
 						}
 					>
-						{create.isPending ? "Creating…" : "Create token"}
+						{create.isPending ? t("Creating…") : t("Create token")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -209,7 +211,7 @@ function TokenCreatedDialog({
 		}
 		await navigator.clipboard.writeText(token);
 		setCopied(true);
-		toast.success("Token copied");
+		toast.success(t("Token copied"));
 	}
 
 	return (
@@ -227,21 +229,24 @@ function TokenCreatedDialog({
 					<div className="mb-1 flex size-10 items-center justify-center rounded-xl bg-success-soft text-success">
 						<KeyIcon className="size-5" />
 					</div>
-					<DialogTitle>Token created</DialogTitle>
+					<DialogTitle>{t("Token created")}</DialogTitle>
 					<DialogDescription>
-						Copy it now and store it somewhere safe, like a password manager.
+						{t(
+							"Copy it now and store it somewhere safe, like a password manager."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				{token ? (
 					<div className="space-y-3">
-						<span className="sr-only">Your new API token:</span>
+						<span className="sr-only">{t("Your new API token:")}</span>
 						<code className="block select-all break-all rounded-lg border border-border bg-subtle px-3.5 py-3 font-mono text-[13px] leading-relaxed">
 							{token}
 						</code>
 						<p className="flex items-start gap-2 rounded-lg bg-warning-soft px-3 py-2.5 text-warning text-xs">
 							<AlertTriangleIcon className="mt-px size-3.5 shrink-0" />
-							This is the only time the token is shown. If you lose it, revoke
-							it and create a new one.
+							{t(
+								"This is the only time the token is shown. If you lose it, revoke it and create a new one."
+							)}
 						</p>
 					</div>
 				) : null}
@@ -252,14 +257,14 @@ function TokenCreatedDialog({
 						variant={copied ? "outline" : "default"}
 					>
 						{copied ? <CheckIcon /> : <CopyIcon />}
-						{copied ? "Copied" : "Copy token"}
+						{copied ? t("Copied") : t("Copy token")}
 					</Button>
 					<Button
 						onClick={() => onOpenChange(false)}
 						type="button"
 						variant={copied ? "default" : "outline"}
 					>
-						Done
+						{t("Done")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -284,7 +289,7 @@ export default function DeveloperSettingsTab() {
 					queryKey: trpc.instance.agent.tokens.list.queryKey(),
 				});
 				setRevokeId(null);
-				toast.success("Token revoked");
+				toast.success(t("Token revoked"));
 			},
 		})
 	);
@@ -294,7 +299,7 @@ export default function DeveloperSettingsTab() {
 			<SettingsSection
 				title={
 					<span className="flex items-center justify-between gap-3">
-						API tokens
+						{t("API tokens")}
 						{publicInfo.data?.allowApiTokens ? (
 							<CreateTokenDialog onCreated={setNewToken} />
 						) : null}
@@ -304,8 +309,9 @@ export default function DeveloperSettingsTab() {
 				<div className="py-4">
 					{publicInfo.data && !publicInfo.data.allowApiTokens ? (
 						<p className="rounded-lg border border-border border-dashed p-4 text-muted-foreground text-sm">
-							Personal API tokens are turned off for this instance by an
-							administrator.
+							{t(
+								"Personal API tokens are turned off for this instance by an administrator."
+							)}
 						</p>
 					) : null}
 
@@ -313,43 +319,49 @@ export default function DeveloperSettingsTab() {
 						<Table>
 							<TableHeader>
 								<TableRow>
-									<TableHead>Name</TableHead>
-									<TableHead>Access</TableHead>
-									<TableHead>Created</TableHead>
-									<TableHead>Last used</TableHead>
-									<TableHead>Expires</TableHead>
+									<TableHead>{t("Name")}</TableHead>
+									<TableHead>{t("Access")}</TableHead>
+									<TableHead>{t("Created")}</TableHead>
+									<TableHead>{t("Last used")}</TableHead>
+									<TableHead>{t("Expires")}</TableHead>
 									<TableHead className="w-16" />
 								</TableRow>
 							</TableHeader>
 							<TableBody>
-								{tokens.data.map((t) => (
-									<TableRow key={t.id}>
+								{tokens.data.map((token) => (
+									<TableRow key={token.id}>
 										<TableCell className="flex items-center gap-2 font-medium">
 											<KeyIcon className="size-4 text-muted-foreground" />
-											{t.name}
+											{token.name}
 										</TableCell>
 										<TableCell>
-											<Badge variant={t.scope === "write" ? "soft" : "neutral"}>
-												{t.scope === "write" ? "Read & write" : "Read only"}
+											<Badge
+												variant={token.scope === "write" ? "soft" : "neutral"}
+											>
+												{token.scope === "write"
+													? t("Read & write")
+													: t("Read only")}
 											</Badge>
 										</TableCell>
 										<TableCell className="text-muted-foreground">
-											{relativeDate(t.createdAt)}
+											{relativeDate(token.createdAt)}
 										</TableCell>
 										<TableCell className="text-muted-foreground">
-											{t.lastUsedAt ? relativeDate(t.lastUsedAt) : "Never"}
+											{token.lastUsedAt
+												? relativeDate(token.lastUsedAt)
+												: t("Never")}
 										</TableCell>
 										<TableCell className="text-muted-foreground">
-											{relativeDate(t.expiresAt)}
+											{relativeDate(token.expiresAt)}
 										</TableCell>
 										<TableCell className="text-right">
 											<Button
 												className="text-destructive hover:bg-destructive/10 hover:text-destructive"
-												onClick={() => setRevokeId(t.id)}
+												onClick={() => setRevokeId(token.id)}
 												size="sm"
 												variant="ghost"
 											>
-												Revoke
+												{t("Revoke")}
 											</Button>
 										</TableCell>
 									</TableRow>
@@ -358,19 +370,19 @@ export default function DeveloperSettingsTab() {
 						</Table>
 					) : (
 						<p className="text-muted-foreground text-sm">
-							No personal API tokens yet.
+							{t("No personal API tokens yet.")}
 						</p>
 					)}
 				</div>
 			</SettingsSection>
 
 			<SettingsSection
-				description="Manage forms and submissions from your terminal."
-				title="StryveForms CLI"
+				description={t("Manage forms and submissions from your terminal.")}
+				title={t("StryveForms CLI")}
 			>
 				<div className="space-y-4 py-4">
 					<div className="space-y-1.5">
-						<p className="font-medium text-[13px]">Run it</p>
+						<p className="font-medium text-[13px]">{t("Run it")}</p>
 						<CodeBlock
 							code="bunx stryveforms --help"
 							filename="terminal"
@@ -378,7 +390,7 @@ export default function DeveloperSettingsTab() {
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<p className="font-medium text-[13px]">Sign in</p>
+						<p className="font-medium text-[13px]">{t("Sign in")}</p>
 						<CodeBlock
 							code={`stryveforms login --token ${newToken ?? "sfpat_…"}`}
 							filename="terminal"
@@ -386,7 +398,7 @@ export default function DeveloperSettingsTab() {
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<p className="font-medium text-[13px]">List your forms</p>
+						<p className="font-medium text-[13px]">{t("List your forms")}</p>
 						<CodeBlock
 							code="stryveforms forms list --workspace <id>"
 							filename="terminal"
@@ -394,16 +406,31 @@ export default function DeveloperSettingsTab() {
 						/>
 					</div>
 					<p className="text-muted-foreground text-sm">
-						<code className="rounded bg-muted px-1 py-0.5 text-xs">login</code>{" "}
-						opens a browser to approve the CLI, or pass{" "}
-						<code className="rounded bg-muted px-1 py-0.5 text-xs">
-							--token
-						</code>{" "}
-						with a personal API token above. Every command supports{" "}
-						<code className="rounded bg-muted px-1 py-0.5 text-xs">--json</code>{" "}
-						for scripting and{" "}
-						<code className="rounded bg-muted px-1 py-0.5 text-xs">--help</code>
-						.
+						{tr(
+							"<0>login</0> opens a browser to approve the CLI, or pass <1>--token</1> with a personal API token above. Every command supports <2>--json</2> for scripting and <3>--help</3>.",
+							{
+								0: (text) => (
+									<code className="rounded bg-muted px-1 py-0.5 text-xs">
+										{text}
+									</code>
+								),
+								1: (text) => (
+									<code className="rounded bg-muted px-1 py-0.5 text-xs">
+										{text}
+									</code>
+								),
+								2: (text) => (
+									<code className="rounded bg-muted px-1 py-0.5 text-xs">
+										{text}
+									</code>
+								),
+								3: (text) => (
+									<code className="rounded bg-muted px-1 py-0.5 text-xs">
+										{text}
+									</code>
+								),
+							}
+						)}
 					</p>
 				</div>
 			</SettingsSection>
@@ -421,12 +448,14 @@ export default function DeveloperSettingsTab() {
 			/>
 
 			<ConfirmDialog
-				description="This token will stop working immediately. Anything using it (the CLI, a script) will need a new one."
+				description={t(
+					"This token will stop working immediately. Anything using it (the CLI, a script) will need a new one."
+				)}
 				loading={revoke.isPending}
 				onConfirm={() => revokeId && revoke.mutate({ id: revokeId })}
 				onOpenChange={(open) => !open && setRevokeId(null)}
 				open={revokeId !== null}
-				title="Revoke this token?"
+				title={t("Revoke this token?")}
 			/>
 		</div>
 	);

@@ -1,3 +1,5 @@
+import { t } from "@StryveForms/i18n/t";
+
 const PRESETS = [
 	"#7C3AED",
 	"#2563EB",
@@ -63,7 +65,7 @@ export default function ColorPicker({
 					style={swatchStyle(value)}
 				/>
 				<input
-					aria-label="Custom color"
+					aria-label={t("Custom color")}
 					className="absolute inset-0 size-full cursor-pointer opacity-0"
 					onChange={(event) => onChange(event.target.value)}
 					type="color"
@@ -71,7 +73,7 @@ export default function ColorPicker({
 				/>
 			</label>
 			<input
-				aria-label="Hex color value"
+				aria-label={t("Hex color value")}
 				className="h-8 w-28 rounded-lg border border-input bg-background px-2.5 font-mono text-xs uppercase shadow-xs outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/25"
 				onChange={(event) => {
 					const next = event.target.value;
@@ -79,7 +81,7 @@ export default function ColorPicker({
 						onChange(next);
 					}
 				}}
-				placeholder={transparent ? "Transparent" : undefined}
+				placeholder={transparent ? t("Transparent") : undefined}
 				spellCheck={false}
 				value={transparent ? "" : value}
 			/>
@@ -93,7 +95,7 @@ export default function ColorPicker({
 						style={{ backgroundColor: preset }}
 						type="button"
 					>
-						<span className="sr-only">Use {preset}</span>
+						<span className="sr-only">{t("Use {preset}", { preset })}</span>
 					</button>
 				))}
 				{allowTransparent ? (
@@ -102,10 +104,10 @@ export default function ColorPicker({
 						data-selected={transparent}
 						onClick={() => onChange(TRANSPARENT)}
 						style={CHECKERBOARD_STYLE}
-						title="Transparent"
+						title={t("Transparent")}
 						type="button"
 					>
-						<span className="sr-only">Use transparent</span>
+						<span className="sr-only">{t("Use transparent")}</span>
 					</button>
 				) : null}
 				{!isPreset && (

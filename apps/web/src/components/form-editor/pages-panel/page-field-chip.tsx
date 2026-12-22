@@ -1,5 +1,6 @@
 import { blockForField, getBlock } from "@StryveForms/forms/blocks";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -119,7 +120,7 @@ export function PageFieldChip({
 					<DropdownMenuContent>
 						<DropdownMenuSub>
 							<DropdownMenuSubTrigger>
-								<SendToBackIcon /> Move to page
+								<SendToBackIcon /> {t("Move to page")}
 							</DropdownMenuSubTrigger>
 							<DropdownMenuSubContent>
 								{pages.map((target, i) =>
@@ -128,7 +129,7 @@ export function PageFieldChip({
 											key={target.key}
 											onClick={() => onMoveToPage(field.id, i)}
 										>
-											Page {i + 1}
+											{t("Page {i}", { i: i + 1 })}
 										</DropdownMenuItem>
 									)
 								)}
@@ -138,7 +139,7 @@ export function PageFieldChip({
 							<>
 								<DropdownMenuSeparator />
 								<DropdownMenuItem onClick={() => onSplitAfter(field.id)}>
-									<ScissorsIcon /> Split page after this field
+									<ScissorsIcon /> {t("Split page after this field")}
 								</DropdownMenuItem>
 							</>
 						) : null}

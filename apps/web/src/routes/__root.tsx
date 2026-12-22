@@ -1,4 +1,5 @@
 import type { AppRouter } from "@StryveForms/api/routers/index";
+import { appLocale } from "@StryveForms/i18n/t";
 import { Toaster } from "@StryveForms/ui/components/sonner";
 import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
@@ -81,7 +82,7 @@ function faviconLinks(light: string | null, dark: string | null) {
 
 function RootDocument() {
 	return (
-		<html lang="en" suppressHydrationWarning>
+		<html lang={appLocale()} suppressHydrationWarning>
 			<head>
 				<HeadContent />
 			</head>

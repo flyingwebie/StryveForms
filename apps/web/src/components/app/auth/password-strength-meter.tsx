@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 
 const SEGMENT_COUNT = 3;
@@ -48,7 +49,7 @@ function scorePassword(password: string): Strength {
 	if (score <= 1) {
 		return {
 			barClassName: "bg-destructive",
-			label: "Weak password",
+			label: t("Weak password"),
 			level: 1,
 			textClassName: "text-destructive",
 		};
@@ -56,14 +57,14 @@ function scorePassword(password: string): Strength {
 	if (score === 2) {
 		return {
 			barClassName: "bg-warning",
-			label: "Fair password",
+			label: t("Fair password"),
 			level: 2,
 			textClassName: "text-warning",
 		};
 	}
 	return {
 		barClassName: "bg-success",
-		label: "Strong password",
+		label: t("Strong password"),
 		level: 3,
 		textClassName: "text-success",
 	};

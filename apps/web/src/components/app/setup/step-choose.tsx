@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { ArrowRightIcon, DatabaseBackupIcon, SparklesIcon } from "lucide-react";
 
 /** Step 0 on a brand-new instance: start fresh, or restore from an existing instance's backup. */
@@ -19,10 +20,13 @@ export default function SetupStepChoose({
 					<SparklesIcon className="size-5" />
 				</span>
 				<span className="space-y-1">
-					<span className="block font-semibold">Set up a new instance</span>
+					<span className="block font-semibold">
+						{t("Set up a new instance")}
+					</span>
 					<span className="block text-muted-foreground text-sm">
-						Create a fresh admin account and start configuring your workspace
-						from scratch.
+						{t(
+							"Create a fresh admin account and start configuring your workspace from scratch."
+						)}
 					</span>
 				</span>
 				<ArrowRightIcon className="ml-auto size-4 text-primary" />
@@ -36,10 +40,13 @@ export default function SetupStepChoose({
 					<DatabaseBackupIcon className="size-5" />
 				</span>
 				<span className="space-y-1">
-					<span className="block font-semibold">Restore from a backup</span>
+					<span className="block font-semibold">
+						{t("Restore from a backup")}
+					</span>
 					<span className="block text-muted-foreground text-sm">
-						Bring in a workspace from a .stryve-backup file exported from
-						another instance.
+						{t(
+							"Bring in a workspace from a .stryve-backup file exported from another instance."
+						)}
 					</span>
 				</span>
 				<ArrowRightIcon className="ml-auto size-4 text-muted-foreground" />

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
@@ -22,20 +23,16 @@ import { formatDistanceToNow } from "date-fns";
 import { MailIcon, SendIcon, ShieldIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-
 import ConfirmDialog from "@/components/app/confirm-dialog";
 import { authClient } from "@/lib/auth-client";
 import { formatTrpcError } from "@/lib/format-trpc-error";
+import { dateLocale } from "@/lib/i18n";
+import { roleLabel } from "@/lib/labels";
 import type { WorkspaceSummary } from "@/lib/workspace";
 import { useTRPC } from "@/utils/trpc";
 
 type Role = "admin" | "user" | "readonly";
 const ROLES: Role[] = ["admin", "user", "readonly"];
-const ROLE_LABELS: Record<Role, string> = {
-	admin: "Admin",
-	readonly: "Read only",
-	user: "Member",
-};
 const WHITESPACE_PATTERN = /\s+/;
 
 /** Initials shown in a member's avatar chip, e.g. "Davide Del Gatto" → "DD". */
@@ -83,19 +80,21 @@ export default function MembersSettingsTab({
 				await invalidate();
 				setEmail("");
 				if (data.status === "added") {
-					toast.success("Member added");
+					toast.success(t("Member added"));
 					return;
 				}
 				if (data.loggedOnly) {
 					toast.warning(
-						`Invite saved, but no email went out: SMTP isn't set up. Configure it in Email sending, then press Resend.`
+						t(
+							"Invite saved, but no email went out: SMTP isn't set up. Configure it in Email sending, then press Resend."
+						)
 					);
 					return;
 				}
 				toast.success(
 					data.sendCount > 1
-						? `Invite resent to ${variables.email}`
-						: `Invite sent to ${variables.email}`
+						? t("Invite resent to {email}", { email: variables.email })
+						: t("Invite sent to {email}", { email: variables.email })
 				);
 			},
 		})
@@ -118,7 +117,7 @@ export default function MembersSettingsTab({
 			onSuccess: async () => {
 				await invalidate();
 				setRemoveTarget(null);
-				toast.success("Member removed");
+				toast.success(t("Member removed"));
 			},
 		})
 	);
@@ -131,7 +130,7 @@ export default function MembersSettingsTab({
 				to="/dashboard/settings"
 			>
 				<ShieldIcon className="size-3.5" />
-				What can each role do? Manage roles & permissions
+				{t("What can each role do? Manage roles & permissions")}
 			</Link>
 
 			{isAdmin && (
@@ -151,7 +150,7 @@ export default function MembersSettingsTab({
 					<div className="relative min-w-56 flex-1">
 						<MailIcon className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
 						<Input
-							aria-label="Invite by email"
+							aria-label={t("Invite by email")}
 							className="pl-9"
 							onChange={(event) => setEmail(event.target.value)}
 							placeholder="name@company.com"
@@ -160,7 +159,7 @@ export default function MembersSettingsTab({
 						/>
 					</div>
 					<Select
-						items={ROLES.map((r) => ({ label: ROLE_LABELS[r], value: r }))}
+						items={ROLES.map((r) => ({ label: roleLabel(r), value: r }))}
 						onValueChange={(value) => setRole(value as Role)}
 						value={role}
 					>
@@ -170,13 +169,13 @@ export default function MembersSettingsTab({
 						<SelectContent>
 							{ROLES.map((r) => (
 								<SelectItem key={r} value={r}>
-									{ROLE_LABELS[r]}
+									{roleLabel(r)}
 								</SelectItem>
 							))}
 						</SelectContent>
 					</Select>
 					<Button disabled={invite.isPending || !email.trim()} type="submit">
-						<SendIcon /> Send invite
+						<SendIcon /> {t("Send invite")}
 					</Button>
 				</form>
 			)}
@@ -184,8 +183,8 @@ export default function MembersSettingsTab({
 			<Table>
 				<TableHeader>
 					<TableRow>
-						<TableHead>Member</TableHead>
-						<TableHead>Role</TableHead>
+						<TableHead>{t("Member")}</TableHead>
+						<TableHead>{t("Role")}</TableHead>
 						{isAdmin && <TableHead />}
 					</TableRow>
 				</TableHeader>
@@ -200,7 +199,7 @@ export default function MembersSettingsTab({
 									<div className="min-w-0">
 										<p className="truncate font-medium">
 											{member.name}
-											{member.userId === currentUserId ? " (You)" : ""}
+											{member.userId === currentUserId ? ` ${t("(You)")}` : ""}
 										</p>
 										<p className="truncate text-muted-foreground text-xs">
 											{member.email}
@@ -215,7 +214,7 @@ export default function MembersSettingsTab({
 											member.userId === currentUserId && member.role === "admin"
 										}
 										items={ROLES.map((r) => ({
-											label: ROLE_LABELS[r],
+											label: roleLabel(r),
 											value: r,
 										}))}
 										onValueChange={(value) =>
@@ -233,13 +232,13 @@ export default function MembersSettingsTab({
 										<SelectContent>
 											{ROLES.map((r) => (
 												<SelectItem key={r} value={r}>
-													{ROLE_LABELS[r]}
+													{roleLabel(r)}
 												</SelectItem>
 											))}
 										</SelectContent>
 									</Select>
 								) : (
-									<Badge variant="outline">{ROLE_LABELS[member.role]}</Badge>
+									<Badge variant="outline">{roleLabel(member.role)}</Badge>
 								)}
 							</TableCell>
 							{isAdmin && (
@@ -255,7 +254,7 @@ export default function MembersSettingsTab({
 										size="sm"
 										variant="ghost"
 									>
-										Remove
+										{t("Remove")}
 									</Button>
 								</TableCell>
 							)}
@@ -266,7 +265,7 @@ export default function MembersSettingsTab({
 
 			{(members.data?.invites.length ?? 0) > 0 && (
 				<div className="space-y-2">
-					<h3 className="font-medium text-sm">Pending invites</h3>
+					<h3 className="font-medium text-sm">{t("Pending invites")}</h3>
 					<div className="divide-y divide-border rounded-lg border border-border">
 						{(members.data?.invites ?? []).map((invitation) => (
 							<div
@@ -276,16 +275,27 @@ export default function MembersSettingsTab({
 								<span className="flex min-w-0 items-center gap-2">
 									<MailIcon className="size-4 shrink-0 text-muted-foreground" />
 									<span className="truncate">{invitation.email}</span>
-									<Badge variant="neutral">
-										{ROLE_LABELS[invitation.role]}
-									</Badge>
+									<Badge variant="neutral">{roleLabel(invitation.role)}</Badge>
 									<span
 										className="hidden shrink-0 text-muted-foreground text-xs sm:inline"
-										title={new Date(invitation.lastSentAt).toLocaleString()}
+										title={new Date(invitation.lastSentAt).toLocaleString(
+											dateLocale()
+										)}
 									>
 										{invitation.sendCount > 1
-											? `Sent ${invitation.sendCount} times · last ${formatDistanceToNow(new Date(invitation.lastSentAt), { addSuffix: true })}`
-											: `Sent ${formatDistanceToNow(new Date(invitation.lastSentAt), { addSuffix: true })}`}
+											? t("Sent {sendCount} times · last {lastSentAt}", {
+													sendCount: invitation.sendCount,
+													lastSentAt: formatDistanceToNow(
+														new Date(invitation.lastSentAt),
+														{ addSuffix: true }
+													),
+												})
+											: t("Sent {lastSentAt}", {
+													lastSentAt: formatDistanceToNow(
+														new Date(invitation.lastSentAt),
+														{ addSuffix: true }
+													),
+												})}
 									</span>
 								</span>
 								{isAdmin && (
@@ -305,7 +315,7 @@ export default function MembersSettingsTab({
 											size="sm"
 											variant="ghost"
 										>
-											Resend
+											{t("Resend")}
 										</Button>
 										<Button
 											className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -318,7 +328,7 @@ export default function MembersSettingsTab({
 											size="sm"
 											variant="ghost"
 										>
-											Cancel
+											{t("Cancel")}
 										</Button>
 									</span>
 								)}
@@ -329,14 +339,14 @@ export default function MembersSettingsTab({
 			)}
 
 			<ConfirmDialog
-				confirmLabel="Remove member"
-				description={
-					<>
-						{removeTarget?.name.split(" ")[0] || "They"} will immediately lose
-						access to {workspace.name} and its forms. You can invite them again
-						later.
-					</>
-				}
+				confirmLabel={t("Remove member")}
+				description={t(
+					"{value} will immediately lose access to {name} and its forms. You can invite them again later.",
+					{
+						value: removeTarget?.name.split(" ")[0] || t("They"),
+						name: workspace.name,
+					}
+				)}
 				loading={removeMember.isPending}
 				onConfirm={() =>
 					removeTarget &&
@@ -347,7 +357,9 @@ export default function MembersSettingsTab({
 				}
 				onOpenChange={(open) => !open && setRemoveTarget(null)}
 				open={removeTarget !== null}
-				title={`Remove ${removeTarget?.name ?? "this member"}?`}
+				title={t("Remove {name}?", {
+					name: removeTarget?.name ?? t("this member"),
+				})}
 			/>
 		</div>
 	);

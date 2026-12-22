@@ -1,4 +1,5 @@
 import type { ConditionGroup, ConditionNode } from "@StryveForms/forms/logic";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Plus, Trash2Icon } from "lucide-react";
 
@@ -48,13 +49,13 @@ function ConditionGroupBox({
 		<div className="flex flex-col gap-2 rounded-lg border border-input bg-muted/30 p-2.5">
 			<div className="flex items-center justify-between">
 				<div className="flex items-center gap-1 text-xs">
-					<span className="text-muted-foreground">Match</span>
+					<span className="text-muted-foreground">{t("Match")}</span>
 					<button
 						className={`px-1.5 py-0.5 font-medium ${group.operatorIdentifier === "and" ? "text-foreground underline" : "text-muted-foreground"}`}
 						onClick={() => onChange({ ...group, operatorIdentifier: "and" })}
 						type="button"
 					>
-						all
+						{t("all")}
 					</button>
 					<span className="text-muted-foreground">/</span>
 					<button
@@ -62,12 +63,13 @@ function ConditionGroupBox({
 						onClick={() => onChange({ ...group, operatorIdentifier: "or" })}
 						type="button"
 					>
-						any
+						{t("any")}
 					</button>
-					<span className="text-muted-foreground">of the following</span>
+					<span className="text-muted-foreground">{t("of the following")}</span>
 					<OptionHint>
-						All: every condition must be true (AND). Any: just one needs to be
-						true (OR).
+						{t(
+							"All: every condition must be true (AND). Any: just one needs to be true (OR)."
+						)}
 					</OptionHint>
 				</div>
 				{onRemove ? (
@@ -114,7 +116,7 @@ function ConditionGroupBox({
 					type="button"
 					variant="outline"
 				>
-					<Plus /> Condition
+					<Plus /> {t("Condition")}
 				</Button>
 				<Button
 					onClick={() =>
@@ -124,11 +126,12 @@ function ConditionGroupBox({
 					type="button"
 					variant="outline"
 				>
-					<Plus /> Group
+					<Plus /> {t("Group")}
 				</Button>
 				<OptionHint>
-					Condition: one more rule in this group. Group: a nested sub-group with
-					its own all/any match.
+					{t(
+						"Condition: one more rule in this group. Group: a nested sub-group with its own all/any match."
+					)}
 				</OptionHint>
 			</div>
 		</div>
@@ -154,7 +157,7 @@ export function ConditionTree({
 				type="button"
 				variant="outline"
 			>
-				<Plus /> Add a condition
+				<Plus /> {t("Add a condition")}
 			</Button>
 		);
 	}
@@ -172,7 +175,7 @@ export function ConditionTree({
 				type="button"
 				variant="ghost"
 			>
-				Remove all conditions
+				{t("Remove all conditions")}
 			</Button>
 		</div>
 	);

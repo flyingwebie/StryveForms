@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Empty,
@@ -43,15 +44,16 @@ function NoProviderEmptyState() {
 				<EmptyMedia variant="icon">
 					<KeyRoundIcon />
 				</EmptyMedia>
-				<EmptyTitle>No AI provider configured</EmptyTitle>
+				<EmptyTitle>{t("No AI provider configured")}</EmptyTitle>
 				<EmptyDescription>
-					Connect OpenAI, Anthropic, Gemini, or another provider to start using
-					the assistant.
+					{t(
+						"Connect OpenAI, Anthropic, Gemini, or another provider to start using the assistant."
+					)}
 				</EmptyDescription>
 			</EmptyHeader>
 			<EmptyContent>
 				<Button render={<Link to="/dashboard/settings" />}>
-					<KeyRoundIcon /> Open settings
+					<KeyRoundIcon /> {t("Open settings")}
 				</Button>
 			</EmptyContent>
 		</Empty>
@@ -78,10 +80,13 @@ function AssistantHome({
 	return (
 		<div className="flex h-full flex-col items-center justify-center gap-6 p-4">
 			<div className="max-w-lg text-center">
-				<h1 className="font-display text-4xl">What are we building today?</h1>
+				<h1 className="font-display text-4xl">
+					{t("What are we building today?")}
+				</h1>
 				<p className="mt-2 text-muted-foreground text-sm">
-					Ask the assistant to build a form, update fields, wire up
-					notifications, or explain your data.
+					{t(
+						"Ask the assistant to build a form, update fields, wire up notifications, or explain your data."
+					)}
 				</p>
 			</div>
 			<div className="w-full max-w-xl">
@@ -99,7 +104,7 @@ function AssistantHome({
 					onStop={() => {
 						// Nothing to stop yet — no chat exists until the first send.
 					}}
-					placeholder="Message the assistant…"
+					placeholder={t("Message the assistant…")}
 				/>
 			</div>
 			<div className="flex flex-wrap justify-center gap-1.5">
@@ -221,7 +226,7 @@ function RouteComponent() {
 			<div className="flex items-center gap-2 border-b p-2 sm:hidden">
 				<Sheet onOpenChange={setMobileNavOpen} open={mobileNavOpen}>
 					<Button
-						aria-label="Open chat list"
+						aria-label={t("Open chat list")}
 						onClick={() => setMobileNavOpen(true)}
 						size="icon-sm"
 						variant="ghost"
@@ -229,7 +234,7 @@ function RouteComponent() {
 						<MenuIcon />
 					</Button>
 					<SheetContent className="w-80 p-0" side="left">
-						<SheetTitle className="sr-only">Chats</SheetTitle>
+						<SheetTitle className="sr-only">{t("Chats")}</SheetTitle>
 						<ConversationSidebar
 							activeChatId={resolvedChatId}
 							onNewChat={() => {
@@ -241,9 +246,9 @@ function RouteComponent() {
 						/>
 					</SheetContent>
 				</Sheet>
-				<span className="flex-1 font-semibold text-sm">Assistant</span>
+				<span className="flex-1 font-semibold text-sm">{t("Assistant")}</span>
 				<Button
-					aria-label="New chat"
+					aria-label={t("New chat")}
 					onClick={() => setNewChatOpen(true)}
 					size="icon-sm"
 					variant="ghost"

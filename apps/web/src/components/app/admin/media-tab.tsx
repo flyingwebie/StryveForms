@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Switch } from "@StryveForms/ui/components/switch";
@@ -13,14 +14,14 @@ import ImageOptimizationSection from "./image-optimization-section";
 import { SettingsRow, SettingsSection } from "./settings-row";
 
 const STEPS = [
-	"Create a free Unsplash developer account",
-	"Create a new application in the Unsplash dashboard",
-	"Copy the Access Key from your application",
-	"Paste it above and select Save",
+	t("Create a free Unsplash developer account"),
+	t("Create a new application in the Unsplash dashboard"),
+	t("Copy the Access Key from your application"),
+	t("Paste it above and select Save"),
 ];
 
 /**
- * Admin → "Images & Unsplash": the instance-wide Unsplash Access Key (used
+ * Admin → "Images & uploads": the instance-wide Unsplash Access Key (used
  * by every workspace's `ImagePicker`), a Test key button, and an enable
  * toggle independent of whether a key is saved. The key is encrypted at
  * rest (services/media/settings.ts) and never sent back to the browser —
@@ -50,7 +51,7 @@ export default function AdminMediaTab() {
 				await invalidate();
 				setAccessKey("");
 				setTestResult(null);
-				toast.success("Unsplash settings saved");
+				toast.success(t("Unsplash settings saved"));
 			},
 		})
 	);
@@ -61,7 +62,7 @@ export default function AdminMediaTab() {
 				await invalidate();
 				setAccessKey("");
 				setTestResult(null);
-				toast.success("Unsplash key removed");
+				toast.success(t("Unsplash key removed"));
 			},
 		})
 	);
@@ -83,13 +84,13 @@ export default function AdminMediaTab() {
 		<div className="space-y-8 pb-20">
 			<ImageOptimizationSection />
 
-			<SettingsSection title="Unsplash">
+			<SettingsSection title={t("Unsplash")}>
 				<SettingsRow
-					description="Adds an Unsplash search tab to the image picker."
-					label="Enable Unsplash"
+					description={t("Adds an Unsplash search tab to the image picker.")}
+					label={t("Enable Unsplash")}
 				>
 					<Switch
-						aria-label="Enable Unsplash"
+						aria-label={t("Enable Unsplash")}
 						checked={settings.data.enabled}
 						disabled={save.isPending}
 						onCheckedChange={(enabled) => save.mutate({ enabled })}
@@ -97,9 +98,9 @@ export default function AdminMediaTab() {
 				</SettingsRow>
 
 				<SettingsRow
-					description="Your Unsplash API access key."
+					description={t("Your Unsplash API access key.")}
 					htmlFor="unsplash-access-key"
-					label="Access key"
+					label={t("Access key")}
 				>
 					<div className="relative">
 						<Input
@@ -108,14 +109,18 @@ export default function AdminMediaTab() {
 							onChange={(e) => setAccessKey(e.target.value)}
 							placeholder={
 								settings.data.hasKey
-									? `Leave blank to keep the current key${settings.data.lastFour ? ` (•••• ${settings.data.lastFour})` : ""}`
-									: "Paste your Unsplash Access Key"
+									? t("Leave blank to keep the current key{value}", {
+											value: settings.data.lastFour
+												? ` (•••• ${settings.data.lastFour})`
+												: "",
+										})
+									: t("Paste your Unsplash Access Key")
 							}
 							type={reveal ? "text" : "password"}
 							value={accessKey}
 						/>
 						<button
-							aria-label={reveal ? "Hide key" : "Show key"}
+							aria-label={reveal ? t("Hide key") : t("Show key")}
 							className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 							onClick={() => setReveal((v) => !v)}
 							type="button"
@@ -146,7 +151,7 @@ export default function AdminMediaTab() {
 							}
 							variant="outline"
 						>
-							{test.isPending ? "Testing…" : "Test"}
+							{test.isPending ? t("Testing…") : t("Test")}
 						</Button>
 						{settings.data.hasKey ? (
 							<Button
@@ -154,7 +159,7 @@ export default function AdminMediaTab() {
 								onClick={() => remove.mutate()}
 								variant="outline"
 							>
-								Remove
+								{t("Remove")}
 							</Button>
 						) : null}
 						<Button
@@ -163,13 +168,13 @@ export default function AdminMediaTab() {
 								save.mutate({ accessKey: accessKey.trim() || undefined })
 							}
 						>
-							{save.isPending ? "Saving…" : "Save"}
+							{save.isPending ? t("Saving…") : t("Save")}
 						</Button>
 					</div>
 				</SettingsRow>
 			</SettingsSection>
 
-			<SettingsSection title="How to get an access key">
+			<SettingsSection title={t("How to get an access key")}>
 				<ol className="space-y-2.5 text-sm">
 					{STEPS.map((step, index) => (
 						<li className="flex items-start gap-2.5" key={step}>
@@ -181,21 +186,21 @@ export default function AdminMediaTab() {
 					))}
 				</ol>
 				<p className="pt-3 text-subtle-foreground text-xs">
-					Start on{" "}
-					<a
-						className="underline underline-offset-2 hover:text-foreground"
-						href="https://unsplash.com/oauth/applications"
-						rel="noopener"
-						target="_blank"
-					>
-						unsplash.com/oauth/applications
-					</a>
-					. New apps start in Demo mode (50 requests/hour, enough for testing);
-					apply for Production status from the same app page once this instance
-					is live for real users. Unsplash+ (Premium) photos aren't reachable
-					through this API — the picker's "Premium" filter links to
-					unsplash.com/plus instead of pretending to search it. Attribution is
-					handled automatically.
+					{tr(
+						"Start on <0>unsplash.com/oauth/applications</0>. New apps start in Demo mode (50 requests/hour, enough for testing); apply for Production status from the same app page once this instance is live for real users. Unsplash+ (Premium) photos aren't reachable through this API — the picker's \"Premium\" filter links to unsplash.com/plus instead of pretending to search it. Attribution is handled automatically.",
+						{
+							0: (text) => (
+								<a
+									className="underline underline-offset-2 hover:text-foreground"
+									href="https://unsplash.com/oauth/applications"
+									rel="noopener"
+									target="_blank"
+								>
+									{text}
+								</a>
+							),
+						}
+					)}
 				</p>
 			</SettingsSection>
 		</div>

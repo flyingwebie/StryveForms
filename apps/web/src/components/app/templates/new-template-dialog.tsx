@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -25,9 +26,9 @@ import { toast } from "sonner";
 import { useTRPC } from "@/utils/trpc";
 
 const VISIBILITY_LABELS: Record<string, string> = {
-	closed: "Closed",
-	draft: "Draft",
-	public: "Live",
+	closed: t("Closed"),
+	draft: t("Draft"),
+	public: t("Live"),
 };
 
 /** "New template" from the Templates page: blank, or snapshotted from an existing form. */
@@ -71,7 +72,7 @@ export default function NewTemplateDialog({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Template created");
+				toast.success(t("Template created"));
 				onOpenChange(false);
 			},
 		})
@@ -81,7 +82,7 @@ export default function NewTemplateDialog({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Template created");
+				toast.success(t("Template created"));
 				onOpenChange(false);
 			},
 		})
@@ -95,12 +96,12 @@ export default function NewTemplateDialog({
 	function handleSubmit() {
 		const trimmed = name.trim();
 		if (!trimmed) {
-			toast.error("Give the template a name");
+			toast.error(t("Give the template a name"));
 			return;
 		}
 		if (source === "form") {
 			if (!formId) {
-				toast.error("Pick a form to copy from");
+				toast.error(t("Pick a form to copy from"));
 				return;
 			}
 			createFromForm.mutate({ formId, name: trimmed });
@@ -113,11 +114,11 @@ export default function NewTemplateDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-sm">
 				<DialogHeader>
-					<DialogTitle>New template</DialogTitle>
+					<DialogTitle>{t("New template")}</DialogTitle>
 					<DialogDescription>
 						{source === "form"
-							? "Pick a form to copy its fields and logic into a template."
-							: "Save a reusable starting point for your team."}
+							? t("Pick a form to copy its fields and logic into a template.")
+							: t("Save a reusable starting point for your team.")}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -127,25 +128,26 @@ export default function NewTemplateDialog({
 				>
 					<TabsList className="w-full">
 						<TabsTrigger className="flex-1" value="blank">
-							Blank
+							{t("Blank")}
 						</TabsTrigger>
 						<TabsTrigger className="flex-1" value="form">
-							From a form
+							{t("From a form")}
 						</TabsTrigger>
 					</TabsList>
 					<TabsContent className="space-y-4 pt-3" value="blank">
 						<div className="space-y-1.5">
-							<Label htmlFor="new-template-name">Template name</Label>
+							<Label htmlFor="new-template-name">{t("Template name")}</Label>
 							<Input
 								id="new-template-name"
 								onChange={(event) => setName(event.target.value)}
-								placeholder="e.g. Client intake"
+								placeholder={t("e.g. Client intake")}
 								value={name}
 							/>
 						</div>
 						<p className="text-subtle-foreground text-xs">
-							Starts empty — add fields and logic in the editor after you create
-							it.
+							{t(
+								"Starts empty — add fields and logic in the editor after you create it."
+							)}
 						</p>
 					</TabsContent>
 					<TabsContent className="space-y-3 pt-3" value="form">
@@ -154,14 +156,14 @@ export default function NewTemplateDialog({
 							<Input
 								className="pl-8"
 								onChange={(event) => setFormSearch(event.target.value)}
-								placeholder="Search…"
+								placeholder={t("Search…")}
 								value={formSearch}
 							/>
 						</div>
 						<div className="max-h-56 space-y-0.5 overflow-y-auto rounded-lg border border-border p-1">
 							{forms.length === 0 ? (
 								<p className="p-3 text-center text-muted-foreground text-sm">
-									No forms found
+									{t("No forms found")}
 								</p>
 							) : (
 								forms.map((f) => {
@@ -190,8 +192,14 @@ export default function NewTemplateDialog({
 													{f.title}
 												</span>
 												<span className="text-subtle-foreground text-xs">
-													{fieldsCount} field{fieldsCount === 1 ? "" : "s"} ·{" "}
-													{VISIBILITY_LABELS[f.visibility] ?? f.visibility}
+													{t(
+														"{fieldsCount, plural, one {# field} other {# fields}} · {value}",
+														{
+															fieldsCount,
+															value:
+																VISIBILITY_LABELS[f.visibility] ?? f.visibility,
+														}
+													)}
 												</span>
 											</span>
 											{selected ? (
@@ -203,7 +211,9 @@ export default function NewTemplateDialog({
 							)}
 						</div>
 						<div className="space-y-1.5">
-							<Label htmlFor="new-template-name-form">Template name</Label>
+							<Label htmlFor="new-template-name-form">
+								{t("Template name")}
+							</Label>
 							<Input
 								id="new-template-name-form"
 								onChange={(event) => setName(event.target.value)}
@@ -219,10 +229,10 @@ export default function NewTemplateDialog({
 						type="button"
 						variant="outline"
 					>
-						Cancel
+						{t("Cancel")}
 					</Button>
 					<Button disabled={pending} onClick={handleSubmit} type="button">
-						<PlusIcon /> Create template
+						<PlusIcon /> {t("Create template")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

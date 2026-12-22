@@ -1,5 +1,6 @@
 import type { FormAvailability } from "@StryveForms/forms/availability";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Link } from "@tanstack/react-router";
 import {
@@ -58,15 +59,16 @@ export function FormHeaderCard({
 				/>
 			</div>
 			<div className="min-w-0 flex-1">
-				<p className="text-subtle-foreground text-xs">Form context</p>
+				<p className="text-subtle-foreground text-xs">{t("Form context")}</p>
 				<div className="flex flex-wrap items-center gap-2">
 					<span className="truncate font-semibold text-sm">{form.title}</span>
 					<StatusBadge availability={form.availability} />
 				</div>
 				<p className="text-muted-foreground text-xs">
-					{fieldsCount} field{fieldsCount === 1 ? "" : "s"} ·{" "}
-					{form.submissionsCount} submission
-					{form.submissionsCount === 1 ? "" : "s"}
+					{t(
+						"{fieldsCount, plural, one {# field} other {# fields}} · {submissionsCount, plural, one {# submission} other {# submissions}}",
+						{ fieldsCount, submissionsCount: form.submissionsCount }
+					)}
 				</p>
 			</div>
 			<div className="flex shrink-0 flex-wrap items-center gap-1.5">
@@ -75,7 +77,7 @@ export function FormHeaderCard({
 					size="sm"
 					variant="outline"
 				>
-					<PencilIcon /> Open editor
+					<PencilIcon /> {t("Open editor")}
 				</Button>
 				<Button
 					render={
@@ -84,7 +86,7 @@ export function FormHeaderCard({
 					size="sm"
 					variant="outline"
 				>
-					<ExternalLinkIcon /> View submissions
+					<ExternalLinkIcon /> {t("View submissions")}
 				</Button>
 				<FormContextPicker
 					formId={form.id}
@@ -92,7 +94,7 @@ export function FormHeaderCard({
 					workspaceId={workspaceId}
 				/>
 				<Button
-					aria-label="Remove form context"
+					aria-label={t("Remove form context")}
 					onClick={() => onFormChange(null)}
 					size="icon-sm"
 					variant="ghost"

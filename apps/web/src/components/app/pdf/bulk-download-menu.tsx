@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -24,8 +25,8 @@ async function downloadBlob(url: string, body: unknown, loadingLabel: string) {
 		if (!res.ok) {
 			const json = await res
 				.json()
-				.catch(() => ({ message: "Download failed" }));
-			throw new Error(json.message ?? "Download failed");
+				.catch(() => ({ message: t("Download failed") }));
+			throw new Error(json.message ?? t("Download failed"));
 		}
 		const blob = await res.blob();
 		const filename =
@@ -39,9 +40,9 @@ async function downloadBlob(url: string, body: unknown, loadingLabel: string) {
 		link.click();
 		link.remove();
 		URL.revokeObjectURL(objectUrl);
-		toast.success("Download ready", { id: toastId });
+		toast.success(t("Download ready"), { id: toastId });
 	} catch (error) {
-		toast.error(error instanceof Error ? error.message : "Download failed", {
+		toast.error(error instanceof Error ? error.message : t("Download failed"), {
 			id: toastId,
 		});
 	}
@@ -56,12 +57,12 @@ export interface SubmissionFilters {
 
 function downloadLabel(selectedCount: number): string {
 	if (selectedCount === 1) {
-		return "Download PDF";
+		return t("Download PDF");
 	}
 	if (selectedCount > 1) {
-		return `Download ${selectedCount} as ZIP`;
+		return t("Download {selectedCount} as ZIP", { selectedCount });
 	}
-	return "Download all as ZIP";
+	return t("Download all as ZIP");
 }
 
 /**
@@ -92,13 +93,13 @@ export default function BulkDownloadMenu({
 			downloadBlob(
 				url,
 				{ ids: selectedIds },
-				`Generating ${selectedIds.length} PDFs…`
+				t("Generating {count} PDFs…", { count: selectedIds.length })
 			);
 		} else {
 			downloadBlob(
 				url,
 				{ filters },
-				"Generating PDFs for all matching submissions…"
+				t("Generating PDFs for all matching submissions…")
 			);
 		}
 	}

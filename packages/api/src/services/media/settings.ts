@@ -1,7 +1,7 @@
 /**
  * Instance-wide Unsplash configuration for the shared `ImagePicker`
  * (apps/web/src/components/app/media/**). Admin-only, set in
- * Admin → "Images & Unsplash" (apps/web/src/components/app/admin/media-tab.tsx).
+ * Admin → "Images & uploads" (apps/web/src/components/app/admin/media-tab.tsx).
  *
  * Storage: nested as `media` inside `instance_settings.agent_settings`
  * (jsonb, default `{}`), reusing an existing jsonb column rather than

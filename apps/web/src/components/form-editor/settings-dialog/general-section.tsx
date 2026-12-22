@@ -1,4 +1,5 @@
 import { VISIBILITIES } from "@StryveForms/forms/settings";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
@@ -27,9 +28,9 @@ function TagEditor() {
 
 	return (
 		<SettingsRow
-			description="Organize this form in search and filters."
+			description={t("Organize this form in search and filters.")}
 			htmlFor="form-tags"
-			label="Tags"
+			label={t("Tags")}
 		>
 			<div className="flex flex-wrap items-center gap-1.5">
 				{state.settings.tags.map((tag) => (
@@ -37,7 +38,9 @@ function TagEditor() {
 						{tag}
 						<button
 							onClick={() =>
-								patch({ tags: state.settings.tags.filter((t) => t !== tag) })
+								patch({
+									tags: state.settings.tags.filter((other) => other !== tag),
+								})
 							}
 							type="button"
 						>
@@ -55,7 +58,7 @@ function TagEditor() {
 						addTag();
 					}
 				}}
-				placeholder="Add a tag and press Enter"
+				placeholder={t("Add a tag and press Enter")}
 				value={draft}
 			/>
 		</SettingsRow>
@@ -70,12 +73,12 @@ function SlugEditor() {
 	const setSlugMutation = useMutation(
 		trpc.form.setSlug.mutationOptions({
 			onError: (error) =>
-				toast.error("Couldn't update the link", {
+				toast.error(t("Couldn't update the link"), {
 					description: error.message,
 				}),
 			onSuccess: async (result) => {
 				setSlug(result.slug);
-				toast.success("Link updated");
+				toast.success(t("Link updated"));
 				await queryClient.invalidateQueries({
 					queryKey: trpc.form.get.queryKey({ id: meta.id }),
 				});
@@ -85,9 +88,9 @@ function SlugEditor() {
 
 	return (
 		<SettingsRow
-			description="Your form's public URL."
+			description={t("Your form's public URL.")}
 			htmlFor="form-slug"
-			label="Link"
+			label={t("Link")}
 		>
 			<div className="flex gap-2">
 				<Input
@@ -102,12 +105,14 @@ function SlugEditor() {
 					type="button"
 					variant="outline"
 				>
-					Update
+					{t("Update")}
 				</Button>
 			</div>
 			<p className="text-muted-foreground text-xs">
-				{meta.shareUrl}. Changing it breaks any copies of the old link you've
-				already shared.
+				{t(
+					"{shareUrl}. Changing it breaks any copies of the old link you've already shared.",
+					{ shareUrl: meta.shareUrl }
+				)}
 			</p>
 		</SettingsRow>
 	);
@@ -119,11 +124,11 @@ export function GeneralSection() {
 
 	return (
 		<fieldset className="flex flex-col gap-8" disabled={readOnly}>
-			<SettingsSection title="General">
+			<SettingsSection title={t("General")}>
 				<SettingsRow
-					description="Shown in the editor and browser tab."
+					description={t("Shown in the editor and browser tab.")}
 					htmlFor="form-title"
-					label="Form title"
+					label={t("Form title")}
 				>
 					<Input
 						id="form-title"
@@ -132,11 +137,11 @@ export function GeneralSection() {
 					/>
 				</SettingsRow>
 				<SettingsRow
-					description="Who can open the public link."
-					label="Visibility"
+					description={t("Who can open the public link.")}
+					label={t("Visibility")}
 				>
 					<SegmentedControl
-						ariaLabel="Visibility"
+						ariaLabel={t("Visibility")}
 						onChange={(next) => patch({ visibility: next })}
 						options={VISIBILITIES.map((option) => ({
 							label: VISIBILITY_META[option].label,

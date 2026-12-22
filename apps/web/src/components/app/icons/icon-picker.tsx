@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -114,10 +115,10 @@ export interface IconPickerProps {
 /** Plain-language reason an upload was rejected before it was sent. */
 function uploadRejection(file: File): string | null {
 	if (!UPLOAD_TYPES.has(file.type)) {
-		return "Please choose an SVG, PNG, or JPG image.";
+		return t("Please choose an SVG, PNG, or JPG image.");
 	}
 	if (file.size > MAX_UPLOAD_BYTES) {
-		return "Image must be 1 MB or smaller.";
+		return t("Image must be 1 MB or smaller.");
 	}
 	return null;
 }
@@ -183,7 +184,7 @@ export default function IconPicker({
 			.sort(([a], [b]) => a - b)
 			.map(([group, entries]) => ({
 				entries,
-				name: emojiData.groups[String(group)] ?? "Other",
+				name: emojiData.groups[String(group)] ?? t("Other"),
 			}));
 	}, [emojiData, normalizedQuery]);
 
@@ -204,7 +205,7 @@ export default function IconPicker({
 	async function handleFileSelected(file: File) {
 		if (!workspaceId) {
 			setUploadError(
-				"Can't upload an icon here — no workspace to attach it to."
+				t("Can't upload an icon here — no workspace to attach it to.")
 			);
 			return;
 		}
@@ -219,7 +220,9 @@ export default function IconPicker({
 			const url = await uploadAsset(file, workspaceId);
 			pick(toImageIconValue(url));
 		} catch (error) {
-			setUploadError(error instanceof Error ? error.message : "Upload failed");
+			setUploadError(
+				error instanceof Error ? error.message : t("Upload failed")
+			);
 		} finally {
 			setUploading(false);
 		}
@@ -249,7 +252,7 @@ export default function IconPicker({
 			<PopoverTrigger
 				render={
 					<button
-						aria-label={`Choose ${label}`}
+						aria-label={t("Choose {label}", { label })}
 						className={cn(
 							"flex size-10 shrink-0 items-center justify-center rounded-lg border border-border bg-muted/40 text-base transition-colors hover:bg-muted disabled:opacity-50",
 							triggerClassName
@@ -275,10 +278,10 @@ export default function IconPicker({
 				>
 					<div className="flex items-center justify-between gap-2 border-b p-2">
 						<TabsList>
-							<TabsTrigger value="emoji">Emoji</TabsTrigger>
-							<TabsTrigger value="icons">Icons</TabsTrigger>
+							<TabsTrigger value="emoji">{t("Emoji")}</TabsTrigger>
+							<TabsTrigger value="icons">{t("Icons")}</TabsTrigger>
 							{allowUpload ? (
-								<TabsTrigger value="upload">Upload</TabsTrigger>
+								<TabsTrigger value="upload">{t("Upload")}</TabsTrigger>
 							) : null}
 						</TabsList>
 						{currentIcon.kind === "none" ? null : (
@@ -289,7 +292,7 @@ export default function IconPicker({
 								type="button"
 								variant="ghost"
 							>
-								Clear
+								{t("Clear")}
 							</Button>
 						)}
 					</div>
@@ -301,7 +304,7 @@ export default function IconPicker({
 								<Input
 									className="h-8 pl-7"
 									onChange={(event) => setQuery(event.target.value)}
-									placeholder="Search…"
+									placeholder={t("Search…")}
 									value={query}
 								/>
 							</div>
@@ -312,12 +315,12 @@ export default function IconPicker({
 						<ScrollArea className="h-64 px-2 pb-2">
 							{loadingEmoji ? (
 								<p className="p-4 text-center text-muted-foreground text-xs">
-									Loading emoji…
+									{t("Loading emoji…")}
 								</p>
 							) : null}
 							{!loadingEmoji && emojiGroups.length === 0 ? (
 								<p className="p-4 text-center text-muted-foreground text-xs">
-									No emoji match "{query}".
+									{t('No emoji match "{query}".', { query })}
 								</p>
 							) : null}
 							{emojiGroups.map((group) => (
@@ -352,12 +355,12 @@ export default function IconPicker({
 						<ScrollArea className="h-64 px-2 pb-2">
 							{normalizedQuery ? null : (
 								<p className="px-1 pb-2 text-[11px] text-muted-foreground">
-									Common icons — search for more.
+									{t("Common icons — search for more.")}
 								</p>
 							)}
 							{iconResults.length === 0 ? (
 								<p className="p-4 text-center text-muted-foreground text-xs">
-									No icons match "{query}".
+									{t('No icons match "{query}".', { query })}
 								</p>
 							) : (
 								<div className="grid grid-cols-8 gap-0.5">
@@ -381,8 +384,10 @@ export default function IconPicker({
 							)}
 							{normalizedQuery && iconResults.length === MAX_ICON_RESULTS ? (
 								<p className="px-1 pt-2 text-[11px] text-muted-foreground">
-									Showing the first {MAX_ICON_RESULTS} matches — refine your
-									search for more.
+									{t(
+										"Showing the first {value} matches — refine your search for more.",
+										{ value: MAX_ICON_RESULTS }
+									)}
 								</p>
 							) : null}
 						</ScrollArea>
@@ -436,11 +441,11 @@ export default function IconPicker({
 									variant="outline"
 								>
 									{currentIcon.kind === "image"
-										? "Replace image"
-										: "Choose image"}
+										? t("Replace image")
+										: t("Choose image")}
 								</Button>
 								<p className="text-center text-[11px] text-muted-foreground">
-									SVG, PNG, or JPG — up to 1 MB.
+									{t("SVG, PNG, or JPG — up to 1 MB.")}
 								</p>
 								{uploadError ? (
 									<p className="flex items-center gap-1.5 text-center text-destructive text-xs">

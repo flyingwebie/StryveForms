@@ -1,6 +1,7 @@
 import type { SubmissionDto } from "@StryveForms/api/routers/submission";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Calendar } from "@StryveForms/ui/components/calendar";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
@@ -86,6 +87,7 @@ import { SortableTableHead } from "@/components/app/submissions/sortable-table-h
 import SubmissionCardList from "@/components/app/submissions/submission-card-list";
 import SubmissionModal from "@/components/app/submissions/submission-modal";
 import { apiBase } from "@/lib/api-url";
+import { dateLocale } from "@/lib/i18n";
 import { useTRPC } from "@/utils/trpc";
 
 export const Route = createFileRoute("/_auth/dashboard/forms/$formId/")({
@@ -100,10 +102,10 @@ interface SubmissionDateRange {
 const PAGE_SIZES = [10, 25, 50, 100] as const;
 
 const DATE_PRESETS = [
-	{ days: 0, label: "Today" },
-	{ days: 6, label: "Last 7 days" },
-	{ days: 29, label: "Last 30 days" },
-	{ days: 89, label: "Last 90 days" },
+	{ days: 0, label: t("Today") },
+	{ days: 6, label: t("Last 7 days") },
+	{ days: 29, label: t("Last 30 days") },
+	{ days: 89, label: t("Last 90 days") },
 ] as const;
 
 function columnStorageKey(formId: string) {
@@ -121,13 +123,16 @@ function columnOrderStorageKey(formId: string) {
 }
 
 function formatDate(date: Date) {
-	return date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+	return date.toLocaleDateString(dateLocale(), {
+		day: "numeric",
+		month: "short",
+	});
 }
 
 /** "Oct 1 – Oct 29, 2026", the popover footer's full-precision echo of the draft range. */
 function formatRangeWithYear(range: SubmissionDateRange | undefined): string {
 	if (!range?.from) {
-		return "Select a range";
+		return t("Select a range");
 	}
 	const year = range.from.getFullYear();
 	if (!range.to || range.to.getTime() === range.from.getTime()) {
@@ -210,7 +215,9 @@ function useSubmissionNavigation({
 	const hasPrev = globalIndex !== null && globalIndex > 0;
 	const hasNext = globalIndex !== null && globalIndex < total - 1;
 	const positionLabel =
-		globalIndex === null ? null : `${globalIndex + 1} of ${total}`;
+		globalIndex === null
+			? null
+			: t("{globalIndex} of {total}", { globalIndex: globalIndex + 1, total });
 
 	const goPrev = () => {
 		if (indexInPage > 0) {
@@ -300,7 +307,7 @@ function DateRangeControl({
 									size="sm"
 									variant="ghost"
 								>
-									Clear
+									{t("Clear")}
 								</Button>
 								<Button
 									onClick={() => {
@@ -309,7 +316,7 @@ function DateRangeControl({
 									}}
 									size="sm"
 								>
-									Apply
+									{t("Apply")}
 								</Button>
 							</div>
 						</div>
@@ -346,10 +353,12 @@ function SelectionToolbar({
 	return (
 		<div className="flex flex-wrap items-center gap-3">
 			<Checkbox checked indeterminate onCheckedChange={onClear} />
-			<span className="font-medium text-sm">{selectedCount} selected</span>
+			<span className="font-medium text-sm">
+				{t("{selectedCount} selected", { selectedCount })}
+			</span>
 			<div className="ml-auto flex flex-wrap items-center gap-2">
 				<Button render={<a href={exportUrl} />} size="sm" variant="outline">
-					<DownloadIcon /> Export {selectedCount}
+					<DownloadIcon /> {t("Export {selectedCount}", { selectedCount })}
 				</Button>
 				<BulkDownloadMenu
 					filters={filters}
@@ -357,10 +366,10 @@ function SelectionToolbar({
 					templates={enabledPdfTemplates}
 				/>
 				<Button onClick={onDelete} size="sm" variant="destructive">
-					<Trash2Icon /> Delete {selectedCount}
+					<Trash2Icon /> {t("Delete {selectedCount}", { selectedCount })}
 				</Button>
 				<Button
-					aria-label="Clear selection"
+					aria-label={t("Clear selection")}
 					onClick={onClear}
 					size="icon-sm"
 					variant="ghost"
@@ -418,7 +427,7 @@ function SubmissionsFilters({
 				<Input
 					className="pl-8"
 					onChange={(event) => setSearch(event.target.value)}
-					placeholder="Search submissions…"
+					placeholder={t("Search submissions…")}
 					value={search}
 				/>
 			</div>
@@ -428,9 +437,9 @@ function SubmissionsFilters({
 				value={status}
 			>
 				<TabsList>
-					<TabsTrigger value="all">All</TabsTrigger>
-					<TabsTrigger value="completed">Completed</TabsTrigger>
-					<TabsTrigger value="partial">Partial</TabsTrigger>
+					<TabsTrigger value="all">{t("All")}</TabsTrigger>
+					<TabsTrigger value="completed">{t("Completed")}</TabsTrigger>
+					<TabsTrigger value="partial">{t("Partial")}</TabsTrigger>
 				</TabsList>
 			</Tabs>
 
@@ -442,7 +451,7 @@ function SubmissionsFilters({
 
 			<Popover>
 				<PopoverTrigger render={<Button size="sm" variant="outline" />}>
-					<SlidersHorizontalIcon /> Columns
+					<SlidersHorizontalIcon /> {t("Columns")}
 				</PopoverTrigger>
 				<PopoverContent align="end" className="w-auto">
 					<ColumnOrderMenu
@@ -455,7 +464,7 @@ function SubmissionsFilters({
 			</Popover>
 
 			<Button render={<a href={exportUrl} />} size="sm" variant="outline">
-				<DownloadIcon /> Export CSV
+				<DownloadIcon /> {t("Export CSV")}
 			</Button>
 
 			<BulkDownloadMenu
@@ -486,17 +495,19 @@ function SubmissionsEmptyState({
 					</span>
 					<div className="space-y-1">
 						<p className="font-medium text-sm">
-							{hasFilters ? "No matching submissions" : "No submissions yet"}
+							{hasFilters
+								? t("No matching submissions")
+								: t("No submissions yet")}
 						</p>
 						<p className="text-muted-foreground text-sm">
 							{hasFilters
-								? "Try a different search or clear your filters."
-								: "New submissions will show up here in real time."}
+								? t("Try a different search or clear your filters.")
+								: t("New submissions will show up here in real time.")}
 						</p>
 					</div>
 					{hasFilters ? (
 						<Button onClick={onClearFilters} size="sm" variant="outline">
-							Clear filters
+							{t("Clear filters")}
 						</Button>
 					) : null}
 				</div>
@@ -672,12 +683,14 @@ function SubmissionsPagination({
 	return (
 		<div className="flex flex-wrap items-center justify-between gap-2 text-muted-foreground text-sm">
 			<span>
-				{total} {total === 1 ? "submission" : "submissions"}
+				{t("{total, plural, one {# submission} other {# submissions}}", {
+					total,
+				})}
 			</span>
 			<div className="flex items-center gap-3">
 				<Select
 					items={PAGE_SIZES.map((size) => ({
-						label: `${size} / page`,
+						label: t("{size} / page", { size }),
 						value: String(size),
 					}))}
 					onValueChange={(value) => setPerPage(Number(value))}
@@ -689,7 +702,7 @@ function SubmissionsPagination({
 					<SelectContent>
 						{PAGE_SIZES.map((size) => (
 							<SelectItem key={size} value={String(size)}>
-								{size} / page
+								{t("{size} / page", { size })}
 							</SelectItem>
 						))}
 					</SelectContent>
@@ -700,18 +713,16 @@ function SubmissionsPagination({
 					size="sm"
 					variant="outline"
 				>
-					Previous
+					{t("Previous")}
 				</Button>
-				<span>
-					Page {page} of {pageCount}
-				</span>
+				<span>{t("Page {page} of {pageCount}", { page, pageCount })}</span>
 				<Button
 					disabled={page >= pageCount}
 					onClick={() => setPage((p) => Math.min(pageCount, p + 1))}
 					size="sm"
 					variant="outline"
 				>
-					Next
+					{t("Next")}
 				</Button>
 			</div>
 		</div>
@@ -789,7 +800,7 @@ function RouteComponent() {
 	const formQuery = useQuery(trpc.form.get.queryOptions({ id: formId }));
 	const pdfTemplatesQuery = useQuery(trpc.pdf.list.queryOptions({ formId }));
 	const enabledPdfTemplates = (pdfTemplatesQuery.data ?? []).filter(
-		(t) => t.enabled
+		(template) => template.enabled
 	);
 	const submissionsQuery = useQuery(
 		trpc.submission.list.queryOptions({
@@ -948,7 +959,12 @@ function RouteComponent() {
 			onError: (error) => toast.error(error.message),
 			onSuccess: async (data) => {
 				await invalidateSubmissions();
-				toast.success(`Deleted ${data.deleted} submission(s)`);
+				toast.success(
+					t(
+						"Deleted {deleted, plural, one {# submission} other {# submissions}}",
+						{ deleted: data.deleted }
+					)
+				);
 				setRowSelection({});
 				setBulkDeleteOpen(false);
 			},
@@ -1020,7 +1036,7 @@ function RouteComponent() {
 
 	const dateRangeLabel = (() => {
 		if (!dateRange?.from) {
-			return "Date range";
+			return t("Date range");
 		}
 		if (!dateRange.to || dateRange.to.getTime() === dateRange.from.getTime()) {
 			return formatDate(dateRange.from);
@@ -1131,12 +1147,17 @@ function RouteComponent() {
 			) : null}
 
 			<ConfirmDialog
-				description="This permanently removes the selected submissions. This can't be undone."
+				description={t(
+					"This permanently removes the selected submissions. This can't be undone."
+				)}
 				loading={bulkDelete.isPending}
 				onConfirm={() => bulkDelete.mutate({ formId, ids: selectedIds })}
 				onOpenChange={setBulkDeleteOpen}
 				open={bulkDeleteOpen}
-				title={`Delete ${selectedIds.length} submission(s)?`}
+				title={t(
+					"Delete {count, plural, one {# submission} other {# submissions}}?",
+					{ count: selectedIds.length }
+				)}
 			/>
 		</div>
 	);

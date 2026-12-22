@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Sheet,
@@ -14,12 +15,13 @@ import {
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { HistoryIcon } from "lucide-react";
 import { toast } from "sonner";
+import { dateLocale } from "@/lib/i18n";
 
 import { useTRPC } from "@/utils/trpc";
 import { useEditor } from "../state/editor-context";
 
 function formatDate(iso: string): string {
-	return new Date(iso).toLocaleString(undefined, {
+	return new Date(iso).toLocaleString(dateLocale(), {
 		dateStyle: "medium",
 		timeStyle: "short",
 	});
@@ -33,11 +35,11 @@ export function VersionHistorySheet() {
 	const restore = useMutation(
 		trpc.form.restoreVersion.mutationOptions({
 			onError: (error) =>
-				toast.error("Couldn't restore that version", {
+				toast.error(t("Couldn't restore that version"), {
 					description: error.message,
 				}),
 			onSuccess: async () => {
-				toast.success("Version restored");
+				toast.success(t("Version restored"));
 				await queryClient.invalidateQueries({
 					queryKey: trpc.form.get.queryKey({ id: meta.id }),
 				});
@@ -54,7 +56,7 @@ export function VersionHistorySheet() {
 						<SheetTrigger
 							render={
 								<Button
-									aria-label="Version history"
+									aria-label={t("Version history")}
 									size="icon-sm"
 									type="button"
 									variant="ghost"
@@ -65,11 +67,11 @@ export function VersionHistorySheet() {
 				>
 					<HistoryIcon />
 				</TooltipTrigger>
-				<TooltipContent>Version history</TooltipContent>
+				<TooltipContent>{t("Version history")}</TooltipContent>
 			</Tooltip>
 			<SheetContent>
 				<SheetHeader>
-					<SheetTitle>Version history</SheetTitle>
+					<SheetTitle>{t("Version history")}</SheetTitle>
 				</SheetHeader>
 				<div className="flex flex-col gap-1 overflow-y-auto p-4">
 					{versions.data?.length ? (
@@ -81,8 +83,10 @@ export function VersionHistorySheet() {
 								<div className="flex flex-col">
 									<span className="font-medium">{version.title}</span>
 									<span className="text-muted-foreground">
-										{formatDate(version.createdAt.toString())} ·{" "}
-										{version.fieldsCount} fields
+										{t("{createdAt} · {fieldsCount} fields", {
+											createdAt: formatDate(version.createdAt.toString()),
+											fieldsCount: version.fieldsCount,
+										})}
 									</span>
 								</div>
 								<Button
@@ -94,13 +98,13 @@ export function VersionHistorySheet() {
 									type="button"
 									variant="outline"
 								>
-									Restore
+									{t("Restore")}
 								</Button>
 							</div>
 						))
 					) : (
 						<p className="p-4 text-center text-muted-foreground text-xs">
-							No earlier versions yet.
+							{t("No earlier versions yet.")}
 						</p>
 					)}
 				</div>

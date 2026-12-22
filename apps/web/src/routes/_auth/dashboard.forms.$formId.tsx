@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { useQuery } from "@tanstack/react-query";
@@ -22,33 +23,33 @@ export const Route = createFileRoute("/_auth/dashboard/forms/$formId")({
 
 const TABS = [
 	{
-		label: "Submissions",
+		label: t("Submissions"),
 		to: "/dashboard/forms/$formId",
 		withCount: true,
 	},
 	{
-		label: "Analytics",
+		label: t("Analytics"),
 		to: "/dashboard/forms/$formId/analytics",
 		withCount: false,
 	},
 	{
-		label: "Summary",
+		label: t("Summary"),
 		to: "/dashboard/forms/$formId/summary",
 		withCount: false,
 	},
-	{ label: "Share", to: "/dashboard/forms/$formId/share", withCount: false },
+	{ label: t("Share"), to: "/dashboard/forms/$formId/share", withCount: false },
 	{
-		label: "PDF templates",
+		label: t("PDF templates"),
 		to: "/dashboard/forms/$formId/pdf",
 		withCount: false,
 	},
 	{
-		label: "Notifications",
+		label: t("Notifications"),
 		to: "/dashboard/forms/$formId/notifications",
 		withCount: false,
 	},
 	{
-		label: "Integrations",
+		label: t("Integrations"),
 		to: "/dashboard/forms/$formId/integrations",
 		withCount: false,
 	},
@@ -76,15 +77,18 @@ function FormMetaLine({
 			<span className="font-mono">{stripProtocol(shareUrl)}</span>
 			<span aria-hidden="true">·</span>
 			<span>
-				{submissionsCount}{" "}
-				{submissionsCount === 1 ? "submission" : "submissions"}
+				{t(
+					"{submissionsCount, plural, one {# submission} other {# submissions}}",
+					{ submissionsCount }
+				)}
 			</span>
 			<span aria-hidden="true">·</span>
 			<span>
-				Updated{" "}
-				{Number.isNaN(updated.getTime())
-					? "recently"
-					: formatDistanceToNow(updated, { addSuffix: true })}
+				{t("Updated {value}", {
+					value: Number.isNaN(updated.getTime())
+						? t("recently")
+						: formatDistanceToNow(updated, { addSuffix: true }),
+				})}
 			</span>
 		</p>
 	);
@@ -135,10 +139,10 @@ function RouteComponent() {
 									}
 									variant="ghost"
 								>
-									<ExternalLinkIcon /> View form
+									<ExternalLinkIcon /> {t("View form")}
 								</Button>
 								<Button onClick={() => setShareOpen(true)} variant="outline">
-									<Share2Icon /> Share
+									<Share2Icon /> {t("Share")}
 								</Button>
 								<Button
 									render={
@@ -146,12 +150,12 @@ function RouteComponent() {
 									}
 									variant="soft"
 								>
-									<SparklesIcon /> Ask AI
+									<SparklesIcon /> {t("Ask AI")}
 								</Button>
 								<Button
 									render={<Link params={{ formId }} to="/editor/$formId" />}
 								>
-									<PencilIcon /> Edit form
+									<PencilIcon /> {t("Edit form")}
 								</Button>
 							</>
 						) : (

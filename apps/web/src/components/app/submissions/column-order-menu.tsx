@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
@@ -65,7 +66,7 @@ function Row({
 			style={style}
 		>
 			<button
-				aria-label={`Drag to reorder ${item.label}`}
+				aria-label={t("Drag to reorder {label}", { label: item.label })}
 				className="flex size-6 shrink-0 cursor-grab touch-none items-center justify-center text-muted-foreground active:cursor-grabbing"
 				type="button"
 				{...attributes}
@@ -80,7 +81,7 @@ function Row({
 			<span className="flex-1 truncate text-sm">{item.label}</span>
 			<div className="flex shrink-0 items-center">
 				<Button
-					aria-label={`Move ${item.label} up`}
+					aria-label={t("Move {label} up", { label: item.label })}
 					disabled={isFirst}
 					onClick={() => onMove(item.id, -1)}
 					size="icon-sm"
@@ -89,7 +90,7 @@ function Row({
 					<ChevronUpIcon />
 				</Button>
 				<Button
-					aria-label={`Move ${item.label} down`}
+					aria-label={t("Move {label} down", { label: item.label })}
 					disabled={isLast}
 					onClick={() => onMove(item.id, 1)}
 					size="icon-sm"
@@ -149,8 +150,9 @@ export function ColumnOrderMenu({
 	return (
 		<div className="w-64 space-y-2">
 			<p className="text-muted-foreground text-xs">
-				Drag, or use the arrows, to reorder columns. This also reorders the CSV
-				export and the submission detail view.
+				{t(
+					"Drag, or use the arrows, to reorder columns. This also reorders the CSV export and the submission detail view."
+				)}
 			</p>
 			<DndContext
 				collisionDetection={closestCenter}
@@ -182,7 +184,7 @@ export function ColumnOrderMenu({
 					size="sm"
 					variant="ghost"
 				>
-					<RotateCcwIcon /> Reset to default order
+					<RotateCcwIcon /> {t("Reset to default order")}
 				</Button>
 			</div>
 		</div>

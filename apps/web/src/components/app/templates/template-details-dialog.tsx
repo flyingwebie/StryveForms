@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -79,7 +80,7 @@ export default function TemplateDetailsDialog({
 				await queryClient.invalidateQueries({
 					queryKey: trpc.template.listMine.queryKey({ workspaceId }),
 				});
-				toast.success("Template updated");
+				toast.success(t("Template updated"));
 				onOpenChange(false);
 			},
 		})
@@ -91,7 +92,7 @@ export default function TemplateDetailsDialog({
 		}
 		const trimmed = name.trim();
 		if (!trimmed) {
-			toast.error("Give the template a name");
+			toast.error(t("Give the template a name"));
 			return;
 		}
 		update.mutate({
@@ -108,12 +109,12 @@ export default function TemplateDetailsDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-sm">
 				<DialogHeader>
-					<DialogTitle>Edit template details</DialogTitle>
+					<DialogTitle>{t("Edit template details")}</DialogTitle>
 				</DialogHeader>
 
 				<div className="space-y-4">
 					<div className="space-y-1.5">
-						<Label htmlFor="template-edit-name">Name</Label>
+						<Label htmlFor="template-edit-name">{t("Name")}</Label>
 						<Input
 							id="template-edit-name"
 							onChange={(event) => setName(event.target.value)}
@@ -121,7 +122,9 @@ export default function TemplateDetailsDialog({
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<Label htmlFor="template-edit-description">Description</Label>
+						<Label htmlFor="template-edit-description">
+							{t("Description")}
+						</Label>
 						<Textarea
 							id="template-edit-description"
 							onChange={(event) => setDescription(event.target.value)}
@@ -130,16 +133,16 @@ export default function TemplateDetailsDialog({
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<Label htmlFor="template-edit-category">Category</Label>
+						<Label htmlFor="template-edit-category">{t("Category")}</Label>
 						<Input
 							id="template-edit-category"
 							onChange={(event) => setCategory(event.target.value)}
-							placeholder="e.g. HR, Events, Marketing"
+							placeholder={t("e.g. HR, Events, Marketing")}
 							value={category}
 						/>
 					</div>
 					<div className="space-y-1.5">
-						<Label>Icon</Label>
+						<Label>{t("Icon")}</Label>
 						<div className="flex flex-wrap gap-1.5">
 							{TEMPLATE_ICONS.map((option) => (
 								<button
@@ -159,11 +162,11 @@ export default function TemplateDetailsDialog({
 						</div>
 					</div>
 					<div className="space-y-1.5">
-						<Label>Colour</Label>
+						<Label>{t("Colour")}</Label>
 						<div className="flex flex-wrap gap-2">
 							{TEMPLATE_COLORS.map((option) => (
 								<button
-									aria-label={`Colour ${option}`}
+									aria-label={t("Colour {option}", { option })}
 									aria-pressed={option === color}
 									className="flex size-8 items-center justify-center rounded-full ring-1 ring-border ring-offset-2 ring-offset-background data-selected:ring-2 data-selected:ring-foreground"
 									data-selected={option === color}
@@ -189,14 +192,14 @@ export default function TemplateDetailsDialog({
 						type="button"
 						variant="outline"
 					>
-						Cancel
+						{t("Cancel")}
 					</Button>
 					<Button
 						disabled={update.isPending}
 						onClick={handleSubmit}
 						type="button"
 					>
-						<CheckIcon /> Save changes
+						<CheckIcon /> {t("Save changes")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

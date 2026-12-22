@@ -10,6 +10,7 @@ import {
 	translationStatus,
 } from "@StryveForms/forms/localization";
 import { type FormSettings, LANGUAGES } from "@StryveForms/forms/settings";
+import { appLocale, t, tr } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Label } from "@StryveForms/ui/components/label";
@@ -37,7 +38,7 @@ type Translations = FormSettings["translations"];
 
 const LANGUAGE_OPTIONS = LANGUAGES.map((code) => ({
 	code,
-	name: languageName(code, "en"),
+	name: languageName(code, appLocale()),
 })).sort((a, b) => a.name.localeCompare(b.name, "en"));
 
 /** How far a language is, in one short sentence. */
@@ -56,17 +57,22 @@ function LocaleSummary({
 		outdated += status === "outdated" ? 1 : 0;
 	}
 	if (missing === 0 && outdated === 0) {
-		return <Badge variant="success">Complete</Badge>;
+		return <Badge variant="success">{t("Complete")}</Badge>;
 	}
 	return (
 		<>
 			{missing > 0 ? (
 				<Badge variant="warning">
-					{missing} of {strings.length} not translated
+					{t("{missing} of {count} not translated", {
+						missing,
+						count: strings.length,
+					})}
 				</Badge>
 			) : null}
 			{outdated > 0 ? (
-				<Badge variant="warning">{outdated} out of date</Badge>
+				<Badge variant="warning">
+					{t("{outdated} out of date", { outdated })}
+				</Badge>
 			) : null}
 		</>
 	);
@@ -91,7 +97,7 @@ function LanguageCard({
 	const id = useId();
 	const running = progress[language];
 	const todo = stringsToTranslate(strings, locale);
-	const name = languageName(language, "en");
+	const name = languageName(language, appLocale());
 
 	function setEntry(key: string, entry: LocaleString | null) {
 		const { [key]: _previous, ...others } = locale.strings;
@@ -110,7 +116,7 @@ function LanguageCard({
 				<LocaleSummary locale={locale} strings={strings} />
 				<div className="ms-auto flex items-center gap-2">
 					<Label className="text-muted-foreground text-xs" htmlFor={id}>
-						Show to visitors
+						{t("Show to visitors")}
 					</Label>
 					<Switch
 						checked={locale.enabled}
@@ -122,7 +128,7 @@ function LanguageCard({
 					{running ? (
 						<>
 							<Progress
-								aria-label={`Translating to ${name}`}
+								aria-label={t("Translating to {name}", { name })}
 								className="min-w-32 flex-1"
 								value={(running.done / running.total) * 100}
 							/>
@@ -130,7 +136,10 @@ function LanguageCard({
 								aria-live="polite"
 								className="text-muted-foreground text-xs tabular-nums"
 							>
-								{running.done} of {running.total}
+								{t("{done} of {total}", {
+									done: running.done,
+									total: running.total,
+								})}
 							</span>
 							<Button
 								onClick={() => stop(language)}
@@ -138,7 +147,7 @@ function LanguageCard({
 								type="button"
 								variant="outline"
 							>
-								Stop
+								{t("Stop")}
 							</Button>
 						</>
 					) : (
@@ -154,8 +163,10 @@ function LanguageCard({
 									type="button"
 								>
 									<SparklesIcon />
-									Translate {todo.length} {todo.length === 1 ? "text" : "texts"}{" "}
-									with AI
+									{t(
+										"Translate {count, plural, one {# text} other {# texts}} with AI",
+										{ count: todo.length }
+									)}
 								</Button>
 							) : null}
 							<Button
@@ -165,13 +176,13 @@ function LanguageCard({
 								type="button"
 								variant="outline"
 							>
-								{open ? "Close translations" : "Review and edit"}
+								{open ? t("Close translations") : t("Review and edit")}
 								<ChevronDownIcon
 									className={open ? "rotate-180 transition" : "transition"}
 								/>
 							</Button>
 							<Button
-								aria-label={`Remove ${name}`}
+								aria-label={t("Remove {name}", { name })}
 								className="ms-auto"
 								onClick={() => setConfirming(true)}
 								size="icon-sm"
@@ -195,15 +206,17 @@ function LanguageCard({
 				</div>
 			) : null}
 			<ConfirmDialog
-				confirmLabel="Remove language"
-				description="Its translations are deleted, including the ones you wrote. Visitors who read this language will see the form in its own language."
+				confirmLabel={t("Remove language")}
+				description={t(
+					"Its translations are deleted, including the ones you wrote. Visitors who read this language will see the form in its own language."
+				)}
 				onConfirm={() => {
 					setConfirming(false);
 					onRemove();
 				}}
 				onOpenChange={setConfirming}
 				open={confirming}
-				title={`Remove ${name}?`}
+				title={t("Remove {name}?", { name })}
 			/>
 		</div>
 	);
@@ -242,13 +255,15 @@ export function LanguagesSection() {
 	return (
 		<fieldset className="flex flex-col gap-8" disabled={readOnly}>
 			<SettingsSection
-				description="Visitors get the form in the language of their phone or computer, on its own page and on websites it's embedded in. If you haven't added that language, they get the original."
-				title="Languages"
+				description={t(
+					"Visitors get the form in the language of their phone or computer, on its own page and on websites it's embedded in. If you haven't added that language, they get the original."
+				)}
+				title={t("Languages")}
 			>
 				<SettingsRow
-					description="The language you wrote the form in."
+					description={t("The language you wrote the form in.")}
 					htmlFor="form-original-language"
-					label="Original language"
+					label={t("Original language")}
 				>
 					<NativeSelect
 						className="w-full"
@@ -270,23 +285,26 @@ export function LanguagesSection() {
 				</SettingsRow>
 				<SettingsFullRow
 					description={
-						aiReady === false ? (
-							<>
-								You can write translations yourself. To have AI do it,{" "}
-								<Link
-									className="underline"
-									search={{ tab: "ai" }}
-									to="/dashboard/settings"
-								>
-									set up the AI assistant
-								</Link>
-								.
-							</>
-						) : (
-							"AI translates every text. You can change any of them, and AI never replaces what you wrote."
-						)
+						aiReady === false
+							? tr(
+									"You can write translations yourself. To have AI do it, <0>set up the AI assistant</0>.",
+									{
+										0: (text) => (
+											<Link
+												className="underline"
+												search={{ tab: "ai" }}
+												to="/dashboard/settings"
+											>
+												{text}
+											</Link>
+										),
+									}
+								)
+							: t(
+									"AI translates every text. You can change any of them, and AI never replaces what you wrote."
+								)
 					}
-					label="Translations"
+					label={t("Translations")}
 				>
 					{added.map((code) => {
 						const locale = locales[code];
@@ -308,13 +326,13 @@ export function LanguagesSection() {
 					})}
 					<div className="mt-1 flex gap-2">
 						<NativeSelect
-							aria-label="Language to add"
+							aria-label={t("Language to add")}
 							className="flex-1"
 							onChange={(event) => setAdding(event.target.value)}
 							value={adding}
 						>
 							<NativeSelectOption value="">
-								Choose a language
+								{t("Choose a language")}
 							</NativeSelectOption>
 							{addable.map(({ code, name }) => (
 								<NativeSelectOption key={code} value={code}>
@@ -328,14 +346,16 @@ export function LanguagesSection() {
 							type="button"
 						>
 							{aiReady ? <SparklesIcon /> : <PlusIcon />}
-							{aiReady ? "Add and translate" : "Add language"}
+							{aiReady ? t("Add and translate") : t("Add language")}
 						</Button>
 					</div>
 				</SettingsFullRow>
 				<SettingsRow
-					description="Turn off to always open the form in its original language, unless the link or embed code asks for another."
+					description={t(
+						"Turn off to always open the form in its original language, unless the link or embed code asks for another."
+					)}
 					htmlFor="form-auto-detect"
-					label="Follow the visitor's device"
+					label={t("Follow the visitor's device")}
 				>
 					<div className="flex justify-end">
 						<Switch
@@ -348,9 +368,11 @@ export function LanguagesSection() {
 					</div>
 				</SettingsRow>
 				<SettingsRow
-					description="A small menu above the form to switch language. Answers already given are kept."
+					description={t(
+						"A small menu above the form to switch language. Answers already given are kept."
+					)}
 					htmlFor="form-language-switcher"
-					label="Language menu"
+					label={t("Language menu")}
 				>
 					<div className="flex justify-end">
 						<Switch

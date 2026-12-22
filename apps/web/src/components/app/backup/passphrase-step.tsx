@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -35,10 +36,11 @@ export default function ArchivePassphraseStep({
 	return (
 		<div className="mx-auto max-w-md space-y-6">
 			<div>
-				<h2 className="font-semibold text-lg">Enter the passphrase</h2>
+				<h2 className="font-semibold text-lg">{t("Enter the passphrase")}</h2>
 				<p className="text-muted-foreground text-sm">
-					This unlocks the encrypted secrets included in the backup, like
-					integration API keys.
+					{t(
+						"This unlocks the encrypted secrets included in the backup, like integration API keys."
+					)}
 				</p>
 			</div>
 
@@ -52,7 +54,7 @@ export default function ArchivePassphraseStep({
 				}}
 			>
 				<div className="space-y-2">
-					<Label htmlFor="archive-passphrase">Passphrase</Label>
+					<Label htmlFor="archive-passphrase">{t("Passphrase")}</Label>
 					<div className="relative">
 						<Input
 							aria-invalid={Boolean(error) || undefined}
@@ -65,7 +67,7 @@ export default function ArchivePassphraseStep({
 						/>
 						<button
 							aria-label={
-								showPassphrase ? "Hide passphrase" : "Show passphrase"
+								showPassphrase ? t("Hide passphrase") : t("Show passphrase")
 							}
 							className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 							onClick={() => setShowPassphrase((v) => !v)}
@@ -79,15 +81,17 @@ export default function ArchivePassphraseStep({
 						</button>
 					</div>
 					<p className="text-muted-foreground text-xs">
-						Set when this backup was created.
+						{t("Set when this backup was created.")}
 					</p>
 				</div>
 
 				{error ? (
 					<Alert variant="destructive">
 						<AlertTriangleIcon />
-						<AlertTitle>That passphrase didn't work</AlertTitle>
-						<AlertDescription>{error} Try again, or skip.</AlertDescription>
+						<AlertTitle>{t("That passphrase didn't work")}</AlertTitle>
+						<AlertDescription>
+							{t("{error} Try again, or skip.", { error })}
+						</AlertDescription>
 					</Alert>
 				) : null}
 
@@ -97,7 +101,7 @@ export default function ArchivePassphraseStep({
 					type="submit"
 				>
 					<LockIcon />
-					{checking ? "Checking…" : "Unlock and continue"}
+					{checking ? t("Checking…") : t("Unlock and continue")}
 				</Button>
 			</form>
 
@@ -106,14 +110,14 @@ export default function ArchivePassphraseStep({
 				onClick={onSkip}
 				type="button"
 			>
-				Skip — import without secrets
+				{t("Skip — import without secrets")}
 			</button>
 			<p className="-mt-4 text-muted-foreground text-xs">
-				You can add integration credentials manually after the import.
+				{t("You can add integration credentials manually after the import.")}
 			</p>
 
 			<Button onClick={onBack} variant="outline">
-				← Back
+				{t("← Back")}
 			</Button>
 		</div>
 	);

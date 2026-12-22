@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
@@ -65,18 +66,23 @@ const ENCRYPTION_OPTIONS: {
 	value: SmtpEncryption;
 }[] = [
 	{
-		description: "Unencrypted. Only use this for a trusted local mail server.",
-		label: "None",
+		description: t(
+			"Unencrypted. Only use this for a trusted local mail server."
+		),
+		label: t("None"),
 		value: "none",
 	},
 	{
-		description: "Encrypts the connection from the start — usually port 465.",
+		description: t(
+			"Encrypts the connection from the start — usually port 465."
+		),
 		label: "SSL/TLS",
 		value: "ssl",
 	},
 	{
-		description:
-			"Starts as plain text, then upgrades to an encrypted connection — usually port 587.",
+		description: t(
+			"Starts as plain text, then upgrades to an encrypted connection — usually port 587."
+		),
 		label: "STARTTLS",
 		value: "starttls",
 	},
@@ -145,7 +151,7 @@ export default function EmailSettingsTab({
 			{
 				onSuccess: async () => {
 					await invalidate();
-					toast.success("Senders saved");
+					toast.success(t("Senders saved"));
 				},
 			}
 		);
@@ -197,7 +203,7 @@ export default function EmailSettingsTab({
 			{
 				onSuccess: async () => {
 					await invalidate();
-					toast.success("SMTP settings saved");
+					toast.success(t("SMTP settings saved"));
 				},
 			}
 		);
@@ -215,8 +221,10 @@ export default function EmailSettingsTab({
 	return (
 		<div className="space-y-10">
 			<SettingsSection
-				description="The email addresses notifications can be sent from. Pick one as the default — forms can still choose a different sender for their own notifications."
-				title="Senders"
+				description={t(
+					"The email addresses notifications can be sent from. Pick one as the default — forms can still choose a different sender for their own notifications."
+				)}
+				title={t("Senders")}
 			>
 				<div className="space-y-3 border-t-0 py-0">
 					{senders.length > 0 ? (
@@ -228,11 +236,13 @@ export default function EmailSettingsTab({
 										<ItemTitle className="flex items-center gap-2">
 											{sender.name} &lt;{sender.address}&gt;
 											{sender.id === defaultSenderId ? (
-												<Badge variant="soft">Default</Badge>
+												<Badge variant="soft">{t("Default")}</Badge>
 											) : null}
 										</ItemTitle>
 										<ItemDescription>
-											Replies go to {sender.replyTo || sender.address}
+											{t("Replies go to {replyTo}", {
+												replyTo: sender.replyTo || sender.address,
+											})}
 										</ItemDescription>
 									</ItemContent>
 									{isAdmin ? (
@@ -243,7 +253,7 @@ export default function EmailSettingsTab({
 													size="sm"
 													variant="ghost"
 												>
-													Make default
+													{t("Make default")}
 												</Button>
 											)}
 											<Button
@@ -254,7 +264,7 @@ export default function EmailSettingsTab({
 												size="sm"
 												variant="ghost"
 											>
-												Edit
+												{t("Edit")}
 											</Button>
 											<Button
 												className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -262,7 +272,7 @@ export default function EmailSettingsTab({
 												size="sm"
 												variant="ghost"
 											>
-												Remove
+												{t("Remove")}
 											</Button>
 										</ItemActions>
 									) : null}
@@ -271,7 +281,9 @@ export default function EmailSettingsTab({
 						</ItemGroup>
 					) : (
 						<p className="rounded-xl border border-dashed p-4 text-center text-muted-foreground text-sm">
-							No senders yet — notifications use the shared instance address.
+							{t(
+								"No senders yet — notifications use the shared instance address."
+							)}
 						</p>
 					)}
 
@@ -283,23 +295,25 @@ export default function EmailSettingsTab({
 							}}
 							variant="outline"
 						>
-							<PlusIcon /> Add sender
+							<PlusIcon /> {t("Add sender")}
 						</Button>
 					) : null}
 
 					<p className="text-muted-foreground text-xs">
-						Heads up: the "From" address only works if your SMTP server (below)
-						allows sending mail as that address — otherwise most mail providers
-						will reject or quietly rewrite it.
+						{t(
+							'Heads up: the "From" address only works if your SMTP server (below) allows sending mail as that address — otherwise most mail providers will reject or quietly rewrite it.'
+						)}
 					</p>
 				</div>
 			</SettingsSection>
 
 			<SettingsSection
-				description="Used for outgoing mail when no managed sender is configured."
+				description={t(
+					"Used for outgoing mail when no managed sender is configured."
+				)}
 				title={
 					<span className="flex items-center justify-between gap-3">
-						Custom SMTP
+						{t("Custom SMTP")}
 						<Switch
 							checked={smtpEnabled}
 							disabled={!isAdmin}
@@ -310,20 +324,23 @@ export default function EmailSettingsTab({
 			>
 				{smtpEnabled ? (
 					<>
-						<SettingsRow description="SMTP server hostname." label="Host">
+						<SettingsRow
+							description={t("SMTP server hostname.")}
+							label={t("Host")}
+						>
 							<Input
 								disabled={!isAdmin}
 								id="smtp-host"
 								onChange={(event) =>
 									setSmtp({ ...smtp, host: event.target.value })
 								}
-								placeholder="smtp.yourhost.com"
+								placeholder={t("smtp.yourhost.com")}
 								value={smtp.host}
 							/>
 						</SettingsRow>
 						<SettingsRow
-							description="Usually 587 (STARTTLS) or 465 (SSL)."
-							label="Port"
+							description={t("Usually 587 (STARTTLS) or 465 (SSL).")}
+							label={t("Port")}
 						>
 							<Input
 								disabled={!isAdmin}
@@ -336,8 +353,8 @@ export default function EmailSettingsTab({
 							/>
 						</SettingsRow>
 						<SettingsRow
-							description="Usually the full email address."
-							label="Username"
+							description={t("Usually the full email address.")}
+							label={t("Username")}
 						>
 							<Input
 								disabled={!isAdmin}
@@ -349,23 +366,23 @@ export default function EmailSettingsTab({
 							/>
 						</SettingsRow>
 						<SettingsRow
-							description="Stored encrypted, never shown again."
-							label="Password"
+							description={t("Stored encrypted, never shown again.")}
+							label={t("Password")}
 						>
 							<Input
 								disabled={!isAdmin}
 								id="smtp-password"
 								onChange={(event) => setSmtpPassword(event.target.value)}
 								placeholder={
-									smtp.hasPassword ? "Leave blank to keep current" : ""
+									smtp.hasPassword ? t("Leave blank to keep current") : ""
 								}
 								type="password"
 								value={smtpPassword}
 							/>
 						</SettingsRow>
 						<SettingsRow
-							description={'The "from" address used for outgoing mail.'}
-							label="Sender address"
+							description={t('The "from" address used for outgoing mail.')}
+							label={t("Sender address")}
 						>
 							<Input
 								disabled={!isAdmin}
@@ -379,8 +396,8 @@ export default function EmailSettingsTab({
 							/>
 						</SettingsRow>
 						<SettingsRow
-							description="How the connection to the server is secured."
-							label="Encryption"
+							description={t("How the connection to the server is secured.")}
+							label={t("Encryption")}
 						>
 							<Select
 								disabled={!isAdmin}
@@ -412,7 +429,7 @@ export default function EmailSettingsTab({
 			{isAdmin ? (
 				<SettingsFooter>
 					<Button disabled={update.isPending} onClick={saveSmtp}>
-						{update.isPending ? "Saving…" : "Save"}
+						{update.isPending ? t("Saving…") : t("Save")}
 					</Button>
 				</SettingsFooter>
 			) : null}

@@ -5,6 +5,7 @@
  */
 import { blockForField } from "@StryveForms/forms/blocks";
 import { type FormField, fieldOptions } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 
 export interface Column {
 	choices?: string[];
@@ -20,27 +21,27 @@ export interface Column {
 
 /** Kept in sync with SYSTEM_SOURCES in packages/api/src/services/microsoft/values.ts. */
 export const SYSTEM_SOURCES = [
-	{ key: "submission_id", label: "Submission ID", suits: ["text", "note"] },
-	{ key: "submitted_at", label: "Submitted at", suits: ["dateTime"] },
-	{ key: "form_title", label: "Form title", suits: ["text", "note"] },
+	{ key: "submission_id", label: t("Submission ID"), suits: ["text", "note"] },
+	{ key: "submitted_at", label: t("Submitted at"), suits: ["dateTime"] },
+	{ key: "form_title", label: t("Form title"), suits: ["text", "note"] },
 	{
 		key: "edit_link",
-		label: "Edit submission link",
+		label: t("Edit submission link"),
 		suits: ["hyperlink", "note"],
 	},
 ] as const;
 
 export const TYPE_LABELS: Record<string, string> = {
 	boolean: "Yes/No",
-	choice: "Choice",
-	currency: "Currency",
-	dateTime: "Date",
-	hyperlink: "Link",
-	lookup: "Lookup",
-	note: "Multiple lines",
-	number: "Number",
-	person: "Person",
-	text: "Text",
+	choice: t("Choice"),
+	currency: t("Currency"),
+	dateTime: t("Date"),
+	hyperlink: t("Link"),
+	lookup: t("Lookup"),
+	note: t("Multiple lines"),
+	number: t("Number"),
+	person: t("Person"),
+	text: t("Text"),
 };
 
 const TEXT_LIKE = [
@@ -70,7 +71,7 @@ const SUITED: Record<string, string[]> = {
 
 /** The kind of field, as the form editor names it ("Dropdown", "Single choice"…). */
 export function fieldKind(field: FormField): string {
-	return blockForField(field)?.title ?? field.type;
+	return t(blockForField(field)?.title ?? field.type);
 }
 
 export function suitsColumn(column: Column, field: FormField): boolean {
@@ -83,7 +84,9 @@ export function hasFixedValues(column: Column): boolean {
 }
 
 export function fixedValues(column: Column): string[] {
-	return column.type === "boolean" ? ["Yes", "No"] : (column.choices ?? []);
+	return column.type === "boolean"
+		? [t("Yes"), t("No")]
+		: (column.choices ?? []);
 }
 
 export interface MappingCheck {
@@ -93,7 +96,10 @@ export interface MappingCheck {
 
 const list = (values: string[], max = 4) =>
 	values.length > max
-		? `${values.slice(0, max).join(", ")} and ${values.length - max} more`
+		? t("{values} and {count} more", {
+				values: values.slice(0, max).join(", "),
+				count: values.length - max,
+			})
 		: values.join(", ");
 
 function choiceCheck(column: Column, field: FormField): MappingCheck | null {
@@ -106,20 +112,24 @@ function choiceCheck(column: Column, field: FormField): MappingCheck | null {
 			return null;
 		}
 		return {
-			message: `Answers must be one of: ${list(choices, 6)}. Anything else is left empty.`,
+			message: t(
+				"Answers must be one of: {choices}. Anything else is left empty.",
+				{ choices: list(choices, 6) }
+			),
 			tone: "warn",
 		};
 	}
 	if (field.type === "multi_select" && !column.multiple) {
 		return {
-			message:
-				"This column takes one choice: only the first selected option is kept.",
+			message: t(
+				"This column takes one choice: only the first selected option is kept."
+			),
 			tone: "warn",
 		};
 	}
 	if (column.fillIn) {
 		return {
-			message: "The column accepts values outside its choices.",
+			message: t("The column accepts values outside its choices."),
 			tone: "ok",
 		};
 	}
@@ -127,12 +137,17 @@ function choiceCheck(column: Column, field: FormField): MappingCheck | null {
 	const missing = options.filter((o) => !known.has(o.trim().toLowerCase()));
 	if (missing.length === 0) {
 		return {
-			message: `All ${options.length} options match the column's choices.`,
+			message: t("All {count} options match the column's choices.", {
+				count: options.length,
+			}),
 			tone: "ok",
 		};
 	}
 	return {
-		message: `Not choices in SharePoint: ${list(missing)}. Those answers are left empty; add them to the column or rename the options.`,
+		message: t(
+			"Not choices in SharePoint: {values}. Those answers are left empty; add them to the column or rename the options.",
+			{ values: list(missing) }
+		),
 		tone: "warn",
 	};
 }
@@ -150,7 +165,10 @@ export function fieldCheck(
 			return field.type === "date"
 				? null
 				: {
-						message: `${kind} isn't a date field: answers that aren't dates are left empty.`,
+						message: t(
+							"{kind} isn't a date field: answers that aren't dates are left empty.",
+							{ kind }
+						),
 						tone: "warn",
 					};
 		case "number":
@@ -158,43 +176,54 @@ export function fieldCheck(
 			return suitsColumn(column, field)
 				? null
 				: {
-						message: `${kind} isn't a number field: answers that aren't numbers are left empty.`,
+						message: t(
+							"{kind} isn't a number field: answers that aren't numbers are left empty.",
+							{ kind }
+						),
 						tone: "warn",
 					};
 		case "person":
 			return field.type === "email"
 				? null
 				: {
-						message:
-							"Needs an email address of someone in your organisation; other answers are left empty.",
+						message: t(
+							"Needs an email address of someone in your organisation; other answers are left empty."
+						),
 						tone: "warn",
 					};
 		case "boolean":
 			return field.type === "checkbox"
 				? null
 				: {
-						message: `"Yes", "true" or "1" become Yes; anything else becomes No.`,
+						message: t(
+							'"Yes", "true" or "1" become Yes; anything else becomes No.'
+						),
 						tone: "warn",
 					};
 		case "lookup": {
 			const target = column.lookup?.columnName ?? "Title";
 			return {
-				message: `Each answer must match a "${target}" in the linked list (or be an item ID); no match leaves it empty.`,
+				message: t(
+					'Each answer must match a "{target}" in the linked list (or be an item ID); no match leaves it empty.',
+					{ target }
+				),
 				tone: field.type === "text" ? "warn" : "ok",
 			};
 		}
 		case "text":
 			if (field.type === "files" || field.type === "signature") {
 				return {
-					message:
-						"File links expire after 7 days: attach the files to the item instead.",
+					message: t(
+						"File links expire after 7 days: attach the files to the item instead."
+					),
 					tone: "warn",
 				};
 			}
 			if (field.type === "rich_text" || field.multi_lines) {
 				return {
-					message:
-						"Single line of text: answers longer than 255 characters are cut.",
+					message: t(
+						"Single line of text: answers longer than 255 characters are cut."
+					),
 					tone: "warn",
 				};
 			}

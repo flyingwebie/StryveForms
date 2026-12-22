@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import {
 	CircleAlertIcon,
@@ -21,9 +22,9 @@ const MIN_ICON_SIZE = 192;
 const SQUARE_TOLERANCE = 0.03;
 
 const SHAPE_LABEL: Record<LogoInfo["shape"], string> = {
-	square: "Square mark",
-	tall: "Tall / stacked logo",
-	wide: "Wide wordmark",
+	square: t("Square mark"),
+	tall: t("Tall / stacked logo"),
+	wide: t("Wide wordmark"),
 };
 
 interface Feedback {
@@ -48,33 +49,40 @@ export function logoFeedback(
 			SQUARE_TOLERANCE
 		) {
 			feedback.push({
-				message: "Not square, so it will be letterboxed. Crop it to 1:1.",
+				message: t("Not square, so it will be letterboxed. Crop it to 1:1."),
 				tone: "warn",
 			});
 		}
 		if (!isSvg && Math.min(info.width, info.height) < MIN_ICON_SIZE) {
 			feedback.push({
-				message: "Small for an app icon. Use 512×512 px (or an SVG).",
+				message: t("Small for an app icon. Use 512×512 px (or an SVG)."),
 				tone: "warn",
 			});
 		}
 	} else {
 		if (info.shape === "tall") {
 			feedback.push({
-				message:
-					"Tall logos get very small in the sidebar. A horizontal version works better.",
+				message: t(
+					"Tall logos get very small in the sidebar. A horizontal version works better."
+				),
 				tone: "warn",
 			});
 		}
 		if (!isSvg && info.height < MIN_LOGO_HEIGHT) {
 			feedback.push({
-				message: `Low resolution: it may look blurry on sharp screens. Upload at least ${Math.round((info.width / info.height) * MIN_LOGO_HEIGHT)}×${MIN_LOGO_HEIGHT} px, or an SVG.`,
+				message: t(
+					"Low resolution: it may look blurry on sharp screens. Upload at least {width}×{value} px, or an SVG.",
+					{
+						width: Math.round((info.width / info.height) * MIN_LOGO_HEIGHT),
+						value: MIN_LOGO_HEIGHT,
+					}
+				),
 				tone: "warn",
 			});
 		}
 	}
 	if (feedback.length === 0) {
-		feedback.push({ message: "Looks good.", tone: "ok" });
+		feedback.push({ message: t("Looks good."), tone: "ok" });
 	}
 	return feedback;
 }
@@ -121,7 +129,7 @@ export default function LogoUpload({
 							onChange(await uploadAsset(file));
 						} catch (error) {
 							toast.error(
-								error instanceof Error ? error.message : "Upload failed"
+								error instanceof Error ? error.message : t("Upload failed")
 							);
 						} finally {
 							setUploading(false);
@@ -175,17 +183,19 @@ export default function LogoUpload({
 								)}
 							>
 								<ImageIcon className="size-4" />
-								Upload
+								{t("Upload")}
 							</span>
 						);
 					})()}
 					<span className="sr-only">
-						{value ? `Replace ${label}` : `Upload ${label}`}
+						{value
+							? t("Replace {label}", { label })
+							: t("Upload {label}", { label })}
 					</span>
 				</button>
 				{value && !uploading ? (
 					<button
-						aria-label={`Remove ${label}`}
+						aria-label={t("Remove {label}", { label })}
 						className="absolute -top-1.5 -right-1.5 flex size-5 items-center justify-center rounded-full border border-border bg-background text-muted-foreground opacity-0 shadow-xs transition-opacity hover:text-foreground focus-visible:opacity-100 group-hover/tile:opacity-100"
 						onClick={() => onChange(null)}
 						type="button"
@@ -197,7 +207,12 @@ export default function LogoUpload({
 			{info && value ? (
 				<div className="space-y-1 text-xs">
 					<p className="text-muted-foreground">
-						{SVG_URL.test(value) ? "SVG" : `${info.width} × ${info.height} px`}{" "}
+						{SVG_URL.test(value)
+							? t("SVG")
+							: t("{width} × {height} px", {
+									width: info.width,
+									height: info.height,
+								})}{" "}
 						· {SHAPE_LABEL[info.shape]}
 					</p>
 					{feedback.map((item) => (

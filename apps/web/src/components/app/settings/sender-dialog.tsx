@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -51,15 +52,15 @@ export default function SenderDialog({
 		const trimmedAddress = address.trim();
 		const trimmedReplyTo = replyTo.trim();
 		if (!trimmedName) {
-			setError("Give this sender a display name");
+			setError(t("Give this sender a display name"));
 			return;
 		}
 		if (!EMAIL_PATTERN.test(trimmedAddress)) {
-			setError('Enter a valid "From" email address');
+			setError(t('Enter a valid "From" email address'));
 			return;
 		}
 		if (trimmedReplyTo && !EMAIL_PATTERN.test(trimmedReplyTo)) {
-			setError("Enter a valid reply-to address, or leave it blank");
+			setError(t("Enter a valid reply-to address, or leave it blank"));
 			return;
 		}
 		onSave({
@@ -74,28 +75,30 @@ export default function SenderDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-sm">
 				<DialogHeader>
-					<DialogTitle>{sender ? "Edit sender" : "Add sender"}</DialogTitle>
+					<DialogTitle>
+						{sender ? t("Edit sender") : t("Add sender")}
+					</DialogTitle>
 					<DialogDescription>
-						An email identity notifications can be sent from.
+						{t("An email identity notifications can be sent from.")}
 					</DialogDescription>
 				</DialogHeader>
 
 				<div className="space-y-4">
 					<div className="space-y-1.5">
-						<Label htmlFor="sender-display-name">Display name</Label>
+						<Label htmlFor="sender-display-name">{t("Display name")}</Label>
 						<Input
 							id="sender-display-name"
 							onChange={(event) => setName(event.target.value)}
-							placeholder="Acme Support"
+							placeholder={t("Acme Support")}
 							value={name}
 						/>
 						<p className="text-muted-foreground text-xs">
-							The name recipients see next to the email address.
+							{t("The name recipients see next to the email address.")}
 						</p>
 					</div>
 
 					<div className="space-y-1.5">
-						<Label htmlFor="sender-address">Address</Label>
+						<Label htmlFor="sender-address">{t("Address")}</Label>
 						<Input
 							id="sender-address"
 							onChange={(event) => setAddress(event.target.value)}
@@ -104,22 +107,23 @@ export default function SenderDialog({
 							value={address}
 						/>
 						<p className="text-muted-foreground text-xs">
-							The "From" address. This only works if your SMTP server is allowed
-							to send mail as this address.
+							{t(
+								'The "From" address. This only works if your SMTP server is allowed to send mail as this address.'
+							)}
 						</p>
 					</div>
 
 					<div className="space-y-1.5">
-						<Label htmlFor="sender-reply-to">Reply-to</Label>
+						<Label htmlFor="sender-reply-to">{t("Reply-to")}</Label>
 						<Input
 							id="sender-reply-to"
 							onChange={(event) => setReplyTo(event.target.value)}
-							placeholder={address || "Same as the address above"}
+							placeholder={address || t("Same as the address above")}
 							type="email"
 							value={replyTo}
 						/>
 						<p className="text-muted-foreground text-xs">
-							Where replies land. Leave blank to use the address above.
+							{t("Where replies land. Leave blank to use the address above.")}
 						</p>
 					</div>
 
@@ -132,10 +136,10 @@ export default function SenderDialog({
 						type="button"
 						variant="ghost"
 					>
-						Cancel
+						{t("Cancel")}
 					</Button>
 					<Button onClick={handleSubmit} type="button">
-						{sender ? "Save changes" : "Add sender"}
+						{sender ? t("Save changes") : t("Add sender")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { ItemGroup } from "@StryveForms/ui/components/item";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -57,7 +58,7 @@ function RouteComponent() {
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Integration removed");
+				toast.success(t("Integration removed"));
 				setDeleteTarget(null);
 			},
 		})
@@ -65,7 +66,8 @@ function RouteComponent() {
 	const test = useMutation(
 		trpc.integration.test.mutationOptions({
 			onError: (error) => toast.error(error.message),
-			onSuccess: () => toast.success("Test sent using the latest submission"),
+			onSuccess: () =>
+				toast.success(t("Test sent using the latest submission")),
 		})
 	);
 
@@ -95,7 +97,9 @@ function RouteComponent() {
 		<div className="space-y-8">
 			{integrations.length > 0 ? (
 				<div className="space-y-3">
-					<h2 className="font-semibold text-base">Active integrations</h2>
+					<h2 className="font-semibold text-base">
+						{t("Active integrations")}
+					</h2>
 					<ItemGroup>
 						{integrations.map((integration) => (
 							<IntegrationRow
@@ -126,25 +130,25 @@ function RouteComponent() {
 			) : null}
 
 			<div className="space-y-6">
-				<h2 className="font-semibold text-base">Add an integration</h2>
+				<h2 className="font-semibold text-base">{t("Add an integration")}</h2>
 				<IntegrationCatalogue
 					items={notifications}
 					note={{
 						href: `/dashboard/forms/${formId}/notifications`,
-						label: "Email notifications now live in their own tab",
+						label: t("Email notifications now live in their own tab"),
 					}}
 					onAdd={setDialogIntegrationId}
-					title="Notifications"
+					title={t("Notifications")}
 				/>
 				<IntegrationCatalogue
 					items={automation}
 					onAdd={setDialogIntegrationId}
-					title="Automation"
+					title={t("Automation")}
 				/>
 				<IntegrationCatalogue
 					items={incoming}
 					onAdd={setDialogIntegrationId}
-					title="Receive leads"
+					title={t("Receive leads")}
 				/>
 			</div>
 
@@ -195,7 +199,9 @@ function RouteComponent() {
 			/>
 
 			<ConfirmDialog
-				description="This stops any further notifications or automations for this form."
+				description={t(
+					"This stops any further notifications or automations for this form."
+				)}
 				loading={remove.isPending}
 				onConfirm={() =>
 					deleteTarget && remove.mutate({ formId, id: deleteTarget.id })
@@ -206,7 +212,7 @@ function RouteComponent() {
 					}
 				}}
 				open={Boolean(deleteTarget)}
-				title="Delete this integration?"
+				title={t("Delete this integration?")}
 			/>
 		</div>
 	);

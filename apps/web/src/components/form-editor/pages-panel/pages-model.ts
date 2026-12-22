@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 /**
  * Pure helpers behind the Pages tab: turning the flat `properties[]` array
  * into page groups, and back again, for add/split/merge/reorder/move-field
@@ -51,7 +52,7 @@ export interface EditorPage {
 /** A fresh, uniquely-named `nf-page-break` field (same construction `createFieldFromBlock` uses). */
 function newPageBreak(existing: FormField[]): FormField {
 	const block = getBlock("nf-page-break");
-	const name = block?.defaultName ?? "Page break";
+	const name = block?.defaultName ?? t("Page break");
 	return {
 		id: uniqueFieldId(
 			name,

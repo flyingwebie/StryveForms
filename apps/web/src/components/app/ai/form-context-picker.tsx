@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -38,7 +39,7 @@ export function FormContextPicker({
 	const forms = useQuery(trpc.form.list.queryOptions({ workspaceId }));
 
 	const items = [
-		{ label: "No form (general questions)", value: NO_FORM },
+		{ label: t("No form (general questions)"), value: NO_FORM },
 		...(forms.data ?? []).map((form) => ({
 			label: form.title,
 			value: form.id,
@@ -95,12 +96,12 @@ export function ComposerAttachFormButton({
 					/>
 				}
 			>
-				<PaperclipIcon /> Attach form
+				<PaperclipIcon /> {t("Attach form")}
 			</DropdownMenuTrigger>
 			<DropdownMenuContent align="start" className="max-h-72 overflow-y-auto">
 				<DropdownMenuItem onClick={() => onChange(null)}>
 					{formId === null ? <CheckIcon /> : <span className="size-4" />}
-					No form (general questions)
+					{t("No form (general questions)")}
 				</DropdownMenuItem>
 				{(forms.data ?? []).map((form) => (
 					<DropdownMenuItem key={form.id} onClick={() => onChange(form.id)}>

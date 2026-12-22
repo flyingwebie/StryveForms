@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -18,8 +19,8 @@ import {
 	UsersIcon,
 } from "lucide-react";
 import type { ReactNode } from "react";
+import { countLabel } from "@/lib/labels";
 
-import { plural } from "../import/format";
 import type { WorkspaceImportSummary } from "./contract";
 
 function Stat({
@@ -66,42 +67,52 @@ export default function ImportSummaryStep({
 				<div className="space-y-2">
 					<h2 className="font-display font-normal text-4xl">
 						{summary.workspaceName
-							? `"${summary.workspaceName}" is ready.`
-							: "Your new workspace is ready."}
+							? t('"{workspaceName}" is ready.', {
+									workspaceName: summary.workspaceName,
+								})
+							: t("Your new workspace is ready.")}
 					</h2>
 					<p className="text-muted-foreground text-sm">
-						{plural(summary.forms, "form")},{" "}
-						{plural(summary.submissions, "submission")} and{" "}
-						{plural(summary.membersAdded, "member")} were restored into a new
-						workspace.
+						{t(
+							"{forms}, {submissions} and {membersAdded} were restored into a new workspace.",
+							{
+								forms: countLabel(summary.forms, "form"),
+								submissions: countLabel(summary.submissions, "submission"),
+								membersAdded: countLabel(summary.membersAdded, "member"),
+							}
+						)}
 					</p>
 				</div>
 			</div>
 
 			<div className="grid grid-cols-3 gap-3">
-				<Stat icon={<FileTextIcon />} label="Forms" value={summary.forms} />
+				<Stat
+					icon={<FileTextIcon />}
+					label={t("Forms")}
+					value={summary.forms}
+				/>
 				<Stat
 					icon={<InboxIcon />}
-					label="Submissions"
+					label={t("Submissions")}
 					value={summary.submissions}
 				/>
 				<Stat
 					icon={<UsersIcon />}
-					label="Members"
+					label={t("Members")}
 					value={summary.membersAdded}
 				/>
 			</div>
 
 			{summary.slugChanges.length > 0 ? (
 				<div className="space-y-2 text-left">
-					<h3 className="font-medium text-sm">Links that changed</h3>
+					<h3 className="font-medium text-sm">{t("Links that changed")}</h3>
 					<div className="overflow-hidden rounded-xl border">
 						<Table>
 							<TableHeader>
 								<TableRow className="bg-muted/40">
-									<TableHead>Old link</TableHead>
+									<TableHead>{t("Old link")}</TableHead>
 									<TableHead />
-									<TableHead>New link</TableHead>
+									<TableHead>{t("New link")}</TableHead>
 								</TableRow>
 							</TableHeader>
 							<TableBody>
@@ -129,16 +140,22 @@ export default function ImportSummaryStep({
 					<GlobeIcon className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
 					<div>
 						<p className="font-medium">
-							{plural(summary.customDomains.length, "custom domain")} to set up
-							again
+							{t("{count} to set up again", {
+								count: countLabel(
+									summary.customDomains.length,
+									"custom domain"
+								),
+							})}
 						</p>
 						<p className="text-muted-foreground text-xs">
-							{summary.customDomains.join(", ")} won't be carried over — you'll
-							need to point them at the new workspace yourself.
+							{t(
+								"{customDomains} won't be carried over — you'll need to point them at the new workspace yourself.",
+								{ customDomains: summary.customDomains.join(", ") }
+							)}
 						</p>
 					</div>
 					<Badge className="ml-auto" variant="outline">
-						After import
+						{t("After import")}
 					</Badge>
 				</div>
 			) : null}
@@ -148,13 +165,15 @@ export default function ImportSummaryStep({
 					<InfoIcon className="mt-0.5 size-4 shrink-0 text-warning" />
 					<div>
 						<p className="font-medium text-warning">
-							{plural(summary.reconnectCount, "integration")} need
-							{summary.reconnectCount === 1 ? "s" : ""} reconnecting
+							{t(
+								"{count, plural, one {# integration needs} other {# integrations need}} reconnecting",
+								{ count: summary.reconnectCount }
+							)}
 						</p>
 						<p className="text-muted-foreground text-xs">
-							Their secrets weren't in the file, so they were added switched
-							off. Open each form's Integrations tab, re-enter the key or token,
-							and switch them back on.
+							{t(
+								"Their secrets weren't in the file, so they were added switched off. Open each form's Integrations tab, re-enter the key or token, and switch them back on."
+							)}
 						</p>
 					</div>
 				</div>
@@ -162,10 +181,10 @@ export default function ImportSummaryStep({
 
 			<div className="flex items-center justify-center gap-3">
 				<Button onClick={onStartAnother} variant="outline">
-					Start another import
+					{t("Start another import")}
 				</Button>
 				<Button onClick={onOpenWorkspace}>
-					Go to forms
+					{t("Go to forms")}
 					<ArrowRightIcon />
 				</Button>
 			</div>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Empty,
@@ -57,9 +58,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 function groupChats(items: ChatListItem[]): ChatGroup[] {
 	const now = Date.now();
 	const groups: ChatGroup[] = [
-		{ items: [], label: "Today" },
-		{ items: [], label: "This week" },
-		{ items: [], label: "Older" },
+		{ items: [], label: t("Today") },
+		{ items: [], label: t("This week") },
+		{ items: [], label: t("Older") },
 	];
 	for (const item of items) {
 		const ageMs = now - new Date(item.updatedAt).getTime();
@@ -130,7 +131,7 @@ export function ConversationSidebar({
 		<div className="flex h-full w-full shrink-0 flex-col border-r sm:w-72">
 			<div className="border-b p-3">
 				<Button className="w-full justify-start" onClick={onNewChat}>
-					<PlusIcon /> New chat
+					<PlusIcon /> {t("New chat")}
 				</Button>
 			</div>
 			<ScrollArea className="flex-1">
@@ -138,10 +139,11 @@ export function ConversationSidebar({
 					{items.length === 0 ? (
 						<Empty className="p-6">
 							<EmptyHeader>
-								<EmptyTitle>No chats yet</EmptyTitle>
+								<EmptyTitle>{t("No chats yet")}</EmptyTitle>
 								<EmptyDescription>
-									Start a new chat to ask the assistant to build a form or
-									answer a question.
+									{t(
+										"Start a new chat to ask the assistant to build a form or answer a question."
+									)}
 								</EmptyDescription>
 							</EmptyHeader>
 						</Empty>
@@ -188,7 +190,7 @@ export function ConversationSidebar({
 													</ItemContent>
 													<ItemActions>
 														<Button
-															aria-label="Save name"
+															aria-label={t("Save name")}
 															onClick={(event) => {
 																event.stopPropagation();
 																commitRename();
@@ -199,7 +201,7 @@ export function ConversationSidebar({
 															<CheckIcon className="text-success" />
 														</Button>
 														<Button
-															aria-label="Cancel rename"
+															aria-label={t("Cancel rename")}
 															onClick={(event) => {
 																event.stopPropagation();
 																setRenamingId(null);
@@ -238,7 +240,7 @@ export function ConversationSidebar({
 													</ItemContent>
 													<ItemActions className="opacity-0 transition-opacity focus-within:opacity-100 group-hover/chat:opacity-100 group-data-[active=true]/chat:opacity-100">
 														<Button
-															aria-label="Rename chat"
+															aria-label={t("Rename chat")}
 															onClick={(event) => {
 																event.stopPropagation();
 																setRenamingId(item.id);
@@ -250,7 +252,7 @@ export function ConversationSidebar({
 															<PencilIcon />
 														</Button>
 														<Button
-															aria-label="Delete chat"
+															aria-label={t("Delete chat")}
 															onClick={(event) => {
 																event.stopPropagation();
 																setDeletingId(item.id);
@@ -274,8 +276,10 @@ export function ConversationSidebar({
 
 			<ConfirmDialog
 				confirmIcon={<Trash2Icon />}
-				confirmLabel="Delete chat"
-				description="This permanently deletes the conversation and everything the assistant created in it. This can't be undone."
+				confirmLabel={t("Delete chat")}
+				description={t(
+					"This permanently deletes the conversation and everything the assistant created in it. This can't be undone."
+				)}
 				loading={remove.isPending}
 				onConfirm={() => {
 					if (deletingId) {
@@ -288,7 +292,10 @@ export function ConversationSidebar({
 					}
 				}}
 				open={deletingId !== null}
-				title={`Delete "${items.find((i) => i.id === deletingId)?.title ?? "this chat"}"?`}
+				title={t('Delete "{title}"?', {
+					title:
+						items.find((i) => i.id === deletingId)?.title ?? t("this chat"),
+				})}
 			/>
 		</div>
 	);

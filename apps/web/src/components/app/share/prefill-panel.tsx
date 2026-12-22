@@ -1,4 +1,5 @@
 import { type FormField, fieldOptions } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import { Input } from "@StryveForms/ui/components/input";
@@ -19,7 +20,7 @@ type PrefillValue = string | boolean | string[] | undefined;
 
 function copy(text: string) {
 	navigator.clipboard.writeText(text);
-	toast.success("Copied to clipboard");
+	toast.success(t("Copied to clipboard"));
 }
 
 /** One row of the prefill builder: the right input depends on the field's type. */
@@ -49,7 +50,7 @@ function PrefillRow({
 				value={typeof value === "string" ? value : null}
 			>
 				<SelectTrigger className="w-full">
-					<SelectValue placeholder="Pick a value" />
+					<SelectValue placeholder={t("Pick a value")} />
 				</SelectTrigger>
 				<SelectContent>
 					{options.map((option) => (
@@ -91,7 +92,7 @@ function PrefillRow({
 	return (
 		<Input
 			onChange={(event) => onChange(event.target.value || undefined)}
-			placeholder="Value"
+			placeholder={t("Value")}
 			value={typeof value === "string" ? value : ""}
 		/>
 	);
@@ -132,7 +133,7 @@ export function PrefillPanel({
 	if (fields.length === 0) {
 		return (
 			<p className="py-6 text-center text-muted-foreground text-sm">
-				This form has no fillable fields to prefill yet.
+				{t("This form has no fillable fields to prefill yet.")}
 			</p>
 		);
 	}
@@ -141,10 +142,11 @@ export function PrefillPanel({
 		<div className="grid gap-8 lg:grid-cols-2">
 			<div className="min-w-0 space-y-4">
 				<div>
-					<h2 className="font-semibold text-base">Prefill values</h2>
+					<h2 className="font-semibold text-base">{t("Prefill values")}</h2>
 					<p className="text-muted-foreground text-sm">
-						Set a value for any field and we'll build a link that opens the form
-						with it already filled in.
+						{t(
+							"Set a value for any field and we'll build a link that opens the form with it already filled in."
+						)}
 					</p>
 				</div>
 				<div className="space-y-4">
@@ -152,7 +154,7 @@ export function PrefillPanel({
 						<div className="space-y-1.5" key={field.id}>
 							<Label
 								htmlFor={`prefill-${field.id}`}
-								title={`Param: ${field.id}`}
+								title={t("Param: {id}", { id: field.id })}
 							>
 								{field.name}
 							</Label>
@@ -170,7 +172,7 @@ export function PrefillPanel({
 				</div>
 			</div>
 			<div className="min-w-0 space-y-3">
-				<h2 className="font-semibold text-base">Generated link</h2>
+				<h2 className="font-semibold text-base">{t("Generated link")}</h2>
 				<div className="flex flex-wrap gap-2">
 					<Input
 						className="min-w-0 flex-1 font-mono text-xs"
@@ -178,13 +180,13 @@ export function PrefillPanel({
 						value={link}
 					/>
 					<Button onClick={() => copy(link)}>
-						<CopyIcon /> Copy
+						<CopyIcon /> {t("Copy")}
 					</Button>
 					<Button
 						render={<a href={link} rel="noopener noreferrer" target="_blank" />}
 						variant="outline"
 					>
-						<ExternalLinkIcon /> Open
+						<ExternalLinkIcon /> {t("Open")}
 					</Button>
 				</div>
 			</div>

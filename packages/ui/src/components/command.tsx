@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Dialog,
 	DialogContent,
@@ -31,8 +32,8 @@ function Command({
 }
 
 function CommandDialog({
-	title = "Command Palette",
-	description = "Search for a command to run...",
+	title = t("Command Palette"),
+	description = t("Search for a command to run..."),
 	children,
 	className,
 	showCloseButton = false,

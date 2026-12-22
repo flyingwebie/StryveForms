@@ -1,7 +1,13 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { CheckIcon } from "lucide-react";
 
-export const IMPORT_STEPS = ["Connect", "Choose forms", "Review", "Import"];
+export const IMPORT_STEPS = [
+	t("Connect"),
+	t("Choose forms"),
+	t("Review"),
+	t("Import"),
+];
 
 /**
  * Step indicator, e.g. Connect → Choose forms → Review → Import. Pass

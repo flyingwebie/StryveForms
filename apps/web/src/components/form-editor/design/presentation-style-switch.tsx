@@ -4,6 +4,7 @@ import {
 	styleSwitchImpact,
 } from "@StryveForms/forms/presentation";
 import type { BlockImage } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -36,34 +37,32 @@ const PRESENTATION_OPTIONS: {
 	value: PresentationStyle;
 }[] = [
 	{
-		description: "All questions on one scrolling page.",
-		label: "Classic",
+		description: t("All questions on one scrolling page."),
+		label: t("Classic"),
 		value: "classic",
 	},
 	{
-		description:
-			"One question at a time, Typeform-style. Use pages to group questions on one screen.",
-		label: "Focused",
+		description: t(
+			"One question at a time, Typeform-style. Use pages to group questions on one screen."
+		),
+		label: t("Focused"),
 		value: "focused",
 	},
 ];
 
 type PageChoice = "one-per-screen" | "keep-pages";
 
-const plural = (count: number, word: string) =>
-	`${count} ${word}${count === 1 ? "" : "s"}`;
-
 /** Which Classic layout image (if any) Focused mode will stop showing. */
 function classicImageLabel(
 	form: ReturnType<typeof usePreviewForm>
 ): string | null {
 	if (form.classicLayout === "card-on-background" && form.backgroundImage) {
-		return "background image";
+		return t("background image");
 	}
 	const hasHeader =
 		form.classicLayout === "header-image" ||
 		form.classicLayout === "card-with-header";
-	return hasHeader && form.headerImage ? "header image" : null;
+	return hasHeader && form.headerImage ? t("header image") : null;
 }
 
 /** The plain-language list of what switching style changes. */
@@ -82,28 +81,45 @@ function ChangeList({
 	if (target === "focused") {
 		if (impact.removedBlocks.length > 0) {
 			items.push(
-				`${plural(impact.removedBlocks.length, "divider or image block")} will be removed. Focused mode has no place for them.`
+				t(
+					"{count, plural, one {# divider or image block} other {# divider or image blocks}} will be removed. Focused mode has no place for them.",
+					{ count: impact.removedBlocks.length }
+				)
 			);
 		}
 		if (impact.pageBreakCount > 0 && pageChoice === "one-per-screen") {
 			items.push(
-				`${plural(impact.pageBreakCount, "page break")} will be removed. Page images move to the first question of their page.`
+				t(
+					"{count, plural, one {# page break} other {# page breaks}} will be removed. Page images move to the first question of their page.",
+					{ count: impact.pageBreakCount }
+				)
 			);
 		}
 		if (classicImage) {
 			items.push(
-				`The Classic ${classicImage} is hidden. Focused forms use question images instead. It comes back if you switch to Classic.`
+				t(
+					"The Classic {classicImage} is hidden. Focused forms use question images instead. It comes back if you switch to Classic.",
+					{ classicImage }
+				)
 			);
 		}
 	} else {
 		if (impact.pageBreakCount > 0) {
 			items.push(
-				`${plural(impact.pageBreakCount, "page break")} will be removed. Classic shows every question on one scrolling page.`
+				t(
+					"{count, plural, one {# page break} other {# page breaks}} will be removed. Classic shows every question on one scrolling page.",
+					{ count: impact.pageBreakCount }
+				)
 			);
 		}
 		if (impact.hiddenQuestionImageCount > 0) {
 			items.push(
-				`${plural(impact.hiddenQuestionImageCount, "question or page image")} will be hidden. Classic forms show questions without their images. They're kept and come back if you switch to Focused.`
+				t(
+					"{count, plural, one {# question or page image} other {# question or page images}} will be hidden. Classic forms show questions without their images. They're kept and come back if you switch to Focused.",
+					{
+						count: impact.hiddenQuestionImageCount,
+					}
+				)
 			);
 		}
 	}
@@ -167,12 +183,12 @@ export function PresentationStyleSwitch() {
 		}
 	}
 
-	const targetLabel = target === "focused" ? "Focused" : "Classic";
+	const targetLabel = target === "focused" ? t("Focused") : t("Classic");
 
 	return (
 		<>
 			<Field>
-				<FieldLabel>Form style</FieldLabel>
+				<FieldLabel>{t("Form style")}</FieldLabel>
 				<OptionCardGrid columns={2}>
 					{PRESENTATION_OPTIONS.map((option) => (
 						<OptionCard
@@ -198,15 +214,19 @@ export function PresentationStyleSwitch() {
 			>
 				<AlertDialogContent>
 					<AlertDialogHeader>
-						<AlertDialogTitle>Switch to {targetLabel}?</AlertDialogTitle>
+						<AlertDialogTitle>
+							{t("Switch to {targetLabel}?", { targetLabel })}
+						</AlertDialogTitle>
 						<AlertDialogDescription>
-							Here's what changes so the form looks right in {targetLabel} mode.
-							You can undo it with the undo arrow at the top.
+							{t(
+								"Here's what changes so the form looks right in {targetLabel} mode. You can undo it with the undo arrow at the top.",
+								{ targetLabel }
+							)}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					{target === "focused" && impact.pageBreakCount > 0 ? (
 						<RadioGroup
-							aria-label="Page breaks in focused mode"
+							aria-label={t("Page breaks in focused mode")}
 							onValueChange={(value) => setPageChoice(value as PageChoice)}
 							value={pageChoice}
 						>
@@ -214,19 +234,23 @@ export function PresentationStyleSwitch() {
 								<RadioGroupItem id="pages-one" value="one-per-screen" />
 								<div className="flex flex-col">
 									<FieldLabel htmlFor="pages-one">
-										One question per screen
+										{t("One question per screen")}
 									</FieldLabel>
 									<FieldDescription>
-										Removes the page breaks. Best for the Typeform-style feel.
+										{t(
+											"Removes the page breaks. Best for the Typeform-style feel."
+										)}
 									</FieldDescription>
 								</div>
 							</Field>
 							<Field orientation="horizontal">
 								<RadioGroupItem id="pages-keep" value="keep-pages" />
 								<div className="flex flex-col">
-									<FieldLabel htmlFor="pages-keep">Keep my pages</FieldLabel>
+									<FieldLabel htmlFor="pages-keep">
+										{t("Keep my pages")}
+									</FieldLabel>
 									<FieldDescription>
-										Each page's questions show together on one screen.
+										{t("Each page's questions show together on one screen.")}
 									</FieldDescription>
 								</div>
 							</Field>
@@ -239,11 +263,11 @@ export function PresentationStyleSwitch() {
 						target={target}
 					/>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
 						<AlertDialogAction
 							onClick={() => pendingStyle && applyStyle(pendingStyle)}
 						>
-							Switch to {targetLabel}
+							{t("Switch to {targetLabel}", { targetLabel })}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

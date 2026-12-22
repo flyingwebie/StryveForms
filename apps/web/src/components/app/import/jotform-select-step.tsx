@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
@@ -22,10 +23,11 @@ import {
 import { useQuery } from "@tanstack/react-query";
 import { InboxIcon, SearchIcon } from "lucide-react";
 import { useState } from "react";
+import { dateLocale } from "@/lib/i18n";
+import { countLabel } from "@/lib/labels";
 
 import { useTRPC } from "@/utils/trpc";
 
-import { plural } from "./format";
 import type { JotformConnection } from "./jotform-connect-step";
 import { SourceLogo } from "./source-picker";
 
@@ -38,14 +40,14 @@ export interface JotformChoice {
 type Filter = "all" | "enabled" | "disabled" | "new";
 
 const FILTERS: { label: string; value: Filter }[] = [
-	{ label: "All forms", value: "all" },
-	{ label: "Active", value: "enabled" },
-	{ label: "Disabled", value: "disabled" },
-	{ label: "Not imported yet", value: "new" },
+	{ label: t("All forms"), value: "all" },
+	{ label: t("Active"), value: "enabled" },
+	{ label: t("Disabled"), value: "disabled" },
+	{ label: t("Not imported yet"), value: "new" },
 ];
 
 const REGION_LABELS: Record<string, string> = {
-	enterprise: "Enterprise",
+	enterprise: t("Enterprise"),
 	eu: "EU",
 	hipaa: "HIPAA",
 	us: "US",
@@ -58,7 +60,7 @@ function formatDate(value: string | null): string {
 	const date = new Date(value.replace(" ", "T"));
 	return Number.isNaN(date.getTime())
 		? "—"
-		: date.toLocaleDateString(undefined, {
+		: date.toLocaleDateString(dateLocale(), {
 				day: "numeric",
 				month: "short",
 				year: "numeric",
@@ -171,7 +173,7 @@ export default function JotformSelectStep({
 		onChange({ ...choice, options: { ...choice.options, [key]: value } });
 
 	const targetItems = [
-		{ label: "A new workspace called “JotForm”", value: "new" },
+		{ label: t("A new workspace called “JotForm”"), value: "new" },
 		...(workspaces.data ?? []).map((w) => ({ label: w.name, value: w.id })),
 	];
 
@@ -187,23 +189,23 @@ export default function JotformSelectStep({
 						</Badge>
 					</div>
 					<div className="truncate text-muted-foreground text-sm">
-						{account.email} · {plural(forms.length, "form")}
+						{account.email} · {countLabel(forms.length, "form")}
 					</div>
 				</div>
 				{connection.apiCallsLeft === null ? null : (
 					<div className="text-right text-sm">
 						<div className="font-medium tabular-nums">
-							{connection.apiCallsLeft.toLocaleString()}
+							{connection.apiCallsLeft.toLocaleString(dateLocale())}
 						</div>
 						<div className="text-muted-foreground text-xs">
-							API calls left today
+							{t("API calls left today")}
 						</div>
 					</div>
 				)}
 			</div>
 
 			<div className="space-y-2">
-				<Label htmlFor="jotform-target">Import into</Label>
+				<Label htmlFor="jotform-target">{t("Import into")}</Label>
 				<Select
 					items={targetItems}
 					onValueChange={(value) =>
@@ -229,10 +231,10 @@ export default function JotformSelectStep({
 					<div className="relative min-w-56 flex-1">
 						<SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
 						<Input
-							aria-label="Search forms"
+							aria-label={t("Search forms")}
 							className="pl-9"
 							onChange={(event) => setSearch(event.target.value)}
-							placeholder="Search forms…"
+							placeholder={t("Search forms…")}
 							value={search}
 						/>
 					</div>
@@ -243,7 +245,7 @@ export default function JotformSelectStep({
 						}
 						value={filter}
 					>
-						<SelectTrigger aria-label="Filter forms" className="w-44">
+						<SelectTrigger aria-label={t("Filter forms")} className="w-44">
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent>
@@ -262,7 +264,7 @@ export default function JotformSelectStep({
 							<TableRow>
 								<TableHead className="w-10">
 									<Checkbox
-										aria-label="Select all shown forms"
+										aria-label={t("Select all shown forms")}
 										checked={allVisibleSelected}
 										indeterminate={someVisibleSelected && !allVisibleSelected}
 										onCheckedChange={(checked) =>
@@ -270,12 +272,14 @@ export default function JotformSelectStep({
 										}
 									/>
 								</TableHead>
-								<TableHead>Form</TableHead>
-								<TableHead className="text-right">Submissions</TableHead>
+								<TableHead>{t("Form")}</TableHead>
+								<TableHead className="text-right">{t("Submissions")}</TableHead>
 								<TableHead className="hidden md:table-cell">
-									Last submission
+									{t("Last submission")}
 								</TableHead>
-								<TableHead className="hidden sm:table-cell">Status</TableHead>
+								<TableHead className="hidden sm:table-cell">
+									{t("Status")}
+								</TableHead>
 							</TableRow>
 						</TableHeader>
 						<TableBody>
@@ -288,7 +292,7 @@ export default function JotformSelectStep({
 								>
 									<TableCell onClick={(event) => event.stopPropagation()}>
 										<Checkbox
-											aria-label={`Select ${form.title}`}
+											aria-label={t("Select {title}", { title: form.title })}
 											checked={selected.has(form.id)}
 											onCheckedChange={(checked) =>
 												toggle(form.id, checked === true)
@@ -299,15 +303,17 @@ export default function JotformSelectStep({
 										<div className="flex items-center gap-2">
 											<span className="truncate font-medium">{form.title}</span>
 											{form.importedFormId ? (
-												<Badge variant="secondary">Imported</Badge>
+												<Badge variant="secondary">{t("Imported")}</Badge>
 											) : null}
 										</div>
 										<div className="text-muted-foreground text-xs">
-											Created {formatDate(form.createdAt)}
+											{t("Created {createdAt}", {
+												createdAt: formatDate(form.createdAt),
+											})}
 										</div>
 									</TableCell>
 									<TableCell className="text-right tabular-nums">
-										{form.submissionsCount.toLocaleString()}
+										{form.submissionsCount.toLocaleString(dateLocale())}
 									</TableCell>
 									<TableCell className="hidden text-muted-foreground md:table-cell">
 										{formatDate(form.lastSubmission)}
@@ -318,7 +324,7 @@ export default function JotformSelectStep({
 												form.status === "ENABLED" ? "outline" : "secondary"
 											}
 										>
-											{form.status === "ENABLED" ? "Active" : "Disabled"}
+											{form.status === "ENABLED" ? t("Active") : t("Disabled")}
 										</Badge>
 									</TableCell>
 								</TableRow>
@@ -328,7 +334,7 @@ export default function JotformSelectStep({
 					{visible.length === 0 ? (
 						<div className="flex flex-col items-center gap-2 py-12 text-center text-muted-foreground text-sm">
 							<InboxIcon className="size-6" />
-							No forms match.
+							{t("No forms match.")}
 						</div>
 					) : null}
 				</div>
@@ -337,42 +343,42 @@ export default function JotformSelectStep({
 			<div className="grid gap-3 md:grid-cols-3">
 				<OptionSwitch
 					checked={choice.options.submissions}
-					description="Every response, with its date and IP address"
+					description={t("Every response, with its date and IP address")}
 					id="jotform-opt-submissions"
-					label="Submissions"
+					label={t("Submissions")}
 					onChange={(value) => setOption("submissions", value)}
 				/>
 				<OptionSwitch
 					checked={choice.options.submissions && choice.options.files}
-					description="Uploads and signatures, copied to your storage"
+					description={t("Uploads and signatures, copied to your storage")}
 					disabled={!choice.options.submissions}
 					id="jotform-opt-files"
-					label="Uploaded files"
+					label={t("Uploaded files")}
 					onChange={(value) => setOption("files", value)}
 				/>
 				<OptionSwitch
 					checked={choice.options.integrations}
-					description="Email notifications, autoresponders and webhooks"
+					description={t("Email notifications, autoresponders and webhooks")}
 					id="jotform-opt-integrations"
-					label="Notifications & webhooks"
+					label={t("Notifications & webhooks")}
 					onChange={(value) => setOption("integrations", value)}
 				/>
 			</div>
 
 			<div className="sticky bottom-0 -mx-1 flex flex-wrap items-center justify-between gap-3 border-t bg-background/90 px-1 py-4 backdrop-blur">
 				<Button onClick={onBack} variant="outline">
-					Back
+					{t("Back")}
 				</Button>
 				<div className="flex items-center gap-3">
 					<span className="text-muted-foreground text-sm">
-						{plural(selected.size, "form")} ·{" "}
-						{plural(selectedSubmissions, "submission")}
+						{countLabel(selected.size, "form")} ·{" "}
+						{countLabel(selectedSubmissions, "submission")}
 					</span>
 					<Button
 						disabled={selected.size === 0 || reviewing}
 						onClick={onReview}
 					>
-						{reviewing ? "Analysing forms…" : "Review import"}
+						{reviewing ? t("Analysing forms…") : t("Review import")}
 					</Button>
 				</div>
 			</div>

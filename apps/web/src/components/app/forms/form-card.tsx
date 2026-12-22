@@ -1,5 +1,6 @@
 import type { FormAvailability } from "@StryveForms/forms/availability";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import { Link } from "@tanstack/react-router";
@@ -76,7 +77,9 @@ export default function FormCard({
 
 			<button
 				aria-label={
-					selected ? `Deselect ${form.title}` : `Select ${form.title}`
+					selected
+						? t("Deselect {title}", { title: form.title })
+						: t("Select {title}", { title: form.title })
 				}
 				className="absolute top-3 left-2 z-10 rounded-sm bg-background/80 p-0.5 opacity-100 backdrop-blur-sm transition-opacity sm:opacity-0 sm:data-[selected=true]:opacity-100 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100"
 				data-selected={selected}
@@ -129,9 +132,16 @@ export default function FormCard({
 
 				<div className="mt-auto flex flex-col gap-0.5 text-subtle-foreground text-xs">
 					<span>
-						{form.submissionsCount} submissions · {form.viewsCount} views
+						{t("{submissionsCount} submissions · {viewsCount} views", {
+							submissionsCount: form.submissionsCount,
+							viewsCount: form.viewsCount,
+						})}
 					</span>
-					<span>Updated {formatRelativeTime(form.updatedAt)}</span>
+					<span>
+						{t("Updated {updatedAt}", {
+							updatedAt: formatRelativeTime(form.updatedAt),
+						})}
+					</span>
 				</div>
 			</div>
 		</div>

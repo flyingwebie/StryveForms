@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import type { ComponentProps } from "react";
 import PhoneNumberInput, {
@@ -74,7 +75,7 @@ function CountrySelect({
 				{value ? `+${getCountryCallingCode(value)}` : ""}
 			</span>
 			<select
-				aria-label={ariaLabel ?? "Country"}
+				aria-label={ariaLabel ?? t("Country")}
 				className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
 				disabled={disabled}
 				onChange={(event) =>

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Input } from "@StryveForms/ui/components/input";
 import {
 	Select,
@@ -24,7 +25,7 @@ function OptionValueInput({
 			<Input
 				className="w-40"
 				onChange={(e) => onChange(e.target.value)}
-				placeholder="Value"
+				placeholder={t("Value")}
 				value={typeof value === "string" ? value : ""}
 			/>
 		);
@@ -39,7 +40,7 @@ function OptionValueInput({
 			value={typeof value === "string" ? value : undefined}
 		>
 			<SelectTrigger className="w-40">
-				<SelectValue placeholder="Choose option" />
+				<SelectValue placeholder={t("Choose option")} />
 			</SelectTrigger>
 			<SelectContent>
 				{options.map((option) => (
@@ -67,7 +68,7 @@ function OptionsValueInput({
 			<Input
 				className="w-40"
 				onChange={(e) => onChange(e.target.value)}
-				placeholder="Value"
+				placeholder={t("Value")}
 				value={typeof value === "string" ? value : ""}
 			/>
 		);
@@ -160,7 +161,7 @@ export function ConditionValueInput({
 		<Input
 			className="w-40"
 			onChange={(e) => onChange(e.target.value)}
-			placeholder="Value"
+			placeholder={t("Value")}
 			value={typeof value === "string" ? value : ""}
 		/>
 	);

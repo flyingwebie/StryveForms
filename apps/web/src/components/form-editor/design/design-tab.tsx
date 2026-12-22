@@ -35,6 +35,7 @@ import {
 	WIDTHS,
 } from "@StryveForms/forms/settings";
 import type { FormField } from "@StryveForms/forms/types";
+import { appLocale, t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -73,11 +74,11 @@ import { PresentationStyleSwitch } from "./presentation-style-switch";
 import { SegmentedControl } from "./segmented-control";
 
 const FOCUSED_IMAGE_LAYOUT_LABELS: Record<string, string> = {
-	none: "No image",
-	"split-left": "Split left",
-	"split-right": "Split right",
-	stack: "Stack",
-	wallpaper: "Wallpaper",
+	none: t("No image"),
+	"split-left": t("Split left"),
+	"split-right": t("Split right"),
+	stack: t("Stack"),
+	wallpaper: t("Wallpaper"),
 };
 
 type BooleanSettingKey = {
@@ -85,6 +86,35 @@ type BooleanSettingKey = {
 }[keyof FormSettings];
 
 /** The active workspace's brand guideline, or null while loading / unset. */
+/** The brand options as people read them. */
+const OPTION_LABELS: Record<
+	| (typeof DARK_MODES)[number]
+	| (typeof SIZES)[number]
+	| (typeof THEMES)[number]
+	| (typeof WIDTHS)[number],
+	string
+> = {
+	auto: t("Automatic"),
+	centered: t("Centered"),
+	dark: t("Dark"),
+	default: t("Default"),
+	full: t("Full width"),
+	lg: t("Large"),
+	light: t("Light"),
+	md: t("Medium"),
+	minimal: t("Minimal"),
+	notion: "Notion",
+	simple: t("Simple"),
+	sm: t("Small"),
+	transparent: t("Transparent"),
+};
+
+const RADIUS_LABELS: Record<(typeof BORDER_RADII)[number], string> = {
+	full: t("Pill"),
+	none: t("Square"),
+	small: t("Rounded"),
+};
+
 function useWorkspaceBrandValue(): WorkspaceBrand | null {
 	const { meta } = useEditor();
 	const trpc = useTRPC();
@@ -187,17 +217,17 @@ function BrandTag({ brandKey }: { brandKey: BrandKey }) {
 	if (!settings.brandOverrides.includes(brandKey)) {
 		return (
 			<Badge className="h-4.5 px-1.5 text-[10px]" variant="secondary">
-				Brand
+				{t("Brand")}
 			</Badge>
 		);
 	}
 	return (
 		<span className="inline-flex items-center gap-1">
 			<Badge className="h-4.5 px-1.5 text-[10px]" variant="outline">
-				Overridden
+				{t("Overridden")}
 			</Badge>
 			<button
-				aria-label="Reset to the workspace brand value"
+				aria-label={t("Reset to the workspace brand value")}
 				className="text-muted-foreground hover:text-foreground"
 				onClick={() => {
 					const brandOverrides = settings.brandOverrides.filter(
@@ -345,7 +375,7 @@ function NestedColorField({
 				/>
 				<Input
 					onChange={(e) => patch(brandKey, e.target.value || null)}
-					placeholder="Not set, uses the theme default"
+					placeholder={t("Not set, uses the theme default")}
 					value={value ?? ""}
 				/>
 				{value ? (
@@ -355,7 +385,7 @@ function NestedColorField({
 						type="button"
 						variant="ghost"
 					>
-						Clear
+						{t("Clear")}
 					</Button>
 				) : null}
 			</div>
@@ -427,7 +457,7 @@ function NestedImageField({
 			<div className="flex items-center gap-2">
 				<UploadButton
 					accept="image/*"
-					label={value ? "Replace image" : "Upload image"}
+					label={value ? t("Replace image") : t("Upload image")}
 					onUploaded={(url) => patch(brandKey, url)}
 				/>
 				{value ? (
@@ -437,7 +467,7 @@ function NestedImageField({
 						type="button"
 						variant="ghost"
 					>
-						Remove
+						{t("Remove")}
 					</Button>
 				) : null}
 			</div>
@@ -497,7 +527,7 @@ function TopImageField({ children }: { children?: React.ReactNode }) {
 			<BrandFieldLabel
 				brandKey="headerImage"
 				htmlFor="headerImage"
-				label="Header image"
+				label={t("Header image")}
 			/>
 			<ImagePicker
 				onChange={(picked) => {
@@ -550,8 +580,8 @@ function ClassicLayoutImageFields({
 					<NestedSliderField
 						brandKey="headerImageHeight"
 						defaultValue={160}
-						description="A banner shown above the form."
-						label="Height"
+						description={t("A banner shown above the form.")}
+						label={t("Height")}
 						max={480}
 						min={60}
 						unit="px"
@@ -574,7 +604,7 @@ function ClassicLayoutField({ layout }: { layout: ClassicLayout }) {
 			<BrandFieldLabel
 				brandKey="classicLayout"
 				htmlFor="classic-layout"
-				label="Classic layout"
+				label={t("Classic layout")}
 			/>
 			<OptionCardGrid columns={2}>
 				{CLASSIC_LAYOUTS.map((option) => (
@@ -590,9 +620,11 @@ function ClassicLayoutField({ layout }: { layout: ClassicLayout }) {
 			<FieldDescription>{CLASSIC_LAYOUT_DESCRIPTIONS[layout]}</FieldDescription>
 			<Field className="mt-1" orientation="horizontal">
 				<div className="flex flex-1 flex-col">
-					<FieldLabel htmlFor="show-brand-logo">Show brand logo</FieldLabel>
+					<FieldLabel htmlFor="show-brand-logo">
+						{t("Show brand logo")}
+					</FieldLabel>
 					<FieldDescription>
-						Shows your uploaded logo above the title for this layout.
+						{t("Shows your uploaded logo above the title for this layout.")}
 					</FieldDescription>
 				</div>
 				<Switch
@@ -628,7 +660,7 @@ function FieldLayoutField() {
 			<BrandFieldLabel
 				brandKey="fieldLayout"
 				htmlFor="field-layout"
-				label="Field layout"
+				label={t("Field layout")}
 			/>
 			<OptionCardGrid columns={3}>
 				{FIELD_LAYOUTS.map((option) => (
@@ -648,7 +680,7 @@ function FieldLayoutField() {
 				<BrandFieldLabel
 					brandKey="fieldSpacing"
 					htmlFor="field-spacing"
-					label="Field spacing"
+					label={t("Field spacing")}
 				/>
 				<NativeSelect
 					id="field-spacing"
@@ -685,16 +717,20 @@ function MissingLogoHint() {
 	const followsBrand = state.settings.useWorkspaceBrand;
 	return (
 		<div className="mt-1 space-y-2 rounded-lg border border-warning/30 bg-warning-soft p-3 text-sm">
-			<p className="font-medium text-warning">No logo to show yet</p>
+			<p className="font-medium text-warning">{t("No logo to show yet")}</p>
 			<p className="text-muted-foreground text-xs">
 				{followsBrand
-					? "Your workspace brand doesn't have a logo. Add one to the workspace brand (used by every form that follows it), or upload one just for this form."
-					: "This form doesn't have a logo. Upload one to show it above the title."}
+					? t(
+							"Your workspace brand doesn't have a logo. Add one to the workspace brand (used by every form that follows it), or upload one just for this form."
+						)
+					: t(
+							"This form doesn't have a logo. Upload one to show it above the title."
+						)}
 			</p>
 			<div className="flex flex-wrap items-center gap-2">
 				<UploadButton
 					accept="image/*"
-					label={followsBrand ? "Upload for this form" : "Upload logo"}
+					label={followsBrand ? t("Upload for this form") : t("Upload logo")}
 					onUploaded={(url) => brandPatch("logoPicture", url)}
 				/>
 				{followsBrand ? (
@@ -709,7 +745,7 @@ function MissingLogoHint() {
 						size="sm"
 						variant="ghost"
 					>
-						<ExternalLinkIcon /> Workspace brand
+						<ExternalLinkIcon /> {t("Workspace brand")}
 					</Button>
 				) : null}
 			</div>
@@ -722,31 +758,31 @@ function FrameAppearanceFields({ frameShadow }: { frameShadow: string }) {
 	const patch = useNestedBrandPatch();
 	return (
 		<FieldSet className="gap-3 rounded-md border border-border p-3">
-			<FieldLabel>Frame appearance</FieldLabel>
+			<FieldLabel>{t("Frame appearance")}</FieldLabel>
 			<NestedColorField
 				brandKey="frameBackgroundColor"
 				fallback="#ffffff"
-				label="Frame background · light theme"
+				label={t("Frame background · light theme")}
 			/>
 			<NestedColorField
 				brandKey="frameBackgroundColorDark"
 				fallback="#18181b"
-				label="Frame background · dark theme"
+				label={t("Frame background · dark theme")}
 			/>
 			<NestedColorField
 				brandKey="frameBorderColor"
 				fallback="#e5e5e5"
-				label="Frame border · light theme"
+				label={t("Frame border · light theme")}
 			/>
 			<NestedColorField
 				brandKey="frameBorderColorDark"
 				fallback="#27272a"
-				label="Frame border · dark theme"
+				label={t("Frame border · dark theme")}
 			/>
 			<NestedSliderField
 				brandKey="frameBorderWidth"
 				defaultValue={0}
-				label="Frame border width"
+				label={t("Frame border width")}
 				max={12}
 				min={0}
 				unit="px"
@@ -755,7 +791,7 @@ function FrameAppearanceFields({ frameShadow }: { frameShadow: string }) {
 				<BrandFieldLabel
 					brandKey="frameShadow"
 					htmlFor="frame-shadow"
-					label="Frame shadow"
+					label={t("Frame shadow")}
 				/>
 				<NativeSelect
 					id="frame-shadow"
@@ -795,7 +831,7 @@ function BackgroundImageFields({
 			<BrandFieldLabel
 				brandKey="backgroundImage"
 				htmlFor="backgroundImage"
-				label="Background image"
+				label={t("Background image")}
 			/>
 			<ImagePicker
 				onChange={(picked) => {
@@ -817,7 +853,7 @@ function BackgroundImageFields({
 			{backgroundImage ? (
 				<>
 					<Field>
-						<FieldLabel htmlFor="bg-fit">Fit</FieldLabel>
+						<FieldLabel htmlFor="bg-fit">{t("Fit")}</FieldLabel>
 						<NativeSelect
 							id="bg-fit"
 							onChange={(e) => patch("backgroundImageFit", e.target.value)}
@@ -833,7 +869,7 @@ function BackgroundImageFields({
 					<NestedSliderField
 						brandKey="backgroundImagePositionX"
 						defaultValue={50}
-						label="Horizontal position"
+						label={t("Horizontal position")}
 						max={100}
 						min={0}
 						unit="%"
@@ -841,7 +877,7 @@ function BackgroundImageFields({
 					<NestedSliderField
 						brandKey="backgroundImagePositionY"
 						defaultValue={50}
-						label="Vertical position"
+						label={t("Vertical position")}
 						max={100}
 						min={0}
 						unit="%"
@@ -849,8 +885,10 @@ function BackgroundImageFields({
 					<NestedSliderField
 						brandKey="backgroundOverlayOpacity"
 						defaultValue={0}
-						description="A dark overlay over the image, for text legibility."
-						label="Overlay dim"
+						description={t(
+							"A dark overlay over the image, for text legibility."
+						)}
+						label={t("Overlay dim")}
 						max={100}
 						min={0}
 						unit="%"
@@ -858,7 +896,7 @@ function BackgroundImageFields({
 					<NestedSliderField
 						brandKey="backgroundOverlayBlur"
 						defaultValue={0}
-						label="Overlay blur"
+						label={t("Overlay blur")}
 						max={40}
 						min={0}
 						unit="px"
@@ -917,15 +955,17 @@ function LayoutFields({
 			{isFocused ? null : <FieldLayoutField />}
 			<NestedColorField
 				brandKey="pageBackgroundColor"
-				description="The colour behind the form, outside the card."
+				description={t("The colour behind the form, outside the card.")}
 				fallback="#f4f4f5"
-				label="Page background · light theme"
+				label={t("Page background · light theme")}
 			/>
 			<NestedColorField
 				brandKey="pageBackgroundColorDark"
-				description="Used when the form shows in dark mode. Use the top bar's light/dark switch in Preview to check both."
+				description={t(
+					"Used when the form shows in dark mode. Use the top bar's light/dark switch in Preview to check both."
+				)}
 				fallback="#09090b"
-				label="Page background · dark theme"
+				label={t("Page background · dark theme")}
 			/>
 			{isFocused ? (
 				<FrameAppearanceFields frameShadow={frameShadow} />
@@ -944,24 +984,26 @@ function LayoutFields({
  */
 function brandDescription(hasBrand: boolean, following: boolean): string {
 	if (!hasBrand) {
-		return "Your workspace hasn't set a brand guideline yet.";
+		return t("Your workspace hasn't set a brand guideline yet.");
 	}
 	return following
-		? "This form uses your workspace's brand for the settings below."
-		: "This form uses its own design. Turn this on to use your workspace's brand.";
+		? t("This form uses your workspace's brand for the settings below.")
+		: t(
+				"This form uses its own design. Turn this on to use your workspace's brand."
+			);
 }
 
 /** Labels for the brand keys called out as badges on `WorkspaceBrandCard`, when the brand defines them. */
 const BRAND_BADGE_LABELS: Partial<Record<BrandKey, string>> = {
-	borderRadius: "Border radius",
-	classicLayout: "Layout",
-	color: "Accent color",
-	fieldLayout: "Field layout",
+	borderRadius: t("Border radius"),
+	classicLayout: t("Layout"),
+	color: t("Accent color"),
+	fieldLayout: t("Field layout"),
 	fontFamily: "Font",
-	logoPicture: "Logo",
+	logoPicture: t("Logo"),
 	size: "Size",
-	theme: "Theme",
-	width: "Width",
+	theme: t("Theme"),
+	width: t("Width"),
 };
 
 function WorkspaceBrandCard() {
@@ -992,7 +1034,7 @@ function WorkspaceBrandCard() {
 						style={brand?.color ? { backgroundColor: brand.color } : undefined}
 					/>
 					<span className="font-semibold text-sm" id="workspace-brand-title">
-						Workspace brand
+						{t("Workspace brand")}
 					</span>
 				</div>
 				<Switch
@@ -1025,7 +1067,7 @@ function WorkspaceBrandCard() {
 					type="button"
 					variant="ghost"
 				>
-					<RotateCcwIcon className="size-3.5" /> Reset to brand
+					<RotateCcwIcon className="size-3.5" /> {t("Reset to brand")}
 				</Button>
 			) : null}
 			<Button
@@ -1035,7 +1077,7 @@ function WorkspaceBrandCard() {
 				type="button"
 				variant="ghost"
 			>
-				<ExternalLinkIcon className="size-3.5" /> Edit workspace brand
+				<ExternalLinkIcon className="size-3.5" /> {t("Edit workspace brand")}
 			</Button>
 		</div>
 	);
@@ -1054,7 +1096,7 @@ function FocusedImageDefaultField() {
 	return (
 		<Field>
 			<FieldLabel htmlFor="focused-image-default">
-				Default question image layout
+				{t("Default question image layout")}
 			</FieldLabel>
 			<div className="flex items-center gap-2">
 				<NativeSelect
@@ -1092,13 +1134,14 @@ function FocusedImageDefaultField() {
 						type="button"
 						variant="outline"
 					>
-						Apply to all questions
+						{t("Apply to all questions")}
 					</Button>
 				) : null}
 			</div>
 			<FieldDescription>
-				Used for new questions that get an image. "Apply to all questions" sets
-				it on every question that already has one.
+				{t(
+					'Used for new questions that get an image. "Apply to all questions" sets it on every question that already has one.'
+				)}
 			</FieldDescription>
 		</Field>
 	);
@@ -1134,49 +1177,55 @@ export function DesignTab() {
 			{customizing ? (
 				<>
 					<Field>
-						<BrandFieldLabel brandKey="theme" htmlFor="theme" label="Theme" />
+						<BrandFieldLabel
+							brandKey="theme"
+							htmlFor="theme"
+							label={t("Theme")}
+						/>
 						<OptionCardGrid columns={3}>
 							{THEMES.map((themeOption) => (
 								<OptionCard
 									illustration={<ThemePreview variant={themeOption} />}
 									key={themeOption}
-									label={themeOption}
+									label={OPTION_LABELS[themeOption]}
 									onSelect={() => brandPatch("theme", themeOption)}
 									selected={theme === themeOption}
 								/>
 							))}
 						</OptionCardGrid>
 						<FieldDescription>
-							The overall look of inputs and cards. "Transparent" blends into
-							the page it's embedded in.
+							{t(
+								'The overall look of inputs and cards. "Transparent" blends into the page it\'s embedded in.'
+							)}
 						</FieldDescription>
 					</Field>
 					<Field>
 						<BrandFieldLabel
 							brandKey="darkMode"
 							htmlFor="dark-mode"
-							label="Dark mode"
+							label={t("Dark mode")}
 						/>
 						<SegmentedControl
-							ariaLabel="Dark mode"
+							ariaLabel={t("Dark mode")}
 							fullWidth
 							onChange={(mode) => brandPatch("darkMode", mode)}
 							options={DARK_MODES.map((mode) => ({
-								label: mode,
+								label: OPTION_LABELS[mode],
 								value: mode,
 							}))}
 							value={darkMode}
 						/>
 						<FieldDescription>
-							"Auto" follows each respondent's device setting; "Light" and
-							"Dark" force one appearance for everyone.
+							{t(
+								'"Automatic" follows each respondent\'s device setting; "Light" and "Dark" force one appearance for everyone.'
+							)}
 						</FieldDescription>
 					</Field>
 					<Field>
 						<BrandFieldLabel
 							brandKey="color"
 							htmlFor="accent-color"
-							label="Accent color"
+							label={t("Accent color")}
 						/>
 						<div className="flex items-center gap-2">
 							<input
@@ -1192,15 +1241,16 @@ export function DesignTab() {
 							/>
 						</div>
 						<FieldDescription>
-							Used for buttons, selected states, and progress bars across the
-							form.
+							{t(
+								"Used for buttons, selected states, and progress bars across the form."
+							)}
 						</FieldDescription>
 					</Field>
 					<Field>
 						<BrandFieldLabel
 							brandKey="fontFamily"
 							htmlFor="font"
-							label="Font"
+							label={t("Font")}
 						/>
 						<FontPicker
 							id="font"
@@ -1210,7 +1260,7 @@ export function DesignTab() {
 					</Field>
 					<FieldSet className="grid grid-cols-2 gap-2">
 						<Field>
-							<FieldLabel htmlFor="language">Language</FieldLabel>
+							<FieldLabel htmlFor="language">{t("Language")}</FieldLabel>
 							<NativeSelect
 								id="language"
 								onChange={(e) =>
@@ -1222,33 +1272,34 @@ export function DesignTab() {
 							>
 								{LANGUAGES.map((lang) => (
 									<NativeSelectOption key={lang} value={lang}>
-										{languageName(lang, "en")}
+										{languageName(lang, appLocale())}
 									</NativeSelectOption>
 								))}
 							</NativeSelect>
 						</Field>
 					</FieldSet>
-					<ToggleField id="layoutRtl" label="Right-to-left layout" />
+					<ToggleField id="layoutRtl" label={t("Right-to-left layout")} />
 					<ToggleField
 						brandKey="uppercaseLabels"
 						id="uppercaseLabels"
-						label="Uppercase labels"
+						label={t("Uppercase labels")}
 					/>
 					<Field>
-						<BrandFieldLabel brandKey="size" htmlFor="size" label="Size" />
+						<BrandFieldLabel brandKey="size" htmlFor="size" label={t("Size")} />
 						<SegmentedControl
-							ariaLabel="Size"
+							ariaLabel={t("Size")}
 							fullWidth
 							onChange={(sizeOption) => brandPatch("size", sizeOption)}
 							options={SIZES.map((sizeOption) => ({
-								label: sizeOption,
+								label: OPTION_LABELS[sizeOption],
 								value: sizeOption,
 							}))}
 							value={size}
 						/>
 						<FieldDescription>
-							Overall text and control size: "sm" fits more on screen, "lg" is
-							easier to tap on mobile.
+							{t(
+								'Overall text and control size: "Small" fits more on screen, "Large" is easier to tap on mobile.'
+							)}
 						</FieldDescription>
 					</Field>
 					{isTransparentTheme ? null : (
@@ -1256,40 +1307,46 @@ export function DesignTab() {
 							<BrandFieldLabel
 								brandKey="borderRadius"
 								htmlFor="border-radius"
-								label="Border radius"
+								label={t("Border radius")}
 							/>
 							<SegmentedControl
-								ariaLabel="Border radius"
+								ariaLabel={t("Border radius")}
 								fullWidth
 								onChange={(radius) => brandPatch("borderRadius", radius)}
 								options={BORDER_RADII.map((radius) => ({
-									label: radius,
+									label: RADIUS_LABELS[radius],
 									value: radius,
 								}))}
 								value={borderRadius}
 							/>
 							<FieldDescription>
-								How rounded inputs, cards, and buttons are, from sharp corners
-								to fully pill-shaped.
+								{t(
+									"How rounded inputs, cards, and buttons are, from sharp corners to fully pill-shaped."
+								)}
 							</FieldDescription>
 						</Field>
 					)}
 					{isFocused ? null : (
 						<Field>
-							<BrandFieldLabel brandKey="width" htmlFor="width" label="Width" />
+							<BrandFieldLabel
+								brandKey="width"
+								htmlFor="width"
+								label={t("Width")}
+							/>
 							<SegmentedControl
-								ariaLabel="Width"
+								ariaLabel={t("Width")}
 								fullWidth
 								onChange={(widthOption) => brandPatch("width", widthOption)}
 								options={WIDTHS.map((widthOption) => ({
-									label: widthOption,
+									label: OPTION_LABELS[widthOption],
 									value: widthOption,
 								}))}
 								value={width}
 							/>
 							<FieldDescription>
-								"Centered" keeps the form narrow and readable; "Full" stretches
-								it to the page's width.
+								{t(
+									'"Centered" keeps the form narrow and readable; "Full width" stretches it to the page\'s width.'
+								)}
 							</FieldDescription>
 						</Field>
 					)}
@@ -1297,12 +1354,12 @@ export function DesignTab() {
 						<BrandFieldLabel
 							brandKey="logoPicture"
 							htmlFor="logo"
-							label="Logo (light theme)"
+							label={t("Logo (light theme)")}
 						/>
 						<div className="flex items-center gap-2">
 							<UploadButton
 								accept="image/*"
-								label={logoPicture ? "Replace logo" : "Upload logo"}
+								label={logoPicture ? t("Replace logo") : t("Upload logo")}
 								onUploaded={(url) => brandPatch("logoPicture", url)}
 							/>
 							{logoPicture ? (
@@ -1312,21 +1369,22 @@ export function DesignTab() {
 									type="button"
 									variant="ghost"
 								>
-									Remove
+									{t("Remove")}
 								</Button>
 							) : null}
 						</div>
 						<FieldDescription>
-							Shown when the resolved colour scheme is light.
+							{t("Shown when the resolved colour scheme is light.")}
 						</FieldDescription>
 					</FieldSet>
 					<NestedImageField
 						brandKey="logoPictureDark"
-						label="Logo (dark theme)"
+						label={t("Logo (dark theme)")}
 					>
 						<FieldDescription>
-							Shown when the resolved colour scheme is dark. Falls back to the
-							light logo if empty, and vice versa.
+							{t(
+								"Shown when the resolved colour scheme is dark. Falls back to the light logo if empty, and vice versa."
+							)}
 						</FieldDescription>
 					</NestedImageField>
 					<LayoutFields classicLayout={classicLayout} customizing />
@@ -1337,21 +1395,24 @@ export function DesignTab() {
 			<ToggleField
 				brandKey="noBranding"
 				id="noBranding"
-				label="Hide StryveForms branding"
+				label={t("Hide StryveForms branding")}
 			/>
-			<ToggleField id="showProgressBar" label="Show progress bar" />
-			<ToggleField id="transparentBackground" label="Transparent background" />
-			<ToggleField id="confettiOnSubmission" label="Confetti on submit" />
-			<ToggleField id="autoFocus" label="Auto-focus the first field" />
+			<ToggleField id="showProgressBar" label={t("Show progress bar")} />
+			<ToggleField
+				id="transparentBackground"
+				label={t("Transparent background")}
+			/>
+			<ToggleField id="confettiOnSubmission" label={t("Confetti on submit")} />
+			<ToggleField id="autoFocus" label={t("Auto-focus the first field")} />
 			{isFocused && (
 				<>
 					<NestedSettingToggle
 						id="navigation_arrows"
-						label="Show navigation arrows"
+						label={t("Show navigation arrows")}
 					/>
 					<NestedSettingToggle
 						id="auto_next"
-						label="Auto-advance after answering"
+						label={t("Auto-advance after answering")}
 					/>
 				</>
 			)}

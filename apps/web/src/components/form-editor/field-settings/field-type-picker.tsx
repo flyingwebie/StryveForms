@@ -1,6 +1,7 @@
 import { blockForField } from "@StryveForms/forms/blocks";
 import { conversionTargets } from "@StryveForms/forms/field-conversion";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	Field,
 	FieldDescription,
@@ -28,7 +29,9 @@ export function FieldTypePicker({ field }: { field: FormField }) {
 	const choices = [current, ...targets];
 	return (
 		<Field>
-			<FieldLabel htmlFor={`${field.id}-field-type`}>Field type</FieldLabel>
+			<FieldLabel htmlFor={`${field.id}-field-type`}>
+				{t("Field type")}
+			</FieldLabel>
 			<NativeSelect
 				className="w-full"
 				id={`${field.id}-field-type`}
@@ -37,12 +40,12 @@ export function FieldTypePicker({ field }: { field: FormField }) {
 			>
 				{choices.map((block) => (
 					<NativeSelectOption key={block.id} value={block.id}>
-						{block.title}
+						{t(block.title)}
 					</NativeSelectOption>
 				))}
 			</NativeSelect>
 			<FieldDescription>
-				Keeps the label, options, logic and earlier answers.
+				{t("Keeps the label, options, logic and earlier answers.")}
 			</FieldDescription>
 		</Field>
 	);

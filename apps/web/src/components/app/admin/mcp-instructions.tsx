@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -56,36 +57,43 @@ export default function McpInstructions({
 				}
 			);
 			if (res.status === 404) {
-				throw new Error("MCP is turned off for this instance.");
+				throw new Error(t("MCP is turned off for this instance."));
 			}
 			if (res.status === 401 && !token) {
 				// Expected: without a token, the server correctly asks for OAuth.
-				return { ok: true, message: "Server reachable (OAuth required)." };
+				return { ok: true, message: t("Server reachable (OAuth required).") };
 			}
 			if (!res.ok) {
-				throw new Error(`Server responded with ${res.status}.`);
+				throw new Error(
+					t("Server responded with {status}.", { status: res.status })
+				);
 			}
-			return { ok: true, message: "Connected — tools are reachable." };
+			return { ok: true, message: t("Connected — tools are reachable.") };
 		},
 	});
 
 	return (
 		<div className="space-y-8">
 			<SettingsSection
-				description={
-					<>
-						Paste one of these into your AI coding tool. Each one points it at
-						this server's MCP endpoint —{" "}
-						<code className="rounded bg-muted px-1 py-0.5 text-xs">
-							{serverUrl.replace(TRAILING_SLASH, "")}/api/mcp
-						</code>
-						.{" "}
-						{token
-							? "This snippet includes your personal API token — keep it private."
-							: "The agent will open a browser the first time, to sign in and approve access: read only or read & write, and all workspaces or only some."}
-					</>
-				}
-				title="Connect an agent"
+				description={tr(
+					"Paste one of these into your AI coding tool. Each one points it at this server's MCP endpoint — <0>{value}/api/mcp</0>. {value2}",
+					{
+						0: (text) => (
+							<code className="rounded bg-muted px-1 py-0.5 text-xs">
+								{text}
+							</code>
+						),
+						value: serverUrl.replace(TRAILING_SLASH, ""),
+						value2: token
+							? t(
+									"This snippet includes your personal API token — keep it private."
+								)
+							: t(
+									"The agent will open a browser the first time, to sign in and approve access: read only or read & write, and all workspaces or only some."
+								),
+					}
+				)}
+				title={t("Connect an agent")}
 			>
 				<div className="space-y-3">
 					<Tabs onValueChange={setTab} value={tab}>
@@ -116,7 +124,7 @@ export default function McpInstructions({
 							{testConnection.isPending ? (
 								<Loader2Icon className="animate-spin" />
 							) : null}
-							Test connection
+							{t("Test connection")}
 						</Button>
 						{testConnection.isSuccess ? (
 							<span className="flex items-center gap-1.5 text-sm text-success">
@@ -135,8 +143,10 @@ export default function McpInstructions({
 			</SettingsSection>
 
 			<SettingsSection
-				description="An agent connected over MCP can call these tools, scoped to your own workspaces and permissions. Tools that change data respect your token's read/write scope."
-				title="What these tools can do"
+				description={t(
+					"An agent connected over MCP can call these tools, scoped to your own workspaces and permissions. Tools that change data respect your token's read/write scope."
+				)}
+				title={t("What these tools can do")}
 			>
 				<div className="space-y-1.5">
 					{MCP_TOOL_SUMMARY.map((row) => (
@@ -154,34 +164,36 @@ export default function McpInstructions({
 			</SettingsSection>
 
 			<SettingsSection
-				description="Skills are short, task-focused instructions an AI coding agent reads before using StryveForms — how to create/edit forms, wire up integrations, set up email notifications, and work with submissions, using this same CLI and MCP connection."
+				description={t(
+					"Skills are short, task-focused instructions an AI coding agent reads before using StryveForms — how to create/edit forms, wire up integrations, set up email notifications, and work with submissions, using this same CLI and MCP connection."
+				)}
 				title={
 					<span className="flex items-center gap-2">
-						Agent skills
-						<Badge variant="soft">New</Badge>
+						{t("Agent skills")}
+						<Badge variant="soft">{t("New")}</Badge>
 					</span>
 				}
 			>
 				<div className="space-y-3">
 					<CodeBlock
 						code="npx skills add flyingwebie/stryveforms"
-						filename="install all skills"
+						filename={t("install all skills")}
 						language="bash"
 					/>
 					<div className="grid gap-3 sm:grid-cols-3">
 						<CodeBlock
 							code="npx skills add flyingwebie/stryveforms --skill stryveforms-forms"
-							filename="install one skill"
+							filename={t("install one skill")}
 							language="bash"
 						/>
 						<CodeBlock
 							code="npx skills add flyingwebie/stryveforms -g"
-							filename="install globally"
+							filename={t("install globally")}
 							language="bash"
 						/>
 						<CodeBlock
 							code="npx skills add flyingwebie/stryveforms -a claude-code"
-							filename="for a specific agent"
+							filename={t("for a specific agent")}
 							language="bash"
 						/>
 					</div>

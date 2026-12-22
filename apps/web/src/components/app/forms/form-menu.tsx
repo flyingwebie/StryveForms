@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	DropdownMenu,
@@ -76,7 +77,7 @@ export default function FormMenu({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidateForms();
-				toast.success("Form duplicated");
+				toast.success(t("Form duplicated"));
 			},
 		})
 	);
@@ -85,7 +86,7 @@ export default function FormMenu({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidateForms();
-				toast.success("Form deleted");
+				toast.success(t("Form deleted"));
 				setConfirmOpen(false);
 			},
 		})
@@ -95,7 +96,7 @@ export default function FormMenu({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidateForms();
-				toast.success("Form moved");
+				toast.success(t("Form moved"));
 			},
 		})
 	);
@@ -107,7 +108,7 @@ export default function FormMenu({
 				await queryClient.invalidateQueries({
 					queryKey: trpc.folder.list.queryKey({ workspaceId, kind: "form" }),
 				});
-				toast.success("Moved to folder");
+				toast.success(t("Moved to folder"));
 			},
 		})
 	);
@@ -128,7 +129,11 @@ export default function FormMenu({
 			<DropdownMenu>
 				<DropdownMenuTrigger
 					render={
-						<Button aria-label="Form actions" size="icon-sm" variant="ghost" />
+						<Button
+							aria-label={t("Form actions")}
+							size="icon-sm"
+							variant="ghost"
+						/>
 					}
 				>
 					<MoreHorizontalIcon />
@@ -137,7 +142,7 @@ export default function FormMenu({
 					<DropdownMenuItem
 						render={<Link params={{ formId: form.id }} to="/editor/$formId" />}
 					>
-						<PencilIcon /> Edit form
+						<PencilIcon /> {t("Edit form")}
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						render={
@@ -147,20 +152,20 @@ export default function FormMenu({
 							/>
 						}
 					>
-						View responses
+						{t("View responses")}
 					</DropdownMenuItem>
 					<DropdownMenuItem onClick={() => setShareOpen(true)}>
-						<Share2Icon /> Share
+						<Share2Icon /> {t("Share")}
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						onClick={() => {
 							navigator.clipboard.writeText(
 								`${window.location.origin}/forms/${form.slug}`
 							);
-							toast.success("Link copied");
+							toast.success(t("Link copied"));
 						}}
 					>
-						<CopyIcon /> Copy share link
+						<CopyIcon /> {t("Copy share link")}
 					</DropdownMenuItem>
 					<DropdownMenuItem
 						render={
@@ -171,7 +176,7 @@ export default function FormMenu({
 							/>
 						}
 					>
-						<ExternalLinkIcon /> Open public link
+						<ExternalLinkIcon /> {t("Open public link")}
 					</DropdownMenuItem>
 					<DropdownMenuSeparator />
 					{form.visibility === "draft" ? (
@@ -180,7 +185,7 @@ export default function FormMenu({
 								setStatus.mutate({ ids: [form.id], visibility: "public" })
 							}
 						>
-							<UploadIcon /> Publish
+							<UploadIcon /> {t("Publish")}
 						</DropdownMenuItem>
 					) : (
 						<DropdownMenuItem
@@ -188,22 +193,22 @@ export default function FormMenu({
 								setStatus.mutate({ ids: [form.id], visibility: "draft" })
 							}
 						>
-							<EyeOffIcon /> Mark as draft
+							<EyeOffIcon /> {t("Mark as draft")}
 						</DropdownMenuItem>
 					)}
 					<DropdownMenuItem onClick={() => duplicate.mutate({ id: form.id })}>
-						<CopyIcon /> Duplicate
+						<CopyIcon /> {t("Duplicate")}
 						<DropdownMenuShortcut>⌘D</DropdownMenuShortcut>
 					</DropdownMenuItem>
 					<DropdownMenuItem onClick={() => setTagsOpen(true)}>
-						<TagIcon /> Tags…
+						<TagIcon /> {t("Tags…")}
 					</DropdownMenuItem>
 					<DropdownMenuItem onClick={() => setTemplateOpen(true)}>
-						<Share2Icon /> Save as template
+						<Share2Icon /> {t("Save as template")}
 					</DropdownMenuItem>
 					<DropdownMenuSub>
 						<DropdownMenuSubTrigger>
-							<FolderInputIcon /> Move to folder
+							<FolderInputIcon /> {t("Move to folder")}
 						</DropdownMenuSubTrigger>
 						<DropdownMenuSubContent>
 							<DropdownMenuItem
@@ -211,7 +216,7 @@ export default function FormMenu({
 									moveToFolder.mutate({ ids: [form.id], folderId: null })
 								}
 							>
-								<FolderMinusIcon /> No folder
+								<FolderMinusIcon /> {t("No folder")}
 							</DropdownMenuItem>
 							{folders.map((folder) => (
 								<DropdownMenuItem
@@ -232,7 +237,7 @@ export default function FormMenu({
 					{otherWorkspaces.length > 0 ? (
 						<DropdownMenuSub>
 							<DropdownMenuSubTrigger>
-								<FolderInputIcon /> Move to workspace
+								<FolderInputIcon /> {t("Move to workspace")}
 							</DropdownMenuSubTrigger>
 							<DropdownMenuSubContent>
 								{otherWorkspaces.map((workspace) => (
@@ -253,21 +258,22 @@ export default function FormMenu({
 						onClick={() => setConfirmOpen(true)}
 						variant="destructive"
 					>
-						<Trash2Icon /> Delete
+						<Trash2Icon /> {t("Delete")}
 					</DropdownMenuItem>
 				</DropdownMenuContent>
 			</DropdownMenu>
 			<ConfirmDialog
 				confirmIcon={<Trash2Icon />}
-				confirmLabel="Delete form"
-				description={`This hides the form and its ${form.submissionsCount} submission${
-					form.submissionsCount === 1 ? "" : "s"
-				}. This can't be undone from here.`}
+				confirmLabel={t("Delete form")}
+				description={t(
+					"This hides the form and its {submissionsCount, plural, one {# submission} other {# submissions}}. This can't be undone from here.",
+					{ submissionsCount: form.submissionsCount }
+				)}
 				loading={remove.isPending}
 				onConfirm={() => remove.mutate({ id: form.id })}
 				onOpenChange={setConfirmOpen}
 				open={confirmOpen}
-				title={`Delete "${form.title}"?`}
+				title={t('Delete "{title}"?', { title: form.title })}
 			/>
 			<ShareDialog
 				formId={form.id}

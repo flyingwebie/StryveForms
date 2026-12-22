@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Input } from "@StryveForms/ui/components/input";
 import { cn } from "@StryveForms/ui/lib/utils";
@@ -15,15 +16,17 @@ const DOMAIN_SPLIT = /[\n,\s]/;
 
 const MODES = [
 	{
-		description:
-			"Anyone with an account on this instance can sign up and create a workspace.",
-		title: "Open",
+		description: t(
+			"Anyone can sign up on this instance and create a workspace."
+		),
+		title: t("Open to everyone"),
 		value: "open" as const,
 	},
 	{
-		description:
-			"Only admins can invite new members. Sign-up is disabled for everyone else.",
-		title: "Invite-only",
+		description: t(
+			"Only admins can invite new members. Sign-up is disabled for everyone else."
+		),
+		title: t("Invite-only"),
 		value: "closed" as const,
 	},
 ];
@@ -87,7 +90,7 @@ export default function AdminAccessTab() {
 						queryKey: trpc.instance.get.queryKey(),
 					}),
 				]);
-				toast.success("Access settings updated");
+				toast.success(t("Access settings updated"));
 			},
 		})
 	);
@@ -96,11 +99,13 @@ export default function AdminAccessTab() {
 		<div className="space-y-6 pb-20">
 			<div>
 				<SettingsRow
-					description="Control who can join this instance."
-					label="Workspace access"
+					description={t("Control who can join this instance.")}
+					label={t("Workspace access")}
 				>
 					<fieldset className="grid gap-3 sm:grid-cols-2">
-						<legend className="sr-only">Who can create an account?</legend>
+						<legend className="sr-only">
+							{t("Who can create an account?")}
+						</legend>
 						{MODES.map((mode) => (
 							<label
 								className={cn(
@@ -130,16 +135,18 @@ export default function AdminAccessTab() {
 				</SettingsRow>
 
 				<SettingsRow
-					description="Restrict sign-ups to these domains. Leave empty to allow any domain."
+					description={t(
+						"Restrict sign-ups to these domains. Leave empty to allow any domain."
+					)}
 					htmlFor="admin-domain-input"
-					label="Allowed email domains"
+					label={t("Allowed email domains")}
 				>
 					<div className="flex min-h-9 flex-wrap items-center gap-1.5 rounded-lg border border-input px-2 py-1.5 shadow-xs focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/25">
 						{domains.map((domain) => (
 							<Badge key={domain} variant="neutral">
 								{domain}
 								<button
-									aria-label={`Remove ${domain}`}
+									aria-label={t("Remove {domain}", { domain })}
 									onClick={() =>
 										setDomains((current) => current.filter((d) => d !== domain))
 									}
@@ -160,16 +167,16 @@ export default function AdminAccessTab() {
 									addDomains(domainDraft);
 								}
 							}}
-							placeholder="Add a domain…"
+							placeholder={t("Add a domain…")}
 							value={domainDraft}
 						/>
 					</div>
 				</SettingsRow>
 
 				<SettingsRow
-					description="Shown to people who can't sign in."
+					description={t("Shown to people who can't sign in.")}
 					htmlFor="admin-support-email"
-					label="Support email"
+					label={t("Support email")}
 				>
 					<Input
 						id="admin-support-email"

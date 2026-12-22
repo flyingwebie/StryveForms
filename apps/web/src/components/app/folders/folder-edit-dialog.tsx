@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -106,7 +107,7 @@ export default function FolderEditDialog({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Folder created");
+				toast.success(t("Folder created"));
 				onOpenChange(false);
 			},
 		})
@@ -116,7 +117,7 @@ export default function FolderEditDialog({
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Folder updated");
+				toast.success(t("Folder updated"));
 				onOpenChange(false);
 			},
 		})
@@ -127,7 +128,7 @@ export default function FolderEditDialog({
 	function handleSubmit() {
 		const trimmed = name.trim();
 		if (!trimmed) {
-			toast.error("Give the folder a name");
+			toast.error(t("Give the folder a name"));
 			return;
 		}
 		const resolvedParentId = parentId === NO_PARENT ? null : parentId;
@@ -155,17 +156,19 @@ export default function FolderEditDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="sm:max-w-sm">
 				<DialogHeader>
-					<DialogTitle>{folder ? "Edit folder" : "New folder"}</DialogTitle>
+					<DialogTitle>
+						{folder ? t("Edit folder") : t("New folder")}
+					</DialogTitle>
 					<DialogDescription>
 						{kind === "form"
-							? "Organize your forms with a named, coloured folder."
-							: "Organize your templates with a named, coloured folder."}
+							? t("Organize your forms with a named, coloured folder.")
+							: t("Organize your templates with a named, coloured folder.")}
 					</DialogDescription>
 				</DialogHeader>
 
 				<div className="space-y-4">
 					<div className="space-y-1.5">
-						<Label htmlFor="folder-name">Name</Label>
+						<Label htmlFor="folder-name">{t("Name")}</Label>
 						<Input
 							id="folder-name"
 							onChange={(event) => setName(event.target.value)}
@@ -174,16 +177,16 @@ export default function FolderEditDialog({
 									handleSubmit();
 								}
 							}}
-							placeholder="e.g. Marketing"
+							placeholder={t("e.g. Marketing")}
 							value={name}
 						/>
 					</div>
 
 					<div className="space-y-1.5">
-						<Label htmlFor="folder-parent">Parent folder</Label>
+						<Label htmlFor="folder-parent">{t("Parent folder")}</Label>
 						<Select
 							items={[
-								{ label: "No parent (top level)", value: NO_PARENT },
+								{ label: t("No parent (top level)"), value: NO_PARENT },
 								...parentOptions.map(({ depth, row }) => ({
 									label: `${"— ".repeat(depth)}${row.name}`,
 									value: row.id,
@@ -196,7 +199,9 @@ export default function FolderEditDialog({
 								<SelectValue />
 							</SelectTrigger>
 							<SelectContent>
-								<SelectItem value={NO_PARENT}>No parent (top level)</SelectItem>
+								<SelectItem value={NO_PARENT}>
+									{t("No parent (top level)")}
+								</SelectItem>
 								{parentOptions.map(({ depth, row }) => (
 									<SelectItem key={row.id} value={row.id}>
 										{"— ".repeat(depth)}
@@ -208,11 +213,11 @@ export default function FolderEditDialog({
 					</div>
 
 					<div className="space-y-1.5">
-						<Label>Colour</Label>
+						<Label>{t("Colour")}</Label>
 						<div className="flex flex-wrap gap-1.5">
 							{FOLDER_COLORS.map((option) => (
 								<button
-									aria-label={`Colour ${option.name}`}
+									aria-label={t("Colour {name}", { name: option.name })}
 									aria-pressed={option.value === color}
 									className="flex size-8 items-center justify-center rounded-full ring-1 ring-border ring-offset-2 ring-offset-background data-selected:ring-2 data-selected:ring-foreground"
 									data-selected={option.value === color}
@@ -226,13 +231,15 @@ export default function FolderEditDialog({
 					</div>
 
 					<div className="space-y-1.5">
-						<Label>Icon</Label>
+						<Label>{t("Icon")}</Label>
 						<p className="text-muted-foreground text-xs">
-							Pick an emoji, or a Lucide icon tinted with the colour above.
+							{t(
+								"Pick an emoji, or a Lucide icon tinted with the colour above."
+							)}
 						</p>
 						<IconPicker
 							color={color}
-							label="folder icon"
+							label={t("folder icon")}
 							onChange={(next) => setIcon(next ?? DEFAULT_FOLDER_ICON)}
 							value={icon}
 						/>
@@ -245,10 +252,10 @@ export default function FolderEditDialog({
 						type="button"
 						variant="ghost"
 					>
-						Cancel
+						{t("Cancel")}
 					</Button>
 					<Button disabled={pending} onClick={handleSubmit} type="button">
-						{folder ? "Save changes" : "Create folder"}
+						{folder ? t("Save changes") : t("Create folder")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

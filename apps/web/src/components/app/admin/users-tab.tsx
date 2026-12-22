@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Avatar, AvatarFallback } from "@StryveForms/ui/components/avatar";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -28,6 +29,7 @@ import { toast } from "sonner";
 import ConfirmDialog from "@/components/app/confirm-dialog";
 import { authClient } from "@/lib/auth-client";
 import { formatTrpcError } from "@/lib/format-trpc-error";
+import { dateLocale } from "@/lib/i18n";
 import { useTRPC } from "@/utils/trpc";
 
 const WHITESPACE = /\s+/;
@@ -66,7 +68,7 @@ export default function AdminUsersTab() {
 			onError: (error) => toast.error(formatTrpcError(error)),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("User deleted");
+				toast.success(t("User deleted"));
 				setDeleteTarget(null);
 			},
 		})
@@ -77,7 +79,9 @@ export default function AdminUsersTab() {
 			onSuccess: async () => {
 				await invalidate();
 				toast.success(
-					"Two-factor authentication was reset — they can sign in with just their password again"
+					t(
+						"Two-factor authentication was reset — they can sign in with just their password again"
+					)
 				);
 				setResetTarget(null);
 			},
@@ -97,16 +101,17 @@ export default function AdminUsersTab() {
 		<div className="space-y-4 pb-20">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<p className="text-muted-foreground text-sm">
-					{allUsers.length}{" "}
-					{allUsers.length === 1 ? "person has" : "people have"} access to this
-					instance.
+					{t(
+						"{count, plural, one {# person has} other {# people have}} access to this instance.",
+						{ count: allUsers.length }
+					)}
 				</p>
 				<div className="relative">
 					<SearchIcon className="absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
 					<Input
 						className="w-64 pl-8"
 						onChange={(event) => setSearch(event.target.value)}
-						placeholder="Search users…"
+						placeholder={t("Search users…")}
 						value={search}
 					/>
 				</div>
@@ -116,9 +121,9 @@ export default function AdminUsersTab() {
 				<Table>
 					<TableHeader>
 						<TableRow>
-							<TableHead>Name</TableHead>
-							<TableHead className="text-right">Joined</TableHead>
-							<TableHead className="text-center">Admin</TableHead>
+							<TableHead>{t("Name")}</TableHead>
+							<TableHead className="text-right">{t("Joined")}</TableHead>
+							<TableHead className="text-center">{t("Admin")}</TableHead>
 							<TableHead />
 						</TableRow>
 					</TableHeader>
@@ -143,7 +148,7 @@ export default function AdminUsersTab() {
 										</div>
 									</TableCell>
 									<TableCell className="text-right text-muted-foreground">
-										{new Date(user.createdAt).toLocaleDateString(undefined, {
+										{new Date(user.createdAt).toLocaleDateString(dateLocale(), {
 											day: "numeric",
 											month: "short",
 											year: "numeric",
@@ -163,7 +168,9 @@ export default function AdminUsersTab() {
 											<DropdownMenuTrigger
 												render={
 													<Button
-														aria-label={`Actions for ${user.name}`}
+														aria-label={t("Actions for {name}", {
+															name: user.name,
+														})}
 														size="icon-sm"
 														variant="ghost"
 													/>
@@ -178,7 +185,7 @@ export default function AdminUsersTab() {
 															setResetTarget({ id: user.id, name: user.name })
 														}
 													>
-														<KeyRoundIcon /> Reset 2FA
+														<KeyRoundIcon /> {t("Reset 2FA")}
 													</DropdownMenuItem>
 												) : null}
 												<DropdownMenuItem
@@ -188,7 +195,7 @@ export default function AdminUsersTab() {
 													}
 													variant="destructive"
 												>
-													<Trash2Icon /> Delete user
+													<Trash2Icon /> {t("Delete user")}
 												</DropdownMenuItem>
 											</DropdownMenuContent>
 										</DropdownMenu>
@@ -201,7 +208,10 @@ export default function AdminUsersTab() {
 			</div>
 
 			<ConfirmDialog
-				description={`This permanently deletes ${deleteTarget?.name ?? "this user"}'s account and everything they own.`}
+				description={t(
+					"This permanently deletes {name}'s account and everything they own.",
+					{ name: deleteTarget?.name ?? t("this user") }
+				)}
 				loading={deleteUser.isPending}
 				onConfirm={() =>
 					deleteTarget && deleteUser.mutate({ userId: deleteTarget.id })
@@ -212,12 +222,15 @@ export default function AdminUsersTab() {
 					}
 				}}
 				open={Boolean(deleteTarget)}
-				title="Delete this user?"
+				title={t("Delete this user?")}
 			/>
 
 			<ConfirmDialog
-				confirmLabel="Reset 2FA"
-				description={`${resetTarget?.name ?? "This user"} will lose their authenticator app enrollment and backup codes. They'll sign in with just their password until they set 2FA up again.`}
+				confirmLabel={t("Reset 2FA")}
+				description={t(
+					"{name} will lose their authenticator app enrollment and backup codes. They'll sign in with just their password until they set 2FA up again.",
+					{ name: resetTarget?.name ?? t("This user") }
+				)}
 				loading={resetTwoFactor.isPending}
 				onConfirm={() =>
 					resetTarget && resetTwoFactor.mutate({ userId: resetTarget.id })
@@ -228,7 +241,7 @@ export default function AdminUsersTab() {
 					}
 				}}
 				open={Boolean(resetTarget)}
-				title="Reset two-factor authentication?"
+				title={t("Reset two-factor authentication?")}
 			/>
 		</div>
 	);

@@ -1,5 +1,6 @@
 import type { SubmissionDto } from "@StryveForms/api/routers/submission";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { formatDistanceToNow } from "date-fns";
 import { ChevronRightIcon } from "lucide-react";
 
@@ -10,10 +11,14 @@ import SubmissionStatusBadge from "./submission-status-badge";
 function SubmittedCaption({ iso }: { iso: string }) {
 	const date = new Date(iso);
 	if (Number.isNaN(date.getTime())) {
-		return <span>Submitted {iso}</span>;
+		return <span>{t("Submitted {iso}", { iso })}</span>;
 	}
 	return (
-		<span>Submitted {formatDistanceToNow(date, { addSuffix: true })}</span>
+		<span>
+			{t("Submitted {date}", {
+				date: formatDistanceToNow(date, { addSuffix: true }),
+			})}
+		</span>
 	);
 }
 
@@ -97,12 +102,12 @@ export default function SubmissionCardList({
 		return (
 			<div className="rounded-xl border border-border py-16 text-center">
 				<p className="font-medium text-sm">
-					{hasFilters ? "No matching submissions" : "No submissions yet"}
+					{hasFilters ? t("No matching submissions") : t("No submissions yet")}
 				</p>
 				<p className="mt-1 text-muted-foreground text-sm">
 					{hasFilters
-						? "Try a different search or clear your filters."
-						: "New submissions will show up here in real time."}
+						? t("Try a different search or clear your filters.")
+						: t("New submissions will show up here in real time.")}
 				</p>
 				{hasFilters ? (
 					<button
@@ -110,7 +115,7 @@ export default function SubmissionCardList({
 						onClick={onClearFilters}
 						type="button"
 					>
-						Clear filters
+						{t("Clear filters")}
 					</button>
 				) : null}
 			</div>

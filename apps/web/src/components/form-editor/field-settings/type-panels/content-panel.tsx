@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Field,
@@ -39,11 +40,12 @@ function TextBlockOutputSettings({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-include-email`}>
-						Show in emails
+						{t("Show in emails")}
 					</FieldLabel>
 					<FieldDescription>
-						Adds this block to the "Include submission data" table of email
-						notifications.
+						{t(
+							'Adds this block to the "Include submission data" table of email notifications.'
+						)}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
@@ -57,15 +59,17 @@ function TextBlockOutputSettings({ field }: { field: FormField }) {
 				/>
 				<FieldContent>
 					<FieldLabel htmlFor={`${field.id}-include-pdf`}>
-						Show in PDFs
+						{t("Show in PDFs")}
 					</FieldLabel>
 					<FieldDescription>
-						Adds this block to an auto-generated PDF template's zones.
+						{t("Adds this block to an auto-generated PDF template's zones.")}
 					</FieldDescription>
 				</FieldContent>
 			</Field>
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-block-id`}>Block ID</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-block-id`}>
+					{t("Block ID")}
+				</FieldLabel>
 				<div className="flex gap-2">
 					<Input
 						className="font-mono"
@@ -74,13 +78,13 @@ function TextBlockOutputSettings({ field }: { field: FormField }) {
 						value={field.id}
 					/>
 					<button
-						aria-label="Copy block ID"
+						aria-label={t("Copy block ID")}
 						className="shrink-0 rounded-md border px-2.5 text-muted-foreground hover:bg-muted hover:text-foreground"
 						onClick={() => {
 							navigator.clipboard.writeText(field.id);
-							toast.success("Block ID copied");
+							toast.success(t("Block ID copied"));
 						}}
-						title="Copy block ID"
+						title={t("Copy block ID")}
 						type="button"
 					>
 						<CopyIcon className="size-3.5" />
@@ -104,7 +108,7 @@ function MediaBlockPanel({
 	return (
 		<FieldSet>
 			<Field>
-				<FieldLabel htmlFor={`${field.id}-url`}>URL</FieldLabel>
+				<FieldLabel htmlFor={`${field.id}-url`}>{t("URL")}</FieldLabel>
 				<Input
 					id={`${field.id}-url`}
 					onChange={(e) => updateField(field.id, { [urlKey]: e.target.value })}
@@ -112,12 +116,12 @@ function MediaBlockPanel({
 					value={(field[urlKey] as string | undefined) ?? ""}
 				/>
 				<FieldDescription>
-					Link to an existing file, or upload one below instead.
+					{t("Link to an existing file, or upload one below instead.")}
 				</FieldDescription>
 			</Field>
 			<UploadButton
 				accept={accept}
-				label="Upload file"
+				label={t("Upload file")}
 				onUploaded={(url) => updateField(field.id, { [urlKey]: url })}
 			/>
 		</FieldSet>
@@ -148,7 +152,7 @@ function ImageBlockPanel({ field }: { field: FormField }) {
 			/>
 			{url ? (
 				<Field>
-					<FieldLabel htmlFor={`${field.id}-alt`}>Alt text</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-alt`}>{t("Alt text")}</FieldLabel>
 					<Input
 						id={`${field.id}-alt`}
 						onChange={(e) =>
@@ -156,7 +160,7 @@ function ImageBlockPanel({ field }: { field: FormField }) {
 								image: { ...field.image, alt: e.target.value, url },
 							})
 						}
-						placeholder="Describe the image for screen readers"
+						placeholder={t("Describe the image for screen readers")}
 						value={field.image?.alt ?? ""}
 					/>
 				</Field>
@@ -172,7 +176,7 @@ export function ContentPanel({ field }: { field: FormField }) {
 		return (
 			<FieldSet>
 				<Field>
-					<FieldLabel>Content</FieldLabel>
+					<FieldLabel>{t("Content")}</FieldLabel>
 					<RichTextEditor
 						minHeight={120}
 						onChange={(html) => updateField(field.id, { content: html })}
@@ -180,9 +184,9 @@ export function ContentPanel({ field }: { field: FormField }) {
 						value={field.content ?? ""}
 					/>
 					<FieldDescription>
-						Shown as-is on the form; not an input, so it has no answer. Type "/"
-						for a quick menu of headings, lists, a quote, code, a divider, an
-						image or a table.
+						{t(
+							'Shown as-is on the form; not an input, so it has no answer. Type "/" for a quick menu of headings, lists, a quote, code, a divider, an image or a table.'
+						)}
 					</FieldDescription>
 				</Field>
 				<TextBlockOutputSettings field={field} />
@@ -194,7 +198,7 @@ export function ContentPanel({ field }: { field: FormField }) {
 		return (
 			<FieldSet>
 				<Field>
-					<FieldLabel htmlFor={`${field.id}-code`}>HTML</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-code`}>{t("HTML")}</FieldLabel>
 					<Textarea
 						className="min-h-40 font-mono"
 						id={`${field.id}-code`}
@@ -202,8 +206,9 @@ export function ContentPanel({ field }: { field: FormField }) {
 						value={field.content ?? ""}
 					/>
 					<FieldDescription>
-						Raw HTML embedded in the form — use for widgets the other blocks
-						don't cover.
+						{t(
+							"Raw HTML embedded in the form — use for widgets the other blocks don't cover."
+						)}
 					</FieldDescription>
 				</Field>
 			</FieldSet>
@@ -230,28 +235,32 @@ export function ContentPanel({ field }: { field: FormField }) {
 		return (
 			<FieldSet className="grid grid-cols-2 gap-2">
 				<Field>
-					<FieldLabel htmlFor={`${field.id}-next`}>Next button</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-next`}>
+						{t("Next button")}
+					</FieldLabel>
 					<Input
 						id={`${field.id}-next`}
 						onChange={(e) =>
 							updateField(field.id, { next_btn_text: e.target.value })
 						}
-						placeholder="Next"
+						placeholder={t("Next")}
 						value={field.next_btn_text ?? ""}
 					/>
-					<FieldDescription>Default label: Next.</FieldDescription>
+					<FieldDescription>{t("Default label: Next.")}</FieldDescription>
 				</Field>
 				<Field>
-					<FieldLabel htmlFor={`${field.id}-prev`}>Previous button</FieldLabel>
+					<FieldLabel htmlFor={`${field.id}-prev`}>
+						{t("Previous button")}
+					</FieldLabel>
 					<Input
 						id={`${field.id}-prev`}
 						onChange={(e) =>
 							updateField(field.id, { previous_btn_text: e.target.value })
 						}
-						placeholder="Previous"
+						placeholder={t("Previous")}
 						value={field.previous_btn_text ?? ""}
 					/>
-					<FieldDescription>Default label: Previous.</FieldDescription>
+					<FieldDescription>{t("Default label: Previous.")}</FieldDescription>
 				</Field>
 			</FieldSet>
 		);

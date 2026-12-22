@@ -1,4 +1,5 @@
 import type { ImportPreview } from "@StryveForms/api/services/import/preview";
+import { t } from "@StryveForms/i18n/t";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useCallback, useState } from "react";
@@ -22,7 +23,7 @@ const DEFAULT_CHOICE: JotformChoice = {
 };
 
 function optionSummary(options: JotformChoice["options"]): string[] {
-	const parts = [options.submissions ? "Submissions" : "No submissions"];
+	const parts = [options.submissions ? t("Submissions") : t("No submissions")];
 	if (options.submissions && options.files) {
 		parts.push("files");
 	}
@@ -79,7 +80,7 @@ export default function JotformFlow({
 				onStarted(data.jobId, [
 					target
 						? { label: target.name, workspaceId: target.id }
-						: { label: "JotForm workspace", workspaceId: null },
+						: { label: t("JotForm workspace"), workspaceId: null },
 				]);
 			},
 		})

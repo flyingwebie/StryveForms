@@ -1,5 +1,6 @@
 import { validateComputedVariables } from "@StryveForms/forms/computed";
 import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
+import { t, tr } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { FieldDescription } from "@StryveForms/ui/components/field";
 import { Input } from "@StryveForms/ui/components/input";
@@ -62,7 +63,7 @@ function VariableRow({
 				<Input
 					className="flex-1 font-medium"
 					onChange={(e) => update({ name: e.target.value })}
-					placeholder="Variable name"
+					placeholder={t("Variable name")}
 					value={variable.name}
 				/>
 				<Button onClick={remove} size="icon-xs" type="button" variant="ghost">
@@ -76,7 +77,7 @@ function VariableRow({
 				value={variable.formula}
 			/>
 			<div className="flex flex-wrap items-center gap-1.5">
-				<span className="text-muted-foreground text-xs">Functions</span>
+				<span className="text-muted-foreground text-xs">{t("Functions")}</span>
 				{FUNCTION_NAMES.map((name) => (
 					<span
 						className="rounded-md bg-muted px-1.5 py-0.5 font-mono text-[11px] text-muted-foreground"
@@ -115,7 +116,11 @@ export function VariablesSection() {
 		patch({
 			computedVariables: [
 				...variables,
-				{ formula: "", id, name: `Variable ${variables.length + 1}` },
+				{
+					formula: "",
+					id,
+					name: t("Variable {count}", { count: variables.length + 1 }),
+				},
 			],
 		});
 	}
@@ -123,16 +128,14 @@ export function VariablesSection() {
 	return (
 		<fieldset className="flex flex-col gap-8" disabled={readOnly}>
 			<SettingsSection
-				description={
-					<>
-						Reference a field or another variable with{" "}
-						<code>
-							{"{"}field_id{"}"}
-						</code>
-						. Available functions: {FUNCTION_NAMES.join(", ")}.
-					</>
-				}
-				title="Variables"
+				description={tr(
+					"Reference a field or another variable with <0>'{'field_id'}'</0>. Available functions: {value}.",
+					{
+						0: (text) => <code>{text}</code>,
+						value: FUNCTION_NAMES.join(", "),
+					}
+				)}
+				title={t("Variables")}
 			>
 				<div className="flex items-center justify-end">
 					<Button
@@ -141,7 +144,7 @@ export function VariablesSection() {
 						type="button"
 						variant="outline"
 					>
-						<PlusIcon /> Add variable
+						<PlusIcon /> {t("Add variable")}
 					</Button>
 				</div>
 				<div className="flex flex-col gap-2 pt-3">

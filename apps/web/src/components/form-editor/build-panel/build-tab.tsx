@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Kbd } from "@StryveForms/ui/components/kbd";
 import {
@@ -27,7 +28,7 @@ export function BuildTab() {
 		<div className="flex flex-col gap-3 p-3 pb-24">
 			{readOnly ? null : (
 				<Button onClick={() => openAddBlockPanel(null)} type="button">
-					<PlusIcon /> Add block
+					<PlusIcon /> {t("Add block")}
 					<Kbd className="ml-auto bg-primary-foreground/15 text-primary-foreground">
 						{MOD_KEY}K
 					</Kbd>
@@ -35,7 +36,7 @@ export function BuildTab() {
 			)}
 			<div className="flex items-center justify-between gap-2">
 				<p className="font-medium text-subtle-foreground text-xs uppercase tracking-wide">
-					Fields
+					{t("Fields")}
 				</p>
 				<span className="text-muted-foreground text-xs">
 					{properties.length}
@@ -43,7 +44,7 @@ export function BuildTab() {
 			</div>
 			{properties.length === 0 ? (
 				<p className="text-muted-foreground text-xs">
-					No fields yet. Add your first block to get started.
+					{t("No fields yet. Add your first block to get started.")}
 				</p>
 			) : (
 				<SortableContext

@@ -1,4 +1,5 @@
 import { CAPTCHA_PROVIDERS } from "@StryveForms/forms/settings";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import { Switch } from "@StryveForms/ui/components/switch";
@@ -39,11 +40,11 @@ function PasswordRow() {
 	const setPasswordMutation = useMutation(
 		trpc.form.setPassword.mutationOptions({
 			onError: (error) =>
-				toast.error("Couldn't update the password", {
+				toast.error(t("Couldn't update the password"), {
 					description: error.message,
 				}),
 			onSuccess: () => {
-				toast.success(password ? "Password set" : "Password removed");
+				toast.success(password ? t("Password set") : t("Password removed"));
 				setPassword("");
 			},
 		})
@@ -51,16 +52,16 @@ function PasswordRow() {
 
 	return (
 		<SettingsRow
-			description="Require a password to open the form."
+			description={t("Require a password to open the form.")}
 			htmlFor="form-password"
-			label="Password protect"
+			label={t("Password protect")}
 		>
 			<div className="flex items-center gap-2">
 				<Input
 					id="form-password"
 					onChange={(e) => setPassword(e.target.value)}
 					placeholder={
-						meta.hasPassword ? "Set a new password" : "No password set"
+						meta.hasPassword ? t("Set a new password") : t("No password set")
 					}
 					type="password"
 					value={password}
@@ -83,7 +84,7 @@ function PasswordRow() {
 					type="button"
 					variant="outline"
 				>
-					Set password
+					{t("Set password")}
 				</Button>
 			) : null}
 		</SettingsRow>
@@ -96,12 +97,12 @@ export function AccessSection() {
 
 	return (
 		<fieldset className="flex flex-col gap-8" disabled={readOnly}>
-			<SettingsSection title="Access & security">
+			<SettingsSection title={t("Access & security")}>
 				<PasswordRow />
 				<SettingsRow
-					description="Stop accepting responses after this date."
+					description={t("Stop accepting responses after this date.")}
 					htmlFor="closes-at"
-					label="Close date"
+					label={t("Close date")}
 				>
 					<Input
 						id="closes-at"
@@ -117,7 +118,7 @@ export function AccessSection() {
 					/>
 				</SettingsRow>
 				{settings.closesAt ? (
-					<SettingsRow htmlFor="closed-text" label="Close message">
+					<SettingsRow htmlFor="closed-text" label={t("Close message")}>
 						<Input
 							id="closed-text"
 							onChange={(e) => patch({ closedText: e.target.value })}
@@ -126,9 +127,9 @@ export function AccessSection() {
 					</SettingsRow>
 				) : null}
 				<SettingsRow
-					description="Stop accepting responses after this count."
+					description={t("Stop accepting responses after this count.")}
 					htmlFor="max-submissions"
-					label="Max submissions"
+					label={t("Max submissions")}
 				>
 					<Input
 						id="max-submissions"
@@ -146,7 +147,7 @@ export function AccessSection() {
 				{settings.maxSubmissionsCount ? (
 					<SettingsRow
 						htmlFor="max-submissions-text"
-						label="Message once the limit is reached"
+						label={t("Message once the limit is reached")}
 					>
 						<Input
 							id="max-submissions-text"
@@ -158,8 +159,8 @@ export function AccessSection() {
 					</SettingsRow>
 				) : null}
 				<SettingsRow
-					description="Protect against spam and bots."
-					label="Captcha"
+					description={t("Protect against spam and bots.")}
+					label={t("Captcha")}
 				>
 					<div className="flex items-center justify-between gap-2">
 						<Switch
@@ -169,7 +170,7 @@ export function AccessSection() {
 						/>
 						{settings.useCaptcha ? (
 							<SegmentedControl
-								ariaLabel="Captcha provider"
+								ariaLabel={t("Captcha provider")}
 								onChange={(provider) => patch({ captchaProvider: provider })}
 								options={CAPTCHA_PROVIDERS.map((provider) => ({
 									label: CAPTCHA_PROVIDER_LABELS[provider],
@@ -181,8 +182,8 @@ export function AccessSection() {
 					</div>
 				</SettingsRow>
 				<SettingsRow
-					description="Let Google and others index this form."
-					label="Allow search engine indexing"
+					description={t("Let Google and others index this form.")}
+					label={t("Allow search engine indexing")}
 				>
 					<div className="flex justify-end">
 						<Switch

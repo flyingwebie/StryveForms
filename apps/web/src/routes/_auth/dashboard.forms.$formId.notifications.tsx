@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Empty,
@@ -70,7 +71,7 @@ function RouteComponent() {
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Notification duplicated");
+				toast.success(t("Notification duplicated"));
 			},
 		})
 	);
@@ -79,7 +80,7 @@ function RouteComponent() {
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await invalidate();
-				toast.success("Notification removed");
+				toast.success(t("Notification removed"));
 				setDeleteTarget(null);
 			},
 		})
@@ -108,13 +109,15 @@ function RouteComponent() {
 		<div className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
-					<h2 className="font-semibold text-base">Email notifications</h2>
+					<h2 className="font-semibold text-base">
+						{t("Email notifications")}
+					</h2>
 					<p className="text-muted-foreground text-sm">
-						Send an email every time someone submits this form.
+						{t("Send an email every time someone submits this form.")}
 					</p>
 				</div>
 				<Button onClick={() => openEditor("new")}>
-					<MailPlusIcon /> New notification
+					<MailPlusIcon /> {t("New notification")}
 				</Button>
 			</div>
 
@@ -152,22 +155,25 @@ function RouteComponent() {
 						<EmptyMedia variant="icon">
 							<MailPlusIcon />
 						</EmptyMedia>
-						<EmptyTitle>No email notifications yet</EmptyTitle>
+						<EmptyTitle>{t("No email notifications yet")}</EmptyTitle>
 						<EmptyDescription>
-							Add one to get an email every time someone submits this form, or
-							send the respondent a confirmation.
+							{t(
+								"Add one to get an email every time someone submits this form, or send the respondent a confirmation."
+							)}
 						</EmptyDescription>
 					</EmptyHeader>
 					<EmptyContent>
 						<Button onClick={() => openEditor("new")}>
-							<MailPlusIcon /> New notification
+							<MailPlusIcon /> {t("New notification")}
 						</Button>
 					</EmptyContent>
 				</Empty>
 			)}
 
 			<ConfirmDialog
-				description="This stops this email from being sent for new submissions."
+				description={t(
+					"This stops this email from being sent for new submissions."
+				)}
 				loading={remove.isPending}
 				onConfirm={() =>
 					deleteTarget && remove.mutate({ formId, id: deleteTarget.id })
@@ -178,7 +184,7 @@ function RouteComponent() {
 					}
 				}}
 				open={Boolean(deleteTarget)}
-				title="Delete this notification?"
+				title={t("Delete this notification?")}
 			/>
 		</div>
 	);

@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { Highlight } from "@tiptap/extension-highlight";
 import { Image } from "@tiptap/extension-image";
@@ -205,7 +206,7 @@ export function RichTextEditor({
 			editable: !disabled,
 			editorProps: {
 				attributes: {
-					"aria-label": ariaLabel ?? placeholder ?? "Rich text",
+					"aria-label": ariaLabel ?? placeholder ?? t("Rich text"),
 					"aria-multiline": singleLine ? "false" : "true",
 					class: cn(
 						"prose prose-sm dark:prose-invert max-w-none px-3 py-2 outline-none",
@@ -406,7 +407,7 @@ function RichTextEditorView({
 					className="flex h-3 cursor-row-resize items-center justify-center border-t bg-muted/30 hover:bg-muted"
 					onPointerDown={handleResizeStart}
 					style={{ touchAction: "none" }}
-					title="Drag to resize"
+					title={t("Drag to resize")}
 				>
 					<div className="h-0.5 w-8 rounded-full bg-border" />
 				</div>

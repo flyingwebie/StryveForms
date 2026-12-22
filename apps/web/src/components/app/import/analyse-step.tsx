@@ -1,9 +1,11 @@
 import type { ImportPreview } from "@StryveForms/api/services/import/preview";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Progress } from "@StryveForms/ui/components/progress";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { Loader2Icon, XCircleIcon, XIcon } from "lucide-react";
 import { useEffect, useRef } from "react";
+import { dateLocale } from "@/lib/i18n";
 
 import { useTRPC } from "@/utils/trpc";
 
@@ -62,12 +64,16 @@ export default function AnalyseStep({
 		<div className="space-y-6">
 			<div>
 				<h2 className="font-semibold text-lg">
-					{failed ? "Analysis failed" : `Analysing your ${sourceName} forms…`}
+					{failed
+						? t("Analysis failed")
+						: t("Analysing your {sourceName} forms…", { sourceName })}
 				</h2>
 				<p className="text-muted-foreground text-sm">
 					{failed
-						? (errorMessage ?? "Something went wrong. Try again.")
-						: "We're reading each form's fields, files and notifications so you can review the import before anything is copied. Large accounts can take a few minutes."}
+						? (errorMessage ?? t("Something went wrong. Try again."))
+						: t(
+								"We're reading each form's fields, files and notifications so you can review the import before anything is copied. Large accounts can take a few minutes."
+							)}
 				</p>
 			</div>
 
@@ -79,7 +85,7 @@ export default function AnalyseStep({
 						) : (
 							<Loader2Icon className="size-4 animate-spin" />
 						)}
-						Forms analysed
+						{t("Forms analysed")}
 					</span>
 					<span className="text-muted-foreground tabular-nums">
 						{done} / {total}
@@ -100,18 +106,19 @@ export default function AnalyseStep({
 							// biome-ignore lint/suspicious/noArrayIndexKey: log lines are append-only and can repeat
 							key={`${index}-${entry.at}`}
 						>
-							[{new Date(entry.at).toLocaleTimeString()}] {entry.message}
+							[{new Date(entry.at).toLocaleTimeString(dateLocale())}]{" "}
+							{entry.message}
 						</div>
 					))
 				) : (
-					<div className="text-muted-foreground">Starting…</div>
+					<div className="text-muted-foreground">{t("Starting…")}</div>
 				)}
 			</div>
 
 			<div className="flex justify-end">
 				{failed ? (
 					<Button onClick={onBack} variant="outline">
-						Back
+						{t("Back")}
 					</Button>
 				) : (
 					<Button
@@ -123,7 +130,7 @@ export default function AnalyseStep({
 						variant="outline"
 					>
 						<XIcon />
-						Cancel
+						{t("Cancel")}
 					</Button>
 				)}
 			</div>

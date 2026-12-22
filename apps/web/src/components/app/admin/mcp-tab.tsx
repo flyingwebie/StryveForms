@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Switch } from "@StryveForms/ui/components/switch";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -44,21 +45,23 @@ export default function AdminMcpTab() {
 		<div className="space-y-8 pb-20">
 			<div>
 				<SettingsRow
-					description="Let AI agents connect to this instance over the Model Context Protocol."
-					label="Enable MCP server"
+					description={t(
+						"Let AI agents connect to this instance over the Model Context Protocol."
+					)}
+					label={t("Enable MCP server")}
 				>
 					<Switch
-						aria-label="Enable MCP server"
+						aria-label={t("Enable MCP server")}
 						checked={settings.data.mcpEnabled}
 						onCheckedChange={(mcpEnabled) => update.mutate({ mcpEnabled })}
 					/>
 				</SettingsRow>
 				<SettingsRow
-					description="Let members create their own API tokens for agents."
-					label="Allow personal API tokens"
+					description={t("Let members create their own API tokens for agents.")}
+					label={t("Allow personal API tokens")}
 				>
 					<Switch
-						aria-label="Allow personal API tokens"
+						aria-label={t("Allow personal API tokens")}
 						checked={settings.data.allowApiTokens}
 						onCheckedChange={(allowApiTokens) =>
 							update.mutate({ allowApiTokens })
@@ -66,11 +69,13 @@ export default function AdminMcpTab() {
 					/>
 				</SettingsRow>
 				<SettingsRow
-					description="Let connected agents create and edit forms, not just read them."
-					label="Allow write tools"
+					description={t(
+						"Let connected agents create and edit forms, not just read them."
+					)}
+					label={t("Allow write tools")}
 				>
 					<Switch
-						aria-label="Allow write tools"
+						aria-label={t("Allow write tools")}
 						checked={settings.data.allowWriteTools}
 						onCheckedChange={(allowWriteTools) =>
 							update.mutate({ allowWriteTools })
@@ -83,7 +88,9 @@ export default function AdminMcpTab() {
 				<McpInstructions serverUrl={publicInfo.data.serverUrl} />
 			) : (
 				<p className="rounded-xl border border-dashed py-8 text-center text-muted-foreground text-sm">
-					Turn on "Enable MCP server" above to see connection instructions.
+					{t(
+						'Turn on "Enable MCP server" above to see connection instructions.'
+					)}
 				</p>
 			)}
 		</div>

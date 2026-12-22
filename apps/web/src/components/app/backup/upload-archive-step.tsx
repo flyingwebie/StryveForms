@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -64,9 +65,14 @@ export default function UploadArchiveStep({
 			<div className="flex items-center gap-3">
 				<SourceLogo source="stryveforms" />
 				<div>
-					<h2 className="font-semibold text-lg">Upload a StryveForms file</h2>
+					<h2 className="font-semibold text-lg">
+						{t("Upload a StryveForms file")}
+					</h2>
 					<p className="text-muted-foreground text-sm">
-						Choose a <code>.stryve.zip</code> workspace export to restore here.
+						{tr(
+							"Choose a <0>.stryve.zip</0> workspace export to restore here.",
+							{ 0: (text) => <code>{text}</code> }
+						)}
 					</p>
 				</div>
 			</div>
@@ -114,34 +120,34 @@ export default function UploadArchiveStep({
 				</span>
 				<div className="space-y-1">
 					<p className="font-medium text-sm">
-						{fileName ?? "Drag and drop your .stryve.zip file here"}
+						{fileName ?? t("Drag and drop your .stryve.zip file here")}
 					</p>
 					{fileName ? null : (
-						<p className="text-muted-foreground text-xs">or</p>
+						<p className="text-muted-foreground text-xs">{t("or")}</p>
 					)}
 				</div>
 				{fileName ? null : (
 					<span className="inline-flex items-center gap-1.5 rounded-lg border bg-background px-3 py-1.5 font-medium text-sm shadow-xs">
 						<FolderOpenIcon className="size-4" />
-						Browse files
+						{t("Browse files")}
 					</span>
 				)}
 				<p className="text-muted-foreground text-xs">
-					Up to 2 GB · Exported from StryveForms Backups
+					{t("Up to 2 GB · Exported from StryveForms Backups")}
 				</p>
 			</button>
 
 			{uploading ? (
 				<div className="space-y-2 rounded-xl border bg-card p-4">
 					<div className="flex justify-between text-sm">
-						<span>Uploading…</span>
+						<span>{t("Uploading…")}</span>
 						<span className="text-muted-foreground tabular-nums">
 							{Math.round(progress * 100)}%
 						</span>
 					</div>
 					<Progress value={Math.round(progress * 100)} />
 					<Button onClick={cancelUpload} size="sm" variant="outline">
-						Cancel upload
+						{t("Cancel upload")}
 					</Button>
 				</div>
 			) : null}
@@ -149,7 +155,7 @@ export default function UploadArchiveStep({
 			{error ? (
 				<Alert variant="destructive">
 					<AlertTriangleIcon />
-					<AlertTitle>Upload failed</AlertTitle>
+					<AlertTitle>{t("Upload failed")}</AlertTitle>
 					<AlertDescription>{error}</AlertDescription>
 				</Alert>
 			) : null}
@@ -158,20 +164,21 @@ export default function UploadArchiveStep({
 				<InfoIcon className="mt-0.5 size-4 shrink-0 text-info" />
 				<div>
 					<p className="font-medium text-info">
-						Your file stays on this server
+						{t("Your file stays on this server")}
 					</p>
 					<p className="text-muted-foreground text-xs">
-						Nothing is uploaded anywhere else. The archive is only read locally
-						to prepare the import.
+						{t(
+							"Nothing is uploaded anywhere else. The archive is only read locally to prepare the import."
+						)}
 					</p>
 				</div>
 			</div>
 
 			<div className="flex items-center justify-between gap-3">
 				<Button onClick={onCancel} variant="outline">
-					← Back to Import
+					{t("← Back to Import")}
 				</Button>
-				<Button disabled>Continue</Button>
+				<Button disabled>{t("Continue")}</Button>
 			</div>
 		</div>
 	);

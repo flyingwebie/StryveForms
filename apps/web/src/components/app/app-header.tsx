@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Breadcrumb,
 	BreadcrumbItem,
@@ -17,20 +18,20 @@ import { useTRPC } from "@/utils/trpc";
 import ThemeToggle from "./theme-toggle";
 
 const FORM_TAB_LABELS: Record<string, string> = {
-	analytics: "Analytics",
-	integrations: "Integrations",
-	notifications: "Notifications",
-	pdf: "PDF templates",
-	share: "Share",
-	summary: "Summary",
+	analytics: t("Analytics"),
+	integrations: t("Integrations"),
+	notifications: t("Notifications"),
+	pdf: t("PDF templates"),
+	share: t("Share"),
+	summary: t("Summary"),
 };
 
 const SECTION_LABELS: Record<string, string> = {
-	admin: "Admin",
-	assistant: "Assistant",
-	import: "Import",
-	settings: "Settings",
-	templates: "Templates",
+	admin: t("Admin"),
+	assistant: t("Assistant"),
+	import: t("Import"),
+	settings: t("Settings"),
+	templates: t("Templates"),
 };
 
 const FORM_PATH_PATTERN = /^\/dashboard\/forms\/([^/]+)(?:\/([^/]+))?/;
@@ -56,21 +57,21 @@ function useBreadcrumbTrail(activeWorkspace: WorkspaceSummary | null) {
 	}
 
 	if (formId) {
-		crumbs.push({ label: "Forms", to: "/dashboard" });
+		crumbs.push({ label: t("Forms"), to: "/dashboard" });
 		crumbs.push({
-			label: formQuery.data?.title ?? "Loading…",
+			label: formQuery.data?.title ?? t("Loading…"),
 			params: { formId },
 			to: "/dashboard/forms/$formId",
 		});
 		crumbs.push({
 			label: tabSegment
 				? (FORM_TAB_LABELS[tabSegment] ?? tabSegment)
-				: "Submissions",
+				: t("Submissions"),
 		});
 	} else {
 		const [, , section] = pathname.split("/");
 		crumbs.push({
-			label: section ? (SECTION_LABELS[section] ?? "Forms") : "Forms",
+			label: section ? (SECTION_LABELS[section] ?? t("Forms")) : t("Forms"),
 		});
 	}
 

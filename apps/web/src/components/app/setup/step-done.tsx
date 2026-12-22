@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
@@ -36,10 +37,12 @@ export default function SetupStepDone() {
 			<span className="flex size-14 items-center justify-center rounded-full bg-primary-soft text-primary-soft-foreground">
 				<PartyPopperIcon className="size-6" />
 			</span>
-			<h1 className="font-display text-4xl">You're all set!</h1>
+			<h1 className="font-display text-4xl">{t("You're all set!")}</h1>
 			<p className="max-w-sm text-muted-foreground text-sm">
-				StryveForms is ready for {instance?.name ?? "your workspace"}. Invite
-				your team or bring over your existing forms.
+				{t(
+					"StryveForms is ready for {name}. Invite your team or bring over your existing forms.",
+					{ name: instance?.name ?? t("your workspace") }
+				)}
 			</p>
 			<div className="flex flex-wrap justify-center gap-2">
 				<Button
@@ -48,10 +51,10 @@ export default function SetupStepDone() {
 					}
 					variant="outline"
 				>
-					<DownloadIcon /> Import forms
+					<DownloadIcon /> {t("Import forms")}
 				</Button>
 				<Button onClick={() => navigate({ to: "/dashboard" })}>
-					<ArrowRightIcon /> Go to dashboard
+					<ArrowRightIcon /> {t("Go to dashboard")}
 				</Button>
 			</div>
 		</div>

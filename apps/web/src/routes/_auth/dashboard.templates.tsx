@@ -1,4 +1,5 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { t, tr } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -98,9 +99,11 @@ function filterByFolder<T extends { folderId: string | null }>(
 		return items;
 	}
 	if (folder === "none") {
-		return items.filter((t) => !t.folderId);
+		return items.filter((template) => !template.folderId);
 	}
-	return items.filter((t) => Boolean(t.folderId && subtree?.has(t.folderId)));
+	return items.filter((template) =>
+		Boolean(template.folderId && subtree?.has(template.folderId))
+	);
 }
 
 function filterTemplates<
@@ -134,7 +137,7 @@ function CategoryChips({
 				onClick={() => onSelect(null)}
 				variant={selected === null ? "soft" : "outline"}
 			>
-				All
+				{t("All")}
 			</Badge>
 			{categories.map((category) => (
 				<Badge
@@ -143,7 +146,7 @@ function CategoryChips({
 					onClick={() => onSelect(category)}
 					variant={selected === category ? "soft" : "outline"}
 				>
-					{category}
+					{t(category)}
 				</Badge>
 			))}
 		</div>
@@ -237,9 +240,9 @@ function MyTemplatesTab({
 					<EmptyMedia variant="icon">
 						<LayoutTemplateIcon />
 					</EmptyMedia>
-					<EmptyTitle>No templates yet</EmptyTitle>
+					<EmptyTitle>{t("No templates yet")}</EmptyTitle>
 					<EmptyDescription>
-						Save a form as a template, or create a new one from scratch.
+						{t("Save a form as a template, or create a new one from scratch.")}
 					</EmptyDescription>
 				</EmptyHeader>
 			</Empty>
@@ -326,7 +329,7 @@ function RouteComponent() {
 						workspaceId: activeWorkspaceId ?? "",
 					}),
 				});
-				toast.success("Template deleted");
+				toast.success(t("Template deleted"));
 				setDeleteTarget(null);
 			},
 		})
@@ -346,21 +349,29 @@ function RouteComponent() {
 						kind: "template",
 					}),
 				});
-				toast.success("Moved to folder");
+				toast.success(t("Moved to folder"));
 			},
 		})
 	);
 
-	const builtIn = builtInQuery.data ?? [];
-	const mine = (mineQuery.data ?? []).map((t) => ({
-		...t,
-		properties: t.properties as FormField[],
+	const builtIn = (builtInQuery.data ?? []).map((template) => ({
+		...template,
+		description: t(template.description),
+		name: t(template.name),
+	}));
+	const mine = (mineQuery.data ?? []).map((template) => ({
+		...template,
+		properties: template.properties as FormField[],
 	}));
 	const folders = foldersQuery.data ?? [];
 	const foldersById = new Map(folders.map((f) => [f.id, f]));
 
 	const mineCategories = Array.from(
-		new Set(mine.map((t) => t.category).filter((c): c is string => Boolean(c)))
+		new Set(
+			mine
+				.map((template) => template.category)
+				.filter((c): c is string => Boolean(c))
+		)
 	).sort();
 	const categories =
 		tab === "builtin" ? (builtInCategoriesQuery.data ?? []) : mineCategories;
@@ -391,17 +402,24 @@ function RouteComponent() {
 			<PageHeader
 				actions={
 					<Button onClick={() => setNewOpen(true)}>
-						<PlusIcon /> New template
+						<PlusIcon /> {t("New template")}
 					</Button>
 				}
-				description="Start from a template built by the StryveForms team, or save one of your own."
-				eyebrow={`${activeCount} template${activeCount === 1 ? "" : "s"}`}
-				title="Templates"
+				description={t(
+					"Start from a template built by the StryveForms team, or save one of your own."
+				)}
+				eyebrow={t(
+					"{activeCount, plural, one {# template} other {# templates}}",
+					{ activeCount }
+				)}
+				title={t("Templates")}
 			/>
 
 			{activeFolderHasChildren ? (
 				<p className="-mt-4 text-muted-foreground text-xs">
-					Showing templates in {activeFolder?.name} and its subfolders.
+					{t("Showing templates in {name} and its subfolders.", {
+						name: activeFolder?.name,
+					})}
 				</p>
 			) : null}
 
@@ -415,21 +433,29 @@ function RouteComponent() {
 				<div className="flex flex-wrap items-center justify-between gap-3">
 					<TabsList variant="line">
 						<TabsTrigger value="builtin">
-							Built-in{" "}
-							<span className="text-muted-foreground">{builtIn.length}</span>
+							{tr("Built-in <0>{count}</0>", {
+								0: (text) => (
+									<span className="text-muted-foreground">{text}</span>
+								),
+								count: builtIn.length,
+							})}
 						</TabsTrigger>
 						<TabsTrigger value="mine">
-							My templates{" "}
-							<span className="text-muted-foreground">{mine.length}</span>
+							{tr("My templates <0>{count}</0>", {
+								0: (text) => (
+									<span className="text-muted-foreground">{text}</span>
+								),
+								count: mine.length,
+							})}
 						</TabsTrigger>
 					</TabsList>
 					<div className="relative w-full sm:w-72">
 						<SearchIcon className="absolute top-2.5 left-2.5 size-4 text-muted-foreground" />
 						<Input
-							aria-label="Search templates"
+							aria-label={t("Search templates")}
 							className="pl-8"
 							onChange={(event) => setSearch(event.target.value)}
-							placeholder="Search templates…"
+							placeholder={t("Search templates…")}
 							value={search}
 						/>
 					</div>
@@ -511,7 +537,10 @@ function RouteComponent() {
 				/>
 			) : null}
 			<ConfirmDialog
-				description={`"${deleteTarget?.name}" will no longer be available in My templates. This can't be undone.`}
+				description={t(
+					'"{name}" will no longer be available in My templates. This can\'t be undone.',
+					{ name: deleteTarget?.name }
+				)}
 				loading={deleteTemplate.isPending}
 				onConfirm={() =>
 					deleteTarget?.id && deleteTemplate.mutate({ id: deleteTarget.id })
@@ -522,7 +551,7 @@ function RouteComponent() {
 					}
 				}}
 				open={deleteTarget !== null}
-				title="Delete this template?"
+				title={t("Delete this template?")}
 			/>
 		</PageBody>
 	);

@@ -1,6 +1,7 @@
 import type { EmailSettings } from "@StryveForms/emails/settings";
 import { DEFAULT_EMAIL_SETTINGS } from "@StryveForms/emails/settings";
 import type { TemplateContentOverrides } from "@StryveForms/emails/template-content";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Skeleton } from "@StryveForms/ui/components/skeleton";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -97,7 +98,7 @@ export default function AdminEmailsTab() {
 				});
 				setDraft(saved);
 				setDebounced(saved);
-				toast.success("Email settings saved");
+				toast.success(t("Email settings saved"));
 			},
 		})
 	);
@@ -111,7 +112,7 @@ export default function AdminEmailsTab() {
 				});
 				setContentDraft(saved);
 				setContentDebounced(saved);
-				toast.success("Email content saved");
+				toast.success(t("Email content saved"));
 			},
 		})
 	);
@@ -162,9 +163,9 @@ export default function AdminEmailsTab() {
 		<div className="grid gap-8 pb-20 lg:grid-cols-2">
 			<div className="space-y-6">
 				<p className="text-muted-foreground text-sm">
-					The design every email from this instance uses. A workspace can have
-					its own design in Settings → Email design; this one stays the default
-					for the rest.
+					{t(
+						"The design every email from this instance uses. A workspace can have its own design in Settings → Email design; this one stays the default for the rest."
+					)}
 				</p>
 				<EmailSettingsForm onChange={setDraft} value={draft} />
 				<TemplateContentEditor
@@ -176,7 +177,7 @@ export default function AdminEmailsTab() {
 					dirty={isDirty || isContentDirty}
 					leading={
 						<Button onClick={resetToDefaults} type="button" variant="ghost">
-							Reset to defaults
+							{t("Reset to defaults")}
 						</Button>
 					}
 					onDiscard={discard}

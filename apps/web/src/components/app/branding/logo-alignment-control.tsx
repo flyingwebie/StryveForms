@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import {
 	TextAlignCenterIcon,
@@ -8,9 +9,9 @@ import {
 export type LogoAlignment = "left" | "center" | "right";
 
 const OPTIONS = [
-	{ icon: TextAlignStartIcon, label: "Left", value: "left" },
-	{ icon: TextAlignCenterIcon, label: "Center", value: "center" },
-	{ icon: TextAlignEndIcon, label: "Right", value: "right" },
+	{ icon: TextAlignStartIcon, label: t("Left"), value: "left" },
+	{ icon: TextAlignCenterIcon, label: t("Center"), value: "center" },
+	{ icon: TextAlignEndIcon, label: t("Right"), value: "right" },
 ] as const;
 
 /** Left / Center / Right position of the brand logo above the form. */
@@ -23,7 +24,7 @@ export default function LogoAlignmentControl({
 }) {
 	return (
 		<div className="flex flex-col gap-1.5">
-			<span className="font-medium text-[13px]">Logo position</span>
+			<span className="font-medium text-[13px]">{t("Logo position")}</span>
 			<div className="inline-flex w-fit rounded-lg bg-secondary p-1">
 				{OPTIONS.map(({ icon: Icon, label, value: option }) => (
 					<button

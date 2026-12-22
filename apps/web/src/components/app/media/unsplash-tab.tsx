@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import {
 	Empty,
 	EmptyDescription,
@@ -28,10 +29,10 @@ type Orientation = "any" | "landscape" | "portrait" | "squarish";
 
 const SEARCH_DEBOUNCE_MS = 500;
 const ORIENTATIONS: { label: string; value: Orientation }[] = [
-	{ label: "Any orientation", value: "any" },
-	{ label: "Landscape", value: "landscape" },
-	{ label: "Portrait", value: "portrait" },
-	{ label: "Square", value: "squarish" },
+	{ label: t("Any orientation"), value: "any" },
+	{ label: t("Landscape"), value: "landscape" },
+	{ label: t("Portrait"), value: "portrait" },
+	{ label: t("Square"), value: "squarish" },
 ];
 const UNSPLASH_UTM = "?utm_source=stryveforms&utm_medium=referral";
 
@@ -52,19 +53,23 @@ function NotConfigured() {
 			<EmptyMedia variant="icon">
 				<SparklesIcon />
 			</EmptyMedia>
-			<EmptyTitle>Unsplash isn't turned on yet</EmptyTitle>
+			<EmptyTitle>{t("Unsplash isn't turned on yet")}</EmptyTitle>
 			<EmptyDescription>
-				Ask an administrator to add a free Unsplash Access Key in{" "}
-				<span className="font-medium">Admin → Images & Unsplash</span>, then
-				turn it on. Get a key at{" "}
-				<a
-					href="https://unsplash.com/developers"
-					rel="noopener"
-					target="_blank"
-				>
-					unsplash.com/developers
-				</a>
-				.
+				{tr(
+					"Ask an administrator to add a free Unsplash Access Key in <0>Admin → Images & uploads</0>, then turn it on. Get a key at <1>unsplash.com/developers</1>.",
+					{
+						0: (text) => <span className="font-medium">{text}</span>,
+						1: (text) => (
+							<a
+								href="https://unsplash.com/developers"
+								rel="noopener"
+								target="_blank"
+							>
+								{text}
+							</a>
+						),
+					}
+				)}
 			</EmptyDescription>
 		</Empty>
 	);
@@ -73,26 +78,31 @@ function NotConfigured() {
 function PhotoCredit({ photo }: { photo: UnsplashPhoto }) {
 	return (
 		<p className="truncate text-muted-foreground text-xs">
-			Photo by{" "}
-			<a
-				className="underline underline-offset-2 hover:text-foreground"
-				href={`${photo.user.profileLink}${UNSPLASH_UTM}`}
-				onClick={(e) => e.stopPropagation()}
-				rel="noopener"
-				target="_blank"
-			>
-				{photo.user.name}
-			</a>{" "}
-			on{" "}
-			<a
-				className="underline underline-offset-2 hover:text-foreground"
-				href={`https://unsplash.com/${UNSPLASH_UTM}`}
-				onClick={(e) => e.stopPropagation()}
-				rel="noopener"
-				target="_blank"
-			>
-				Unsplash
-			</a>
+			{tr("Photo by <0>{name}</0> on <1>Unsplash</1>", {
+				0: (text) => (
+					<a
+						className="underline underline-offset-2 hover:text-foreground"
+						href={`${photo.user.profileLink}${UNSPLASH_UTM}`}
+						onClick={(e) => e.stopPropagation()}
+						rel="noopener"
+						target="_blank"
+					>
+						{text}
+					</a>
+				),
+				name: photo.user.name,
+				1: (text) => (
+					<a
+						className="underline underline-offset-2 hover:text-foreground"
+						href={`https://unsplash.com/${UNSPLASH_UTM}`}
+						onClick={(e) => e.stopPropagation()}
+						rel="noopener"
+						target="_blank"
+					>
+						{text}
+					</a>
+				),
+			})}
 		</p>
 	);
 }
@@ -155,7 +165,7 @@ export function UnsplashTab({
 					<Input
 						className="pl-8"
 						onChange={(e) => setQuery(e.target.value)}
-						placeholder="Search free photos…"
+						placeholder={t("Search free photos…")}
 						value={query}
 					/>
 				</div>
@@ -178,8 +188,9 @@ export function UnsplashTab({
 			</div>
 
 			<p className="text-muted-foreground text-xs">
-				Free photos from Unsplash. The photographer credit is added
-				automatically.
+				{t(
+					"Free photos from Unsplash. The photographer credit is added automatically."
+				)}
 			</p>
 
 			<UnsplashResults onPick={pick} query={debouncedQuery} search={search} />
@@ -206,9 +217,9 @@ function UnsplashResults({
 				<EmptyMedia variant="icon">
 					<SearchIcon />
 				</EmptyMedia>
-				<EmptyTitle>Search for a photo</EmptyTitle>
+				<EmptyTitle>{t("Search for a photo")}</EmptyTitle>
 				<EmptyDescription>
-					Try "office", "nature", or "abstract background".
+					{t('Try "office", "nature", or "abstract background".')}
 				</EmptyDescription>
 			</Empty>
 		);
@@ -231,8 +242,8 @@ function UnsplashResults({
 				<EmptyMedia variant="icon">
 					<SearchIcon />
 				</EmptyMedia>
-				<EmptyTitle>No photos found</EmptyTitle>
-				<EmptyDescription>Try a different search term.</EmptyDescription>
+				<EmptyTitle>{t("No photos found")}</EmptyTitle>
+				<EmptyDescription>{t("Try a different search term.")}</EmptyDescription>
 			</Empty>
 		);
 	}

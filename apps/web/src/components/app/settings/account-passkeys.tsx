@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Dialog,
@@ -22,10 +23,10 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { FingerprintIcon, PlusIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-
 import ConfirmDialog from "@/components/app/confirm-dialog";
 import { SettingsSection } from "@/components/app/settings-shell";
 import { authClient } from "@/lib/auth-client";
+import { dateLocale } from "@/lib/i18n";
 
 interface PasskeyRow {
 	aaguid?: string | null;
@@ -42,7 +43,7 @@ function useListPasskeys() {
 		queryFn: async () => {
 			const { data, error } = await authClient.passkey.listUserPasskeys();
 			if (error) {
-				throw new Error(error.message || "Couldn't load passkeys");
+				throw new Error(error.message || t("Couldn't load passkeys"));
 			}
 			return (data ?? []) as PasskeyRow[];
 		},
@@ -55,14 +56,14 @@ function passkeyLabel(passkey: PasskeyRow): string {
 	return (
 		passkey.name?.trim() ||
 		getAuthenticatorName(passkey.aaguid ?? undefined) ||
-		"Passkey"
+		t("Passkey")
 	);
 }
 
 function deviceTypeLabel(deviceType: string): string {
 	return deviceType === "multiDevice"
-		? "Synced across your devices"
-		: "This device only";
+		? t("Synced across your devices")
+		: t("This device only");
 }
 
 /** Names a new passkey, then runs the browser's WebAuthn registration ceremony. */
@@ -88,18 +89,19 @@ function AddPasskeyDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="rounded-xl">
 				<DialogHeader>
-					<DialogTitle>Add a passkey</DialogTitle>
+					<DialogTitle>{t("Add a passkey")}</DialogTitle>
 					<DialogDescription>
-						Your browser or device will ask you to confirm with your
-						fingerprint, face, PIN, or a security key.
+						{t(
+							"Your browser or device will ask you to confirm with your fingerprint, face, PIN, or a security key."
+						)}
 					</DialogDescription>
 				</DialogHeader>
 				<div className="space-y-2">
-					<Label htmlFor="passkey-name">Name</Label>
+					<Label htmlFor="passkey-name">{t("Name")}</Label>
 					<Input
 						id="passkey-name"
 						onChange={(event) => setName(event.target.value)}
-						placeholder="e.g. My laptop"
+						placeholder={t("e.g. My laptop")}
 						value={name}
 					/>
 				</div>
@@ -113,16 +115,16 @@ function AddPasskeyDialog({
 							});
 							setBusy(false);
 							if (error) {
-								toast.error(error.message || "Couldn't add that passkey");
+								toast.error(error.message || t("Couldn't add that passkey"));
 								return;
 							}
 							onOpenChange(false);
 							onAdded();
-							toast.success("Passkey added");
+							toast.success(t("Passkey added"));
 						}}
 						type="button"
 					>
-						{busy ? "Waiting for your device…" : "Continue"}
+						{busy ? t("Waiting for your device…") : t("Continue")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -155,10 +157,10 @@ function RenamePasskeyDialog({
 		<Dialog onOpenChange={onOpenChange} open={open}>
 			<DialogContent className="rounded-xl">
 				<DialogHeader>
-					<DialogTitle>Rename passkey</DialogTitle>
+					<DialogTitle>{t("Rename passkey")}</DialogTitle>
 				</DialogHeader>
 				<div className="space-y-2">
-					<Label htmlFor="passkey-rename">Name</Label>
+					<Label htmlFor="passkey-rename">{t("Name")}</Label>
 					<Input
 						id="passkey-rename"
 						onChange={(event) => setName(event.target.value)}
@@ -179,7 +181,7 @@ function RenamePasskeyDialog({
 							});
 							setBusy(false);
 							if (error) {
-								toast.error(error.message || "Couldn't rename that passkey");
+								toast.error(error.message || t("Couldn't rename that passkey"));
 								return;
 							}
 							onOpenChange(false);
@@ -187,7 +189,7 @@ function RenamePasskeyDialog({
 						}}
 						type="button"
 					>
-						{busy ? "Saving…" : "Save"}
+						{busy ? t("Saving…") : t("Save")}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
@@ -209,12 +211,14 @@ export default function AccountPasskeysCard() {
 
 	return (
 		<SettingsSection
-			description="Sign in without a password using Face ID, Touch ID, or a security key."
+			description={t(
+				"Sign in without a password using Face ID, Touch ID, or a security key."
+			)}
 			title={
 				<span className="flex items-center justify-between gap-3">
-					Passkeys
+					{t("Passkeys")}
 					<Button onClick={() => setAddOpen(true)} size="sm" type="button">
-						<PlusIcon /> Add passkey
+						<PlusIcon /> {t("Add passkey")}
 					</Button>
 				</span>
 			}
@@ -224,9 +228,9 @@ export default function AccountPasskeysCard() {
 					<Table>
 						<TableHeader>
 							<TableRow>
-								<TableHead>Name</TableHead>
-								<TableHead>Created</TableHead>
-								<TableHead>Last used</TableHead>
+								<TableHead>{t("Name")}</TableHead>
+								<TableHead>{t("Created")}</TableHead>
+								<TableHead>{t("Last used")}</TableHead>
 								<TableHead className="w-28" />
 							</TableRow>
 						</TableHeader>
@@ -238,7 +242,9 @@ export default function AccountPasskeysCard() {
 										{passkeyLabel(passkey)}
 									</TableCell>
 									<TableCell className="text-muted-foreground">
-										{new Date(passkey.createdAt).toLocaleDateString()}
+										{new Date(passkey.createdAt).toLocaleDateString(
+											dateLocale()
+										)}
 									</TableCell>
 									<TableCell className="text-muted-foreground">
 										{deviceTypeLabel(passkey.deviceType)}
@@ -249,7 +255,7 @@ export default function AccountPasskeysCard() {
 											size="sm"
 											variant="ghost"
 										>
-											Rename
+											{t("Rename")}
 										</Button>
 										<Button
 											className="text-destructive hover:bg-destructive/10 hover:text-destructive"
@@ -257,7 +263,7 @@ export default function AccountPasskeysCard() {
 											size="sm"
 											variant="ghost"
 										>
-											Delete
+											{t("Delete")}
 										</Button>
 									</TableCell>
 								</TableRow>
@@ -266,7 +272,9 @@ export default function AccountPasskeysCard() {
 					</Table>
 				) : (
 					<p className="text-muted-foreground text-sm">
-						No passkeys yet. Add one to sign in without typing your password.
+						{t(
+							"No passkeys yet. Add one to sign in without typing your password."
+						)}
 					</p>
 				)}
 			</div>
@@ -283,7 +291,14 @@ export default function AccountPasskeysCard() {
 				passkey={renameTarget}
 			/>
 			<ConfirmDialog
-				description={`You won't be able to sign in with "${deleteTarget ? passkeyLabel(deleteTarget) : "this passkey"}" anymore. Your password (and other passkeys) still work.`}
+				description={t(
+					'You won\'t be able to sign in with "{value}" anymore. Your password (and other passkeys) still work.',
+					{
+						value: deleteTarget
+							? passkeyLabel(deleteTarget)
+							: t("this passkey"),
+					}
+				)}
 				loading={deleting}
 				onConfirm={async () => {
 					if (!deleteTarget) {
@@ -295,16 +310,16 @@ export default function AccountPasskeysCard() {
 					});
 					setDeleting(false);
 					if (error) {
-						toast.error(error.message || "Couldn't delete that passkey");
+						toast.error(error.message || t("Couldn't delete that passkey"));
 						return;
 					}
 					setDeleteTarget(null);
 					invalidate();
-					toast.success("Passkey deleted");
+					toast.success(t("Passkey deleted"));
 				}}
 				onOpenChange={(open) => !open && setDeleteTarget(null)}
 				open={deleteTarget !== null}
-				title="Delete this passkey?"
+				title={t("Delete this passkey?")}
 			/>
 		</SettingsSection>
 	);

@@ -1,4 +1,5 @@
 import { VISIBILITIES } from "@StryveForms/forms/settings";
+import { t } from "@StryveForms/i18n/t";
 import {
 	AlertDialog,
 	AlertDialogAction,
@@ -109,17 +110,21 @@ export function StatusControl() {
 					<AlertDialogHeader>
 						<AlertDialogTitle>
 							{pending === "draft"
-								? "Unpublish this form?"
-								: "Close this form?"}
+								? t("Unpublish this form?")
+								: t("Close this form?")}
 						</AlertDialogTitle>
 						<AlertDialogDescription>
 							{pending === "draft"
-								? "The form will be hidden from respondents and stop accepting new submissions until you publish it again."
-								: "The form will stop accepting new submissions. The public page stays reachable, showing your closed message if you set one."}
+								? t(
+										"The form will be hidden from respondents and stop accepting new submissions until you publish it again."
+									)
+								: t(
+										"The form will stop accepting new submissions. The public page stays reachable, showing your closed message if you set one."
+									)}
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>{t("Cancel")}</AlertDialogCancel>
 						<AlertDialogAction
 							onClick={() => {
 								if (pending) {
@@ -128,7 +133,7 @@ export function StatusControl() {
 								setPending(null);
 							}}
 						>
-							{pending === "draft" ? "Unpublish" : "Close form"}
+							{pending === "draft" ? t("Unpublish") : t("Close form")}
 						</AlertDialogAction>
 					</AlertDialogFooter>
 				</AlertDialogContent>

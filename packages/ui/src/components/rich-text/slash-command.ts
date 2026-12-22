@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import type { Editor, Range } from "@tiptap/core";
 import { Extension } from "@tiptap/core";
 import { PluginKey } from "@tiptap/pm/state";
@@ -56,110 +57,110 @@ export function slashCommandItems(options: {
 }): SlashCommandItem[] {
 	const items: SlashCommandItem[] = [
 		{
-			description: "Plain paragraph",
+			description: t("Plain paragraph"),
 			icon: Pilcrow,
 			id: "paragraph",
-			label: "Text",
+			label: t("Text"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().setParagraph().run()
 				),
 		},
 		{
-			description: "Big section heading",
+			description: t("Big section heading"),
 			icon: Heading1,
 			id: "heading1",
-			label: "Heading 1",
+			label: t("Heading 1"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().toggleHeading({ level: 1 }).run()
 				),
 		},
 		{
-			description: "Medium section heading",
+			description: t("Medium section heading"),
 			icon: Heading2,
 			id: "heading2",
-			label: "Heading 2",
+			label: t("Heading 2"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().toggleHeading({ level: 2 }).run()
 				),
 		},
 		{
-			description: "Small section heading",
+			description: t("Small section heading"),
 			icon: Heading3,
 			id: "heading3",
-			label: "Heading 3",
+			label: t("Heading 3"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().toggleHeading({ level: 3 }).run()
 				),
 		},
 		{
-			description: "Simple bulleted list",
+			description: t("Simple bulleted list"),
 			icon: List,
 			id: "bulletList",
-			label: "Bullet list",
+			label: t("Bullet list"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().toggleBulletList().run()
 				),
 		},
 		{
-			description: "List with numbers",
+			description: t("List with numbers"),
 			icon: ListOrdered,
 			id: "orderedList",
-			label: "Numbered list",
+			label: t("Numbered list"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().toggleOrderedList().run()
 				),
 		},
 		{
-			description: "Checkboxes you can tick off",
+			description: t("Checkboxes you can tick off"),
 			icon: ListChecks,
 			id: "taskList",
-			label: "Task list",
+			label: t("Task list"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().toggleTaskList().run()
 				),
 		},
 		{
-			description: "Capture a quote",
+			description: t("Capture a quote"),
 			icon: Quote,
 			id: "blockquote",
-			label: "Quote",
+			label: t("Quote"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().toggleBlockquote().run()
 				),
 		},
 		{
-			description: "Monospace code block",
+			description: t("Monospace code block"),
 			icon: SquareCode,
 			id: "codeBlock",
-			label: "Code block",
+			label: t("Code block"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().toggleCodeBlock().run()
 				),
 		},
 		{
-			description: "Horizontal divider line",
+			description: t("Horizontal divider line"),
 			icon: Minus,
 			id: "divider",
-			label: "Divider",
+			label: t("Divider"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e.chain().focus().setHorizontalRule().run()
 				),
 		},
 		{
-			description: "Insert a 3×3 table",
+			description: t("Insert a 3×3 table"),
 			icon: TableIcon,
 			id: "table",
-			label: "Table",
+			label: t("Table"),
 			run: (editor, range) =>
 				applyBlock(editor, range, (e) =>
 					e
@@ -173,10 +174,10 @@ export function slashCommandItems(options: {
 	if (options.onImageUpload) {
 		const { onImageUpload } = options;
 		items.push({
-			description: "Upload an image",
+			description: t("Upload an image"),
 			icon: ImageIcon,
 			id: "image",
-			label: "Image",
+			label: t("Image"),
 			run: (editor, range) => applyBlock(editor, range, () => onImageUpload()),
 		});
 	}

@@ -1,4 +1,5 @@
 import { languageName } from "@StryveForms/forms/localization";
+import { appLocale, t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	NativeSelect,
@@ -44,7 +45,7 @@ export function CanvasToolbar() {
 					type="button"
 					variant={canvasMode === "edit" ? "secondary" : "ghost"}
 				>
-					Edit
+					{t("Edit")}
 				</Button>
 				<Button
 					className="rounded-md px-3"
@@ -53,7 +54,7 @@ export function CanvasToolbar() {
 					type="button"
 					variant={canvasMode === "preview" ? "secondary" : "ghost"}
 				>
-					Preview
+					{t("Preview")}
 				</Button>
 			</div>
 			<div className="flex items-center gap-0.5 rounded-lg border bg-subtle p-0.5">
@@ -61,7 +62,7 @@ export function CanvasToolbar() {
 					className="rounded-md"
 					onClick={() => setPreviewWidth("desktop")}
 					size="icon-sm"
-					title="Desktop width"
+					title={t("Desktop width")}
 					type="button"
 					variant={previewWidth === "desktop" ? "secondary" : "ghost"}
 				>
@@ -71,7 +72,7 @@ export function CanvasToolbar() {
 					className="rounded-md"
 					onClick={() => setPreviewWidth("mobile")}
 					size="icon-sm"
-					title="Mobile width"
+					title={t("Mobile width")}
 					type="button"
 					variant={previewWidth === "mobile" ? "secondary" : "ghost"}
 				>
@@ -99,14 +100,14 @@ export function CanvasToolbar() {
 			) : null}
 			{canvasMode === "preview" && translated.length > 0 ? (
 				<NativeSelect
-					aria-label="Preview language"
+					aria-label={t("Preview language")}
 					onChange={(event) => setPreviewLanguage(event.target.value)}
 					size="sm"
 					value={state.previewLanguage ?? language}
 				>
 					{[language, ...translated].map((code) => (
 						<NativeSelectOption key={code} value={code}>
-							{languageName(code, "en")}
+							{languageName(code, appLocale())}
 						</NativeSelectOption>
 					))}
 				</NativeSelect>
@@ -123,9 +124,9 @@ const SCHEMES: {
 }[] = [
 	{
 		icon: SunMoonIcon,
-		label: "Preview: form's dark mode setting",
+		label: t("Preview: form's dark mode setting"),
 		value: "auto",
 	},
-	{ icon: SunIcon, label: "Preview in light mode", value: "light" },
-	{ icon: MoonIcon, label: "Preview in dark mode", value: "dark" },
+	{ icon: SunIcon, label: t("Preview in light mode"), value: "light" },
+	{ icon: MoonIcon, label: t("Preview in dark mode"), value: "dark" },
 ];

@@ -10,6 +10,7 @@ import {
 	type SocialNetworkId,
 	socialIconPath,
 } from "@StryveForms/emails/social";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -61,7 +62,7 @@ function loadImage(file: File): Promise<HTMLImageElement> {
 		const image = new Image();
 		image.onload = () => resolve(image);
 		image.onerror = () =>
-			reject(new Error("That file couldn't be read as an image."));
+			reject(new Error(t("That file couldn't be read as an image.")));
 		image.src = url;
 	}).finally(() => URL.revokeObjectURL(url)) as Promise<HTMLImageElement>;
 }
@@ -77,7 +78,7 @@ async function toSquarePng(file: File): Promise<File> {
 	canvas.height = ICON_PX;
 	const context = canvas.getContext("2d");
 	if (!context) {
-		throw new Error("Your browser couldn't process the image.");
+		throw new Error(t("Your browser couldn't process the image."));
 	}
 	const width = image.naturalWidth || ICON_PX;
 	const height = image.naturalHeight || ICON_PX;
@@ -95,7 +96,7 @@ async function toSquarePng(file: File): Promise<File> {
 		canvas.toBlob(resolve, "image/png")
 	);
 	if (!blob) {
-		throw new Error("Your browser couldn't process the image.");
+		throw new Error(t("Your browser couldn't process the image."));
 	}
 	return new File([blob], "social-icon.png", { type: "image/png" });
 }
@@ -128,7 +129,7 @@ function IconUpload({
 			const url = await uploadAsset(await toSquarePng(file));
 			onChange({ iconUrl: url });
 		} catch (error) {
-			toast.error(error instanceof Error ? error.message : "Upload failed");
+			toast.error(error instanceof Error ? error.message : t("Upload failed"));
 		} finally {
 			setUploading(false);
 		}
@@ -157,7 +158,7 @@ function IconUpload({
 				variant="outline"
 			>
 				{uploading ? <Loader2Icon className="animate-spin" /> : <ImageUpIcon />}
-				{link.iconUrl ? "Replace icon" : "Upload icon"}
+				{link.iconUrl ? t("Replace icon") : t("Upload icon")}
 			</Button>
 			{link.iconUrl ? (
 				<Button
@@ -166,12 +167,13 @@ function IconUpload({
 					type="button"
 					variant="ghost"
 				>
-					Use the default icon
+					{t("Use the default icon")}
 				</Button>
 			) : null}
 			<p className="w-full text-subtle-foreground text-xs">
-				PNG, JPG or SVG. It's turned into a square PNG, because most email apps
-				don't show SVG.
+				{t(
+					"PNG, JPG or SVG. It's turned into a square PNG, because most email apps don't show SVG."
+				)}
 			</p>
 		</div>
 	);
@@ -233,7 +235,7 @@ export function SocialLinkRow({
 					value={link.network}
 				>
 					<SelectTrigger
-						aria-label={`Type of link ${position}`}
+						aria-label={t("Type of link {position}", { position })}
 						className="w-32 shrink-0"
 					>
 						<SelectValue />
@@ -247,7 +249,7 @@ export function SocialLinkRow({
 					</SelectContent>
 				</Select>
 				<Input
-					aria-label={`Label of link ${position}`}
+					aria-label={t("Label of link {position}", { position })}
 					className="min-w-0 flex-1"
 					onChange={(e) => onChange({ label: e.target.value })}
 					placeholder={networkLabel(link.network)}
@@ -255,7 +257,7 @@ export function SocialLinkRow({
 				/>
 				<div className="flex shrink-0">
 					<Button
-						aria-label={`Move link ${position} up`}
+						aria-label={t("Move link {position} up", { position })}
 						disabled={index === 0}
 						onClick={() => onMove(-1)}
 						size="icon-sm"
@@ -265,7 +267,7 @@ export function SocialLinkRow({
 						<ArrowUpIcon />
 					</Button>
 					<Button
-						aria-label={`Move link ${position} down`}
+						aria-label={t("Move link {position} down", { position })}
 						disabled={index === count - 1}
 						onClick={() => onMove(1)}
 						size="icon-sm"
@@ -275,7 +277,7 @@ export function SocialLinkRow({
 						<ArrowDownIcon />
 					</Button>
 					<Button
-						aria-label={`Remove link ${position}`}
+						aria-label={t("Remove link {position}", { position })}
 						onClick={onRemove}
 						size="icon-sm"
 						type="button"
@@ -288,14 +290,14 @@ export function SocialLinkRow({
 			<div className="pl-9">
 				<Input
 					aria-invalid={status === "invalid"}
-					aria-label={`URL of link ${position}`}
+					aria-label={t("URL of link {position}", { position })}
 					onBlur={() => {
 						if (!networkIsManual && link.network !== "custom" && trimmedUrl) {
 							onChange({ network: detectSocialNetwork(trimmedUrl) });
 						}
 					}}
 					onChange={(e) => onChange({ url: e.target.value })}
-					placeholder="https://… , a handle or an email address"
+					placeholder={t("https://… , a handle or an email address")}
 					value={link.url}
 				/>
 			</div>
@@ -304,12 +306,14 @@ export function SocialLinkRow({
 			) : null}
 			{status === "invalid" ? (
 				<p className="pl-9 text-destructive text-xs">
-					Enter a valid URL (we'll add https:// for you if you leave it off).
+					{t(
+						"Enter a valid URL (we'll add https:// for you if you leave it off)."
+					)}
 				</p>
 			) : null}
 			{status === "empty" ? (
 				<p className="pl-9 text-subtle-foreground text-xs italic">
-					Empty — this row is removed automatically when you save.
+					{t("Empty — this row is removed automatically when you save.")}
 				</p>
 			) : null}
 		</div>

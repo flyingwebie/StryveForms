@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { FileArchiveIcon, Loader2Icon } from "lucide-react";
 import { useRef, useState } from "react";
@@ -72,13 +73,13 @@ export default function BackupFileDrop({
 				)}
 				<span className="font-medium text-sm">
 					{uploading
-						? `Uploading ${fileName ?? "file"}…`
-						: (fileName ?? "Choose a .stryve-backup file")}
+						? t("Uploading {fileName}…", { fileName: fileName ?? t("file") })
+						: (fileName ?? t("Choose a .stryve-backup file"))}
 				</span>
 				<span className="text-muted-foreground text-xs">
 					{uploading
-						? "Keep this page open until the upload finishes."
-						: "Click to browse, or drag the file here."}
+						? t("Keep this page open until the upload finishes.")
+						: t("Click to browse, or drag the file here.")}
 				</span>
 			</button>
 		</>

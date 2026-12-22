@@ -5,6 +5,7 @@ import {
 } from "@StryveForms/api/services/pdf/model";
 import { type FormField, fieldOptions } from "@StryveForms/forms/types";
 import { isFileField } from "@StryveForms/forms/values";
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import {
 	Field,
@@ -26,10 +27,10 @@ import { useRef } from "react";
 import { apiBase } from "@/lib/api-url";
 
 export const META_LABELS: Record<(typeof PDF_META_KEYS)[number], string> = {
-	form_title: "Form title",
-	generated_at: "Date generated",
-	submission_id: "Submission id",
-	submitted_at: "Submitted at",
+	form_title: t("Form title"),
+	generated_at: t("Date generated"),
+	submission_id: t("Submission ID"),
+	submitted_at: t("Submitted at"),
 };
 
 /** Zone types with no concept of font/colour/alignment: their own section covers everything that applies. */
@@ -45,7 +46,7 @@ type Patch = (patch: Partial<PdfZone>) => void;
 function FieldSelect({
 	fields,
 	onChange,
-	placeholder = "Choose a field",
+	placeholder = t("Choose a field"),
 	value,
 }: {
 	fields: FormField[];
@@ -84,7 +85,7 @@ function FieldAnswerFields({
 }) {
 	return (
 		<Field>
-			<FieldLabel>Field</FieldLabel>
+			<FieldLabel>{t("Field")}</FieldLabel>
 			<FieldSelect
 				fields={fields}
 				onChange={(fieldId) => onChange({ fieldId })}
@@ -105,17 +106,18 @@ function StaticTextFields({
 }) {
 	return (
 		<Field>
-			<FieldLabel>Text</FieldLabel>
+			<FieldLabel>{t("Text")}</FieldLabel>
 			<RichTextEditor
 				mentions={fields.map((f) => ({ id: f.id, label: f.name }))}
 				onChange={(html) => onChange({ content: html })}
-				placeholder="Static text…"
+				placeholder={t("Static text…")}
 				toolbar="none"
 				value={zone.content ?? ""}
 			/>
 			<FieldDescription>
-				Type "@" to insert an answer as a chip — it's replaced with the real
-				value when the PDF is generated.
+				{t(
+					'Type "@" to insert an answer as a chip — it\'s replaced with the real value when the PDF is generated.'
+				)}
 			</FieldDescription>
 		</Field>
 	);
@@ -124,7 +126,7 @@ function StaticTextFields({
 function MetaFields({ onChange, zone }: { onChange: Patch; zone: PdfZone }) {
 	return (
 		<Field>
-			<FieldLabel>Shows</FieldLabel>
+			<FieldLabel>{t("Shows")}</FieldLabel>
 			<Select
 				items={PDF_META_KEYS.map((key) => ({
 					label: META_LABELS[key],
@@ -164,7 +166,7 @@ function CheckboxFields({
 	return (
 		<>
 			<Field>
-				<FieldLabel>Field</FieldLabel>
+				<FieldLabel>{t("Field")}</FieldLabel>
 				<FieldSelect
 					fields={fields}
 					onChange={(fieldId) => onChange({ fieldId })}
@@ -173,7 +175,7 @@ function CheckboxFields({
 			</Field>
 			{hasOptions && field ? (
 				<Field>
-					<FieldLabel>Checked when the answer is</FieldLabel>
+					<FieldLabel>{t("Checked when the answer is")}</FieldLabel>
 					<Select
 						items={fieldOptions(field).map((o) => ({
 							label: o.name,
@@ -185,7 +187,7 @@ function CheckboxFields({
 						value={zone.checkboxValue ?? ""}
 					>
 						<SelectTrigger className="w-full">
-							<SelectValue placeholder="Choose an option" />
+							<SelectValue placeholder={t("Choose an option")} />
 						</SelectTrigger>
 						<SelectContent>
 							{fieldOptions(field).map((o) => (
@@ -212,11 +214,11 @@ function SignatureFields({
 }) {
 	return (
 		<Field>
-			<FieldLabel>Signature field</FieldLabel>
+			<FieldLabel>{t("Signature field")}</FieldLabel>
 			<FieldSelect
 				fields={fields.filter((f) => f.type === "signature")}
 				onChange={(fieldId) => onChange({ fieldId })}
-				placeholder="Choose a signature field"
+				placeholder={t("Choose a signature field")}
 				value={zone.fieldId ?? ""}
 			/>
 		</Field>
@@ -264,11 +266,11 @@ function ImageFields({
 	return (
 		<>
 			<Field>
-				<FieldLabel>Source</FieldLabel>
+				<FieldLabel>{t("Source")}</FieldLabel>
 				<Select
 					items={[
-						{ label: "Upload a fixed image", value: "fixed" },
-						{ label: "From a field's upload", value: "field" },
+						{ label: t("Upload a fixed image"), value: "fixed" },
+						{ label: t("From a field's upload"), value: "field" },
 					]}
 					onValueChange={(value) =>
 						onChange(
@@ -283,18 +285,19 @@ function ImageFields({
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value="fixed">Upload a fixed image</SelectItem>
-						<SelectItem value="field">From a field's upload</SelectItem>
+						<SelectItem value="fixed">{t("Upload a fixed image")}</SelectItem>
+						<SelectItem value="field">{t("From a field's upload")}</SelectItem>
 					</SelectContent>
 				</Select>
 				<FieldDescription>
-					A fixed picture (e.g. a logo), or the file the respondent uploaded or
-					signed.
+					{t(
+						"A fixed picture (e.g. a logo), or the file the respondent uploaded or signed."
+					)}
 				</FieldDescription>
 			</Field>
 			{fromField ? (
 				<Field>
-					<FieldLabel>Field</FieldLabel>
+					<FieldLabel>{t("Field")}</FieldLabel>
 					<FieldSelect
 						fields={fields.filter((f) => isFileField(f))}
 						onChange={(fieldId) => onChange({ fieldId: fieldId ?? "" })}
@@ -303,7 +306,7 @@ function ImageFields({
 				</Field>
 			) : (
 				<Field>
-					<FieldLabel>Image</FieldLabel>
+					<FieldLabel>{t("Image")}</FieldLabel>
 					<Input
 						accept="image/*"
 						onChange={handleImageUpload}
@@ -333,28 +336,29 @@ function LinkFields({
 	return (
 		<>
 			<Field>
-				<FieldLabel>Link text</FieldLabel>
+				<FieldLabel>{t("Link text")}</FieldLabel>
 				<RichTextEditor
 					mentions={fields.map((f) => ({ id: f.id, label: f.name }))}
 					onChange={(html) => onChange({ content: html })}
-					placeholder="Click here…"
+					placeholder={t("Click here…")}
 					toolbar="none"
 					value={zone.content ?? ""}
 				/>
 				<FieldDescription>
-					What the link says. Leave blank to show the URL itself.
+					{t("What the link says. Leave blank to show the URL itself.")}
 				</FieldDescription>
 			</Field>
 			<Field>
-				<FieldLabel>URL</FieldLabel>
+				<FieldLabel>{t("URL")}</FieldLabel>
 				<Input
 					onChange={(e) => onChange({ linkUrl: e.target.value })}
 					placeholder="https://example.com"
 					value={zone.linkUrl ?? ""}
 				/>
 				<FieldDescription>
-					Where it goes when clicked in a PDF viewer. Only http(s), mailto and
-					tel links are made clickable.
+					{t(
+						"Where it goes when clicked in a PDF viewer. Only http(s), mailto and tel links are made clickable."
+					)}
 				</FieldDescription>
 			</Field>
 		</>
@@ -365,7 +369,7 @@ function LineFields({ onChange, zone }: { onChange: Patch; zone: PdfZone }) {
 	return (
 		<div className="grid grid-cols-2 gap-3">
 			<Field>
-				<FieldLabel>Colour</FieldLabel>
+				<FieldLabel>{t("Colour")}</FieldLabel>
 				<Input
 					className="h-9 w-full p-1"
 					onChange={(e) => onChange({ strokeColor: e.target.value })}
@@ -374,7 +378,7 @@ function LineFields({ onChange, zone }: { onChange: Patch; zone: PdfZone }) {
 				/>
 			</Field>
 			<Field>
-				<FieldLabel>Thickness</FieldLabel>
+				<FieldLabel>{t("Thickness")}</FieldLabel>
 				<Input
 					max={20}
 					min={0.5}
@@ -394,7 +398,7 @@ function RectFields({ onChange, zone }: { onChange: Patch; zone: PdfZone }) {
 	return (
 		<div className="grid grid-cols-2 gap-3">
 			<Field>
-				<FieldLabel>Fill colour</FieldLabel>
+				<FieldLabel>{t("Fill colour")}</FieldLabel>
 				<Input
 					className="h-9 w-full p-1"
 					onChange={(e) => onChange({ fillColor: e.target.value })}
@@ -403,7 +407,7 @@ function RectFields({ onChange, zone }: { onChange: Patch; zone: PdfZone }) {
 				/>
 			</Field>
 			<Field>
-				<FieldLabel>Fill opacity</FieldLabel>
+				<FieldLabel>{t("Fill opacity")}</FieldLabel>
 				<Input
 					max={1}
 					min={0}
@@ -414,7 +418,7 @@ function RectFields({ onChange, zone }: { onChange: Patch; zone: PdfZone }) {
 				/>
 			</Field>
 			<Field>
-				<FieldLabel>Border colour</FieldLabel>
+				<FieldLabel>{t("Border colour")}</FieldLabel>
 				<Input
 					className="h-9 w-full p-1"
 					onChange={(e) => onChange({ strokeColor: e.target.value })}
@@ -423,7 +427,7 @@ function RectFields({ onChange, zone }: { onChange: Patch; zone: PdfZone }) {
 				/>
 			</Field>
 			<Field>
-				<FieldLabel>Border width</FieldLabel>
+				<FieldLabel>{t("Border width")}</FieldLabel>
 				<Input
 					max={20}
 					min={0}
@@ -434,7 +438,7 @@ function RectFields({ onChange, zone }: { onChange: Patch; zone: PdfZone }) {
 				/>
 			</Field>
 			<Field className="col-span-2">
-				<FieldLabel>Corner radius</FieldLabel>
+				<FieldLabel>{t("Corner radius")}</FieldLabel>
 				<Input
 					max={100}
 					min={0}
@@ -458,16 +462,18 @@ function QrCodeFields({
 }) {
 	return (
 		<Field>
-			<FieldLabel>Encoded text or URL</FieldLabel>
+			<FieldLabel>{t("Encoded text or URL")}</FieldLabel>
 			<RichTextEditor
 				mentions={fields.map((f) => ({ id: f.id, label: f.name }))}
 				onChange={(html) => onChange({ content: html })}
-				placeholder="https://example.com or @ an answer"
+				placeholder={t("https://example.com or @ an answer")}
 				toolbar="none"
 				value={zone.content ?? ""}
 			/>
 			<FieldDescription>
-				What the QR code decodes to when scanned. Type "@" to insert an answer.
+				{t(
+					'What the QR code decodes to when scanned. Type "@" to insert an answer.'
+				)}
 			</FieldDescription>
 		</Field>
 	);
@@ -482,15 +488,16 @@ function PageNumberFields({
 }) {
 	return (
 		<Field>
-			<FieldLabel>Format</FieldLabel>
+			<FieldLabel>{t("Format")}</FieldLabel>
 			<Input
 				onChange={(e) => onChange({ content: e.target.value })}
 				placeholder={DEFAULT_PAGE_NUMBER_PATTERN}
 				value={zone.content ?? ""}
 			/>
 			<FieldDescription>
-				Use {"{n}"} for the page number and {"{total}"} for the page count, e.g.
-				"Page {"{n}"} of {"{total}"}".
+				{t(
+					'Use {n} for the page number and {total} for the page count, e.g. "Page {n} of {total}".'
+				)}
 			</FieldDescription>
 		</Field>
 	);
@@ -506,7 +513,7 @@ function TextStyleFields({
 	return (
 		<div className="grid grid-cols-2 gap-3">
 			<Field>
-				<FieldLabel>Font size</FieldLabel>
+				<FieldLabel>{t("Font size")}</FieldLabel>
 				<Input
 					max={96}
 					min={4}
@@ -520,11 +527,11 @@ function TextStyleFields({
 				/>
 			</Field>
 			<Field>
-				<FieldLabel>Weight</FieldLabel>
+				<FieldLabel>{t("Weight")}</FieldLabel>
 				<Select
 					items={[
-						{ label: "Normal", value: "normal" },
-						{ label: "Bold", value: "bold" },
+						{ label: t("Normal"), value: "normal" },
+						{ label: t("Bold"), value: "bold" },
 					]}
 					onValueChange={(value) =>
 						onChange({
@@ -537,13 +544,13 @@ function TextStyleFields({
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value="normal">Normal</SelectItem>
-						<SelectItem value="bold">Bold</SelectItem>
+						<SelectItem value="normal">{t("Normal")}</SelectItem>
+						<SelectItem value="bold">{t("Bold")}</SelectItem>
 					</SelectContent>
 				</Select>
 			</Field>
 			<Field>
-				<FieldLabel>Colour</FieldLabel>
+				<FieldLabel>{t("Colour")}</FieldLabel>
 				<Input
 					className="h-9 w-full p-1"
 					onChange={(e) =>
@@ -554,12 +561,12 @@ function TextStyleFields({
 				/>
 			</Field>
 			<Field>
-				<FieldLabel>Align</FieldLabel>
+				<FieldLabel>{t("Align")}</FieldLabel>
 				<Select
 					items={[
-						{ label: "Left", value: "left" },
-						{ label: "Center", value: "center" },
-						{ label: "Right", value: "right" },
+						{ label: t("Left"), value: "left" },
+						{ label: t("Center"), value: "center" },
+						{ label: t("Right"), value: "right" },
 					]}
 					onValueChange={(value) =>
 						onChange({
@@ -575,14 +582,14 @@ function TextStyleFields({
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value="left">Left</SelectItem>
-						<SelectItem value="center">Center</SelectItem>
-						<SelectItem value="right">Right</SelectItem>
+						<SelectItem value="left">{t("Left")}</SelectItem>
+						<SelectItem value="center">{t("Center")}</SelectItem>
+						<SelectItem value="right">{t("Right")}</SelectItem>
 					</SelectContent>
 				</Select>
 			</Field>
 			<Field>
-				<FieldLabel>Line height</FieldLabel>
+				<FieldLabel>{t("Line height")}</FieldLabel>
 				<Input
 					max={3}
 					min={0.8}
@@ -600,12 +607,12 @@ function TextStyleFields({
 				/>
 			</Field>
 			<Field>
-				<FieldLabel>Overflow</FieldLabel>
+				<FieldLabel>{t("Overflow")}</FieldLabel>
 				<Select
 					items={[
-						{ label: "Shrink to fit", value: "shrink" },
-						{ label: "Wrap", value: "wrap" },
-						{ label: "Clip", value: "clip" },
+						{ label: t("Shrink to fit"), value: "shrink" },
+						{ label: t("Wrap"), value: "wrap" },
+						{ label: t("Clip"), value: "clip" },
 					]}
 					onValueChange={(value) =>
 						onChange({
@@ -621,9 +628,9 @@ function TextStyleFields({
 						<SelectValue />
 					</SelectTrigger>
 					<SelectContent>
-						<SelectItem value="shrink">Shrink to fit</SelectItem>
-						<SelectItem value="wrap">Wrap</SelectItem>
-						<SelectItem value="clip">Clip</SelectItem>
+						<SelectItem value="shrink">{t("Shrink to fit")}</SelectItem>
+						<SelectItem value="wrap">{t("Wrap")}</SelectItem>
+						<SelectItem value="clip">{t("Clip")}</SelectItem>
 					</SelectContent>
 				</Select>
 			</Field>
@@ -642,10 +649,10 @@ function PageField({
 }) {
 	return (
 		<Field>
-			<FieldLabel>Page</FieldLabel>
+			<FieldLabel>{t("Page")}</FieldLabel>
 			<Select
 				items={Array.from({ length: pageCount }, (_, i) => ({
-					label: `Page ${i + 1}`,
+					label: t("Page {i}", { i: i + 1 }),
 					value: String(i),
 				}))}
 				onValueChange={(value) => onChange({ page: Number(value) })}
@@ -658,7 +665,7 @@ function PageField({
 					{Array.from({ length: pageCount }, (_, i) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: the page number IS the identity here
 						<SelectItem key={i} value={String(i)}>
-							Page {i + 1}
+							{t("Page {i}", { i: i + 1 })}
 						</SelectItem>
 					))}
 				</SelectContent>
@@ -686,7 +693,7 @@ export default function ZoneInspector({
 	return (
 		<div className="space-y-4">
 			<div className="flex items-center justify-between">
-				<h3 className="font-medium text-sm">Zone</h3>
+				<h3 className="font-medium text-sm">{t("Zone")}</h3>
 				<Button onClick={onDelete} size="icon-sm" variant="ghost">
 					<Trash2Icon className="text-destructive" />
 				</Button>

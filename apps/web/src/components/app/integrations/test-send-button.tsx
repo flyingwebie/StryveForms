@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { cn } from "@StryveForms/ui/lib/utils";
 import { useMutation } from "@tanstack/react-query";
@@ -58,11 +59,12 @@ export function TestSendButton({
 				) : (
 					<SendIcon />
 				)}
-				Send test
+				{t("Send test")}
 			</Button>
 			<p className="text-muted-foreground text-xs">
-				Really sends the answers chosen above, marked as a test, using the
-				settings in this window.
+				{t(
+					"Really sends the answers chosen above, marked as a test, using the settings in this window."
+				)}
 			</p>
 			{sendTest.data ? (
 				<div
@@ -79,12 +81,12 @@ export function TestSendButton({
 						) : (
 							<XCircleIcon className="size-3.5 text-destructive" />
 						)}
-						{sendTest.data.ok ? "Sent" : "Failed"}
+						{sendTest.data.ok ? t("Sent") : t("Failed")}
 						{typeof sendTest.data.status === "number"
-							? ` — HTTP ${sendTest.data.status}`
+							? ` ${t("— HTTP {status}", { status: sendTest.data.status })}`
 							: null}
 						<span className="text-muted-foreground">
-							({sendTest.data.durationMs} ms)
+							{t("({durationMs} ms)", { durationMs: sendTest.data.durationMs })}
 						</span>
 					</div>
 					{sendTest.data.error ? (

@@ -1,5 +1,6 @@
 import { escapeHtml, mentionHtml } from "@StryveForms/forms/mentions";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -140,23 +141,25 @@ function valueToSource(
 function columnHint(column: Column): string | null {
 	switch (column.type) {
 		case "lookup":
-			return `Looks up "${column.lookup?.columnName ?? "Title"}" in another list.`;
+			return t('Looks up "{columnName}" in another list.', {
+				columnName: column.lookup?.columnName ?? "Title",
+			});
 		case "person":
-			return "A person in your organisation, found by email address.";
+			return t("A person in your organisation, found by email address.");
 		case "hyperlink":
-			return "A URL. File links expire after 7 days: prefer attachments.";
+			return t("A URL. File links expire after 7 days: prefer attachments.");
 		case "choice": {
 			const choices = column.choices ?? [];
-			const prefix = column.multiple ? "One or more of" : "One of";
-			const other = column.fillIn ? ", or any other value" : "";
+			const prefix = column.multiple ? t("One or more of") : t("One of");
+			const other = column.fillIn ? t(", or any other value") : "";
 			return choices.length > 0
 				? `${prefix}: ${choices.join(", ")}${other}.`
 				: null;
 		}
 		case "dateTime":
-			return column.dateOnly ? "Date only." : "Date and time.";
+			return column.dateOnly ? t("Date only.") : t("Date and time.");
 		case "text":
-			return "Single line, up to 255 characters.";
+			return t("Single line, up to 255 characters.");
 		default:
 			return null;
 	}
@@ -186,10 +189,10 @@ function SitePicker({
 			<div className="relative">
 				<SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
 				<Input
-					aria-label="Search SharePoint sites"
+					aria-label={t("Search SharePoint sites")}
 					className="pl-8"
 					onChange={(event) => setQuery(event.target.value)}
-					placeholder="Search sites, or paste a SharePoint URL"
+					placeholder={t("Search sites, or paste a SharePoint URL")}
 					value={query}
 				/>
 			</div>
@@ -200,10 +203,12 @@ function SitePicker({
 			) : null}
 			<div className="max-h-56 divide-y divide-border overflow-y-auto rounded-lg border border-border">
 				{sites.isFetching && !sites.data ? (
-					<p className="p-3 text-muted-foreground text-sm">Searching…</p>
+					<p className="p-3 text-muted-foreground text-sm">{t("Searching…")}</p>
 				) : null}
 				{sites.data?.length === 0 ? (
-					<p className="p-3 text-muted-foreground text-sm">No sites found.</p>
+					<p className="p-3 text-muted-foreground text-sm">
+						{t("No sites found.")}
+					</p>
 				) : null}
 				{(sites.data ?? []).map((site) => (
 					<button
@@ -256,14 +261,14 @@ function SourceSelect({
 	const systemOthers = SYSTEM_SOURCES.filter((s) => !systemSuited.includes(s));
 	const fixed = hasFixedValues(column);
 	const items = [
-		{ label: "Not mapped", value: NOT_MAPPED },
+		{ label: t("Not mapped"), value: NOT_MAPPED },
 		...fields.map((f) => ({ label: f.name, value: `field:${f.id}` })),
 		...SYSTEM_SOURCES.map((s) => ({
 			label: s.label,
 			value: `system:${s.key}`,
 		})),
-		{ label: "Always the same choice", value: FIXED },
-		{ label: "Text and fields", value: TEMPLATE },
+		{ label: t("Always the same choice"), value: FIXED },
+		{ label: t("Text and fields"), value: TEMPLATE },
 	];
 	return (
 		<Select
@@ -274,17 +279,21 @@ function SourceSelect({
 			value={sourceToValue(column, source)}
 		>
 			<SelectTrigger
-				aria-label={`Source for ${column.displayName}`}
+				aria-label={t("Source for {displayName}", {
+					displayName: column.displayName,
+				})}
 				className="w-full"
 			>
 				<SelectValue />
 			</SelectTrigger>
 			<SelectContent className="min-w-80">
-				<SelectItem value={NOT_MAPPED}>Not mapped</SelectItem>
+				<SelectItem value={NOT_MAPPED}>{t("Not mapped")}</SelectItem>
 				{suited.length + systemSuited.length > 0 ? (
 					<SelectGroup>
 						<SelectLabel>
-							Best match for a {TYPE_LABELS[column.type] ?? column.type} column
+							{t("Best match for a {value} column", {
+								value: TYPE_LABELS[column.type] ?? column.type,
+							})}
 						</SelectLabel>
 						{suited.map((f) => (
 							<FieldItem field={f} key={f.id} value={`field:${f.id}`} />
@@ -294,7 +303,7 @@ function SourceSelect({
 								<span className="flex w-full items-center justify-between gap-3">
 									<span>{s.label}</span>
 									<span className="text-muted-foreground text-xs">
-										Submission
+										{t("Submission")}
 									</span>
 								</span>
 							</SelectItem>
@@ -304,7 +313,7 @@ function SourceSelect({
 				{others.length > 0 ? (
 					<SelectGroup>
 						<SelectLabel>
-							{suited.length > 0 ? "Other form fields" : "Form fields"}
+							{suited.length > 0 ? t("Other form fields") : t("Form fields")}
 						</SelectLabel>
 						{others.map((f) => (
 							<FieldItem field={f} key={f.id} value={`field:${f.id}`} />
@@ -313,7 +322,7 @@ function SourceSelect({
 				) : null}
 				{systemOthers.length > 0 ? (
 					<SelectGroup>
-						<SelectLabel>Submission details</SelectLabel>
+						<SelectLabel>{t("Submission details")}</SelectLabel>
 						{systemOthers.map((s) => (
 							<SelectItem key={s.key} value={`system:${s.key}`}>
 								{s.label}
@@ -322,11 +331,13 @@ function SourceSelect({
 					</SelectGroup>
 				) : null}
 				<SelectGroup>
-					<SelectLabel>Custom</SelectLabel>
+					<SelectLabel>{t("Custom")}</SelectLabel>
 					{fixed ? (
-						<SelectItem value={FIXED}>Always the same choice…</SelectItem>
+						<SelectItem value={FIXED}>
+							{t("Always the same choice…")}
+						</SelectItem>
 					) : null}
-					<SelectItem value={TEMPLATE}>Text and fields…</SelectItem>
+					<SelectItem value={TEMPLATE}>{t("Text and fields…")}</SelectItem>
 				</SelectGroup>
 			</SelectContent>
 		</Select>
@@ -357,10 +368,12 @@ function SourceEditor({
 				value={source.value || null}
 			>
 				<SelectTrigger
-					aria-label={`Value for ${column.displayName}`}
+					aria-label={t("Value for {displayName}", {
+						displayName: column.displayName,
+					})}
 					className="w-full"
 				>
-					<SelectValue placeholder="Pick a choice" />
+					<SelectValue placeholder={t("Pick a choice")} />
 				</SelectTrigger>
 				<SelectContent>
 					{options.map((option) => (
@@ -381,18 +394,21 @@ function SourceEditor({
 	return (
 		<div className="space-y-1">
 			<RichTextEditor
-				aria-label={`Text for ${column.displayName}`}
+				aria-label={t("Text for {displayName}", {
+					displayName: column.displayName,
+				})}
 				mentions={mentions}
 				minHeight={multiLine ? 72 : undefined}
 				onChange={(html) => onChange({ kind: "template", value: html })}
-				placeholder='Type text, or "@" to insert a field'
+				placeholder={t('Type text, or "@" to insert a field')}
 				singleLine={!multiLine}
 				toolbar="none"
 				value={value}
 			/>
 			<p className="text-muted-foreground text-xs">
-				Type "@" to insert a form field or submission detail, e.g. First Name, a
-				space, then Last Name.
+				{t(
+					'Type "@" to insert a form field or submission detail, e.g. First Name, a space, then Last Name.'
+				)}
 			</p>
 		</div>
 	);
@@ -448,13 +464,15 @@ function ColumnRow({
 				<div className="flex flex-wrap items-center gap-1.5">
 					<Badge variant="neutral">
 						{TYPE_LABELS[column.type] ?? column.type}
-						{column.multiple ? " (multiple)" : ""}
+						{column.multiple ? ` ${t("(multiple)")}` : ""}
 					</Badge>
 					{column.required ? (
-						<Badge variant="destructive">Required</Badge>
+						<Badge variant="destructive">{t("Required")}</Badge>
 					) : null}
 					{!column.required && showOptional ? (
-						<span className="text-muted-foreground text-xs">Optional</span>
+						<span className="text-muted-foreground text-xs">
+							{t("Optional")}
+						</span>
 					) : null}
 				</div>
 				{hint ? <p className="text-muted-foreground text-xs">{hint}</p> : null}
@@ -537,19 +555,25 @@ function ColumnMapping({
 	return (
 		<div className="space-y-4">
 			<p className="text-muted-foreground text-xs">
-				{mapped} of {columns.length} columns filled.{" "}
-				{hasRequired
-					? `${required.length} required by SharePoint.`
-					: "None are required by SharePoint: fill the ones you need."}{" "}
-				Empty answers leave a column blank.
+				{t(
+					"{mapped} of {count} columns filled. {value} Empty answers leave a column blank.",
+					{
+						mapped,
+						count: columns.length,
+						value: hasRequired
+							? t("{count} required by SharePoint.", { count: required.length })
+							: t("None are required by SharePoint: fill the ones you need."),
+					}
+				)}
 			</p>
-			{group("Required columns", required)}
-			{group(hasRequired ? "Optional columns" : null, optional)}
+			{group(t("Required columns"), required)}
+			{group(hasRequired ? t("Optional columns") : null, optional)}
 			{missingRequired.length > 0 ? (
 				<p className="text-warning text-xs">
-					Required in SharePoint but not mapped:{" "}
-					{missingRequired.map((c) => c.displayName).join(", ")}. Items will be
-					rejected until these are filled.
+					{t(
+						"Required in SharePoint but not mapped: {value}. Items will be rejected until these are filled.",
+						{ value: missingRequired.map((c) => c.displayName).join(", ") }
+					)}
 				</p>
 			) : null}
 		</div>
@@ -563,21 +587,26 @@ function NotConnected({ status }: { status: string | undefined }) {
 			<TriangleAlertIcon />
 			<AlertTitle>
 				{lost
-					? "Microsoft 365 needs to be reconnected"
-					: "Connect Microsoft 365 first"}
+					? t("Microsoft 365 needs to be reconnected")
+					: t("Connect Microsoft 365 first")}
 			</AlertTitle>
 			<AlertDescription>
 				<p>
 					{lost
-						? "Deliveries to SharePoint are paused until a workspace admin reconnects it."
-						: "A workspace admin registers your organisation's Entra app and signs in once. The settings page walks through it step by step."}
+						? t(
+								"Deliveries to SharePoint are paused until a workspace admin reconnects it."
+							)
+						: t(
+								"A workspace admin registers your organisation's Entra app and signs in once. The settings page walks through it step by step."
+							)}
 				</p>
 				<Link
 					className="mt-1 inline-flex items-center gap-1 text-primary hover:underline"
 					search={{ tab: "microsoft" }}
 					to="/dashboard/settings"
 				>
-					Open Microsoft 365 settings <ExternalLinkIcon className="size-3" />
+					{t("Open Microsoft 365 settings")}{" "}
+					<ExternalLinkIcon className="size-3" />
 				</Link>
 			</AlertDescription>
 		</Alert>
@@ -600,7 +629,7 @@ function SiteSection({
 	const siteId = str(data, "site_id");
 	return (
 		<div className="space-y-2">
-			<Label>SharePoint site</Label>
+			<Label>{t("SharePoint site")}</Label>
 			{siteId && !changing ? (
 				<div className="flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2">
 					<div className="min-w-0">
@@ -615,7 +644,7 @@ function SiteSection({
 						type="button"
 						variant="ghost"
 					>
-						Change
+						{t("Change")}
 					</Button>
 				</div>
 			) : (
@@ -650,7 +679,7 @@ function ListSection({ data, setData, workspaceId }: SectionProps) {
 	const options = lists.data ?? [];
 	return (
 		<div className="space-y-2">
-			<Label>List</Label>
+			<Label>{t("List")}</Label>
 			<Select
 				items={options.map((l) => ({ label: l.name, value: l.id }))}
 				onValueChange={(next) => {
@@ -667,7 +696,9 @@ function ListSection({ data, setData, workspaceId }: SectionProps) {
 				<SelectTrigger className="w-full">
 					<SelectValue
 						placeholder={
-							lists.isFetching && !lists.data ? "Loading lists…" : "Pick a list"
+							lists.isFetching && !lists.data
+								? t("Loading lists…")
+								: t("Pick a list")
 						}
 					/>
 				</SelectTrigger>
@@ -724,7 +755,7 @@ function ColumnsSection({
 	return (
 		<div className="space-y-2">
 			<div className="flex items-center justify-between gap-2">
-				<Label>Columns</Label>
+				<Label>{t("Columns")}</Label>
 				{suggested.length > 0 ? (
 					<Button
 						onClick={() => setData({ ...data, mappings: suggested })}
@@ -732,12 +763,12 @@ function ColumnsSection({
 						type="button"
 						variant="ghost"
 					>
-						Match by name
+						{t("Match by name")}
 					</Button>
 				) : null}
 			</div>
 			{columns.data || columns.error ? null : (
-				<p className="text-muted-foreground text-sm">Loading columns…</p>
+				<p className="text-muted-foreground text-sm">{t("Loading columns…")}</p>
 			)}
 			{columns.error ? (
 				<p className="text-destructive text-sm">
@@ -770,10 +801,13 @@ function AttachmentsSection({
 		<div className="space-y-4 border-border border-t pt-4">
 			<div className="flex items-start justify-between gap-3">
 				<div className="space-y-0.5">
-					<Label htmlFor="sharepoint-attach-files">Attach uploaded files</Label>
+					<Label htmlFor="sharepoint-attach-files">
+						{t("Attach uploaded files")}
+					</Label>
 					<p className="text-muted-foreground text-xs">
-						Files from upload and signature fields are added as attachments of
-						the new item. Attachments must be enabled on the list.
+						{t(
+							"Files from upload and signature fields are added as attachments of the new item. Attachments must be enabled on the list."
+						)}
 					</p>
 				</div>
 				<Switch

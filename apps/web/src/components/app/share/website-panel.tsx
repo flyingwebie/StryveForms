@@ -1,6 +1,7 @@
 import type { FormDto } from "@StryveForms/api/lib/serialize";
 import { isInputType } from "@StryveForms/forms/blocks";
 import { type FormField, fieldOptions } from "@StryveForms/forms/types";
+import { t, tr } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -45,13 +46,13 @@ const SAMPLE_VALUES: Record<string, string> = {
 
 function copy(text: string) {
 	navigator.clipboard.writeText(text);
-	toast.success("Copied to clipboard");
+	toast.success(t("Copied to clipboard"));
 }
 
 function sampleValue(field: FormField): string {
 	if (field.type === "select" || field.type === "multi_select") {
 		const options = fieldOptions(field);
-		const first = JSON.stringify(options[0]?.name ?? "Option");
+		const first = JSON.stringify(options[0]?.name ?? t("Option"));
 		return field.type === "select" ? first : `[${first}]`;
 	}
 	return SAMPLE_VALUES[field.type] ?? '"…"';
@@ -141,7 +142,7 @@ function FieldIdTable({ fields }: { fields: FormField[] }) {
 	if (fields.length === 0) {
 		return (
 			<p className="text-muted-foreground text-sm">
-				This form has no fields yet. Add them in the editor first.
+				{t("This form has no fields yet. Add them in the editor first.")}
 			</p>
 		);
 	}
@@ -150,10 +151,10 @@ function FieldIdTable({ fields }: { fields: FormField[] }) {
 			<Table>
 				<TableHeader>
 					<TableRow>
-						<TableHead>Field ID</TableHead>
-						<TableHead>Label</TableHead>
-						<TableHead>Type</TableHead>
-						<TableHead>Required</TableHead>
+						<TableHead>{t("Field ID")}</TableHead>
+						<TableHead>{t("Label")}</TableHead>
+						<TableHead>{t("Type")}</TableHead>
+						<TableHead>{t("Required")}</TableHead>
 					</TableRow>
 				</TableHeader>
 				<TableBody>
@@ -163,7 +164,7 @@ function FieldIdTable({ fields }: { fields: FormField[] }) {
 								<button
 									className="rounded font-mono text-xs hover:underline"
 									onClick={() => copy(field.id)}
-									title="Copy field ID"
+									title={t("Copy field ID")}
 									type="button"
 								>
 									{field.id}
@@ -172,9 +173,9 @@ function FieldIdTable({ fields }: { fields: FormField[] }) {
 							<TableCell>{field.name}</TableCell>
 							<TableCell className="text-muted-foreground">
 								{field.type}
-								{field.hidden ? " (hidden)" : ""}
+								{field.hidden ? ` ${t("(hidden)")}` : ""}
 							</TableCell>
-							<TableCell>{field.required ? "Yes" : "No"}</TableCell>
+							<TableCell>{field.required ? t("Yes") : t("No")}</TableCell>
 						</TableRow>
 					))}
 				</TableBody>
@@ -186,20 +187,22 @@ function FieldIdTable({ fields }: { fields: FormField[] }) {
 const ACCESS_OPTIONS = [
 	{
 		access: "off",
-		description: "Nobody can send answers this way.",
-		label: "Off",
+		description: t("Nobody can send answers this way."),
+		label: t("Off"),
 	},
 	{
 		access: "server",
-		description:
-			"Most secure. Only your server, with the submit key. The public form page is closed too.",
-		label: "My server only",
+		description: t(
+			"Most secure. Only your server, with the submit key. The public form page is closed too."
+		),
+		label: t("My server only"),
 	},
 	{
 		access: "browser",
-		description:
-			"For static sites. Pages on the allowed websites, and every submission must pass a captcha.",
-		label: "My website's pages",
+		description: t(
+			"For static sites. Pages on the allowed websites, and every submission must pass a captcha."
+		),
+		label: t("My website's pages"),
 	},
 ] as const;
 
@@ -212,13 +215,15 @@ function AccessChoice({ form }: { form: FormDto }) {
 			onError: (error) => toast.error(error.message),
 			onSuccess: async () => {
 				await refresh();
-				toast.success("Access saved");
+				toast.success(t("Access saved"));
 			},
 		})
 	);
 	return (
 		<fieldset className="space-y-2" disabled={save.isPending}>
-			<legend className="mb-2 font-medium text-sm">Who can send answers</legend>
+			<legend className="mb-2 font-medium text-sm">
+				{t("Who can send answers")}
+			</legend>
 			{ACCESS_OPTIONS.map((option) => (
 				<label
 					className="flex cursor-pointer items-start gap-3 rounded-xl border border-border p-4 has-checked:border-primary"
@@ -241,13 +246,16 @@ function AccessChoice({ form }: { form: FormDto }) {
 			))}
 			{form.website.access === "server" && !form.website.hasSubmitKey ? (
 				<p className="text-destructive text-sm">
-					Create a submit key below. Until then every submission is refused.
+					{t(
+						"Create a submit key below. Until then every submission is refused."
+					)}
 				</p>
 			) : null}
 			{form.website.access === "browser" && !form.useCaptcha ? (
 				<p className="text-destructive text-sm">
-					Turn on the captcha in the form's settings. Until then every browser
-					submission is refused.
+					{t(
+						"Turn on the captcha in the form's settings. Until then every browser submission is refused."
+					)}
 				</p>
 			) : null}
 		</fieldset>
@@ -265,7 +273,7 @@ function AllowedWebsites({ form }: { form: FormDto }) {
 			onSuccess: async (website) => {
 				setText(website.allowedOrigins.join("\n"));
 				await refresh();
-				toast.success("Allowed websites saved");
+				toast.success(t("Allowed websites saved"));
 			},
 		})
 	);
@@ -276,14 +284,15 @@ function AllowedWebsites({ form }: { form: FormDto }) {
 
 	return (
 		<div className="space-y-2">
-			<Label htmlFor={id}>Allowed websites</Label>
+			<Label htmlFor={id}>{t("Allowed websites")}</Label>
 			<p className="text-muted-foreground text-sm">
-				Websites whose pages may send answers straight from the visitor's
-				browser. One per line, for example{" "}
-				<span className="font-mono text-xs">https://example.com</span>. Use{" "}
-				<span className="font-mono text-xs">https://*.example.com</span> for
-				every subdomain. Not needed when your server sends the answers with a
-				submit key.
+				{tr(
+					"Websites whose pages may send answers straight from the visitor's browser. One per line, for example <0>https://example.com</0>. Use <1>https://*.example.com</1> for every subdomain. Not needed when your server sends the answers with a submit key.",
+					{
+						0: (chunk) => <span className="font-mono text-xs">{chunk}</span>,
+						1: (chunk) => <span className="font-mono text-xs">{chunk}</span>,
+					}
+				)}
 			</p>
 			<Textarea
 				className="font-mono text-xs"
@@ -298,7 +307,7 @@ function AllowedWebsites({ form }: { form: FormDto }) {
 				onClick={() => save.mutate({ allowedOrigins: origins, id: form.id })}
 				size="sm"
 			>
-				{save.isPending ? "Saving…" : "Save websites"}
+				{save.isPending ? t("Saving…") : t("Save websites")}
 			</Button>
 		</div>
 	);
@@ -314,7 +323,7 @@ function FieldLock({ form }: { form: FormDto }) {
 			onSuccess: async (website) => {
 				await refresh();
 				toast.success(
-					website.lockFieldIds ? "Field IDs locked" : "Field IDs unlocked"
+					website.lockFieldIds ? t("Field IDs locked") : t("Field IDs unlocked")
 				);
 			},
 		})
@@ -322,12 +331,11 @@ function FieldLock({ form }: { form: FormDto }) {
 	return (
 		<div className="flex items-start justify-between gap-4 rounded-xl border border-border p-4">
 			<div className="space-y-1">
-				<Label htmlFor={id}>Lock field IDs and link</Label>
+				<Label htmlFor={id}>{t("Lock field IDs and link")}</Label>
 				<p className="text-muted-foreground text-sm">
-					Your website sends answers by field ID. While this is on, fields can't
-					be renamed or removed and the form's link can't change, so an edit
-					here never breaks your website. You can still add fields and change
-					labels.
+					{t(
+						"Your website sends answers by field ID. While this is on, fields can't be renamed or removed and the form's link can't change, so an edit here never breaks your website. You can still add fields and change labels."
+					)}
 				</p>
 			</div>
 			<Switch
@@ -361,7 +369,7 @@ function SubmitKey({ form }: { form: FormDto }) {
 			onSuccess: async () => {
 				setNewKey(null);
 				await refresh();
-				toast.success("Submit key removed");
+				toast.success(t("Submit key removed"));
 			},
 		})
 	);
@@ -370,21 +378,22 @@ function SubmitKey({ form }: { form: FormDto }) {
 	return (
 		<div className="space-y-3 rounded-xl border border-border p-4">
 			<div className="space-y-1">
-				<h3 className="font-medium text-sm">Submit key</h3>
+				<h3 className="font-medium text-sm">{t("Submit key")}</h3>
 				<p className="text-muted-foreground text-sm">
-					For when your own server passes the answers on. A request with this
-					key skips the captcha and the allowed-websites check, and may say
-					which visitor it is sending for. Keep it on your server, never in
-					browser code.
+					{t(
+						"For when your own server passes the answers on. A request with this key skips the captcha and the allowed-websites check, and may say which visitor it is sending for. Keep it on your server, never in browser code."
+					)}
 				</p>
 			</div>
 			{newKey ? (
 				<div className="space-y-2">
 					<Alert>
 						<KeyRoundIcon />
-						<AlertTitle>Copy your key now</AlertTitle>
+						<AlertTitle>{t("Copy your key now")}</AlertTitle>
 						<AlertDescription>
-							It won't be shown again. Any earlier key has stopped working.
+							{t(
+								"It won't be shown again. Any earlier key has stopped working."
+							)}
 						</AlertDescription>
 					</Alert>
 					<div className="flex flex-wrap items-center gap-2">
@@ -394,7 +403,7 @@ function SubmitKey({ form }: { form: FormDto }) {
 							value={newKey}
 						/>
 						<Button onClick={() => copy(newKey)}>
-							<CopyIcon /> Copy
+							<CopyIcon /> {t("Copy")}
 						</Button>
 					</div>
 				</div>
@@ -402,7 +411,7 @@ function SubmitKey({ form }: { form: FormDto }) {
 			<div className="flex flex-wrap items-center gap-2">
 				{hasSubmitKey && !newKey ? (
 					<span className="font-mono text-muted-foreground text-xs">
-						sfk_…{submitKeyHint}
+						{t("sfk_…{submitKeyHint}", { submitKeyHint })}
 					</span>
 				) : null}
 				<Button
@@ -411,7 +420,7 @@ function SubmitKey({ form }: { form: FormDto }) {
 					size="sm"
 					variant={hasSubmitKey ? "outline" : "default"}
 				>
-					{hasSubmitKey ? "Replace key" : "Create submit key"}
+					{hasSubmitKey ? t("Replace key") : t("Create submit key")}
 				</Button>
 				{hasSubmitKey ? (
 					<Button
@@ -420,7 +429,7 @@ function SubmitKey({ form }: { form: FormDto }) {
 						size="sm"
 						variant="ghost"
 					>
-						Remove key
+						{t("Remove key")}
 					</Button>
 				) : null}
 			</div>
@@ -448,17 +457,16 @@ export function WebsitePanel({
 	return (
 		<div className="min-w-0 space-y-6">
 			<div className="space-y-2">
-				<h2 className="font-semibold text-base">Your own form</h2>
+				<h2 className="font-semibold text-base">{t("Your own form")}</h2>
 				<p className="text-muted-foreground text-sm">
-					Design the form on your own website and send the answers here.
-					StryveForms checks them against this form's fields, stores them, and
-					runs your notifications and integrations. Each input on your website
-					must use the field ID below.
+					{t(
+						"Design the form on your own website and send the answers here. StryveForms checks them against this form's fields, stores them, and runs your notifications and integrations. Each input on your website must use the field ID below."
+					)}
 				</p>
 			</div>
 
 			<div className="space-y-2">
-				<h3 className="font-medium text-sm">Send answers to</h3>
+				<h3 className="font-medium text-sm">{t("Send answers to")}</h3>
 				<div className="flex flex-wrap items-center gap-2">
 					<Input
 						className="min-w-0 flex-1 font-mono text-xs"
@@ -466,13 +474,13 @@ export function WebsitePanel({
 						value={endpoint}
 					/>
 					<Button onClick={() => copy(endpoint)}>
-						<CopyIcon /> Copy
+						<CopyIcon /> {t("Copy")}
 					</Button>
 				</div>
 			</div>
 
 			<div className="space-y-2">
-				<h3 className="font-medium text-sm">Field IDs</h3>
+				<h3 className="font-medium text-sm">{t("Field IDs")}</h3>
 				<FieldIdTable fields={fields} />
 			</div>
 
@@ -484,12 +492,12 @@ export function WebsitePanel({
 			<SubmitKey form={form} />
 
 			<div className="space-y-2">
-				<h3 className="font-medium text-sm">Code</h3>
+				<h3 className="font-medium text-sm">{t("Code")}</h3>
 				<Tabs className="min-w-0" defaultValue="browser">
 					<TabsList className="flex-wrap">
-						<TabsTrigger value="browser">From the browser</TabsTrigger>
-						<TabsTrigger value="server">From your server</TabsTrigger>
-						<TabsTrigger value="html">Plain HTML</TabsTrigger>
+						<TabsTrigger value="browser">{t("From the browser")}</TabsTrigger>
+						<TabsTrigger value="server">{t("From your server")}</TabsTrigger>
+						<TabsTrigger value="html">{t("Plain HTML")}</TabsTrigger>
 					</TabsList>
 					<TabsContent className="min-w-0 pt-3" value="browser">
 						<CodeBlock
@@ -511,9 +519,9 @@ export function WebsitePanel({
 					</TabsContent>
 				</Tabs>
 				<p className="text-muted-foreground text-sm">
-					A field your form doesn't have is refused with an error naming it, so
-					a typo never loses answers silently. File uploads aren't supported
-					this way yet.
+					{t(
+						"A field your form doesn't have is refused with an error naming it, so a typo never loses answers silently. File uploads aren't supported this way yet."
+					)}
 				</p>
 			</div>
 		</div>

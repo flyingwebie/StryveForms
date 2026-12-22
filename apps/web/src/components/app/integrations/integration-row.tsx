@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -21,6 +22,7 @@ import {
 	SendIcon,
 	Trash2Icon,
 } from "lucide-react";
+import { dateLocale } from "@/lib/i18n";
 
 import { IntegrationBadge } from "./brand-icons";
 
@@ -54,11 +56,13 @@ function targetSummary(
 		return recipients.length > 0 ? recipients.join(", ") : null;
 	}
 	if (integrationId === "incoming_webhook") {
-		return typeof data.url === "string" ? `Receives at ${data.url}` : null;
+		return typeof data.url === "string"
+			? t("Receives at {url}", { url: data.url })
+			: null;
 	}
 	if (integrationId === "telegram") {
 		return typeof data.chat_id === "string" && data.chat_id
-			? `Chat ${data.chat_id}`
+			? t("Chat {chatid}", { chatid: data.chat_id })
 			: null;
 	}
 	for (const key of URL_KEYS) {
@@ -119,20 +123,24 @@ export function IntegrationRow({
 					<button className="hover:underline" onClick={onEdit} type="button">
 						{name}
 					</button>
-					{integration.logic ? <Badge variant="info">Conditional</Badge> : null}
+					{integration.logic ? (
+						<Badge variant="info">{t("Conditional")}</Badge>
+					) : null}
 					{needsReconnect ? (
-						<Badge variant="warning">Needs reconnecting</Badge>
+						<Badge variant="warning">{t("Needs reconnecting")}</Badge>
 					) : null}
 				</ItemTitle>
 				<p className="line-clamp-1 text-muted-foreground text-xs">
 					{needsReconnect
-						? "Its secret wasn't included in the workspace it was imported from — re-enter it to turn this back on."
-						: (target ?? "No destination set yet")}
+						? t(
+								"Its secret wasn't included in the workspace it was imported from — re-enter it to turn this back on."
+							)
+						: (target ?? t("No destination set yet"))}
 				</p>
 			</ItemContent>
 			{lastRun ? (
 				<div className="hidden shrink-0 flex-col text-xs sm:flex">
-					<span className="text-subtle-foreground">Last run</span>
+					<span className="text-subtle-foreground">{t("Last run")}</span>
 					<span
 						className={
 							lastRun.type === "success"
@@ -140,19 +148,19 @@ export function IntegrationRow({
 								: "text-destructive"
 						}
 					>
-						{lastRun.type === "success" ? successLabel : "Failed "}
-						{new Date(lastRun.createdAt).toLocaleString()}
+						{lastRun.type === "success" ? successLabel : `${t("Failed")} `}
+						{new Date(lastRun.createdAt).toLocaleString(dateLocale())}
 					</span>
 				</div>
 			) : null}
 			<ItemActions>
 				{incoming ? null : (
 					<Button onClick={onTest} size="sm" variant="ghost">
-						<SendIcon /> Send test
+						<SendIcon /> {t("Send test")}
 					</Button>
 				)}
 				<Button onClick={onViewEvents} size="sm" variant="ghost">
-					<ScrollTextIcon /> {incoming ? "Received log" : "Delivery log"}
+					<ScrollTextIcon /> {incoming ? t("Received log") : t("Delivery log")}
 				</Button>
 				<Switch
 					checked={integration.status === "active"}
@@ -166,10 +174,10 @@ export function IntegrationRow({
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
 						<DropdownMenuItem onClick={onEdit}>
-							<PencilIcon /> Edit
+							<PencilIcon /> {t("Edit")}
 						</DropdownMenuItem>
 						<DropdownMenuItem onClick={onDelete} variant="destructive">
-							<Trash2Icon /> Delete
+							<Trash2Icon /> {t("Delete")}
 						</DropdownMenuItem>
 					</DropdownMenuContent>
 				</DropdownMenu>

@@ -1,3 +1,4 @@
+import { t, tr } from "@StryveForms/i18n/t";
 import {
 	Alert,
 	AlertDescription,
@@ -28,12 +29,12 @@ export interface OpnformConnection {
 
 const CLOUD_URL = "https://api.opnform.com";
 const SCOPES = [
-	{ description: "List and read form structure", label: "Read forms" },
+	{ description: t("List and read form structure"), label: t("Read forms") },
 	{
-		description: "Read submission answers and files",
-		label: "Read submissions",
+		description: t("Read submission answers and files"),
+		label: t("Read submissions"),
 	},
-	{ description: "Download uploaded files", label: "Read files" },
+	{ description: t("Download uploaded files"), label: t("Read files") },
 ];
 
 export default function ConnectStep({
@@ -61,20 +62,21 @@ export default function ConnectStep({
 		connect.reset();
 		setVerified(null);
 	};
-	let connectLabel = "Test connection";
+	let connectLabel = t("Test connection");
 	if (connect.isPending) {
 		connectLabel = "Connecting…";
 	} else if (connect.isError) {
-		connectLabel = "Try again";
+		connectLabel = t("Try again");
 	}
 
 	return (
 		<div className="space-y-6">
 			<div>
-				<h2 className="font-semibold text-lg">Connect to OpnForm</h2>
+				<h2 className="font-semibold text-lg">{t("Connect to OpnForm")}</h2>
 				<p className="text-muted-foreground text-sm">
-					Enter your OpnForm server details and a personal access token. We only
-					request read access to forms and submissions.
+					{t(
+						"Enter your OpnForm server details and a personal access token. We only request read access to forms and submissions."
+					)}
 				</p>
 			</div>
 
@@ -87,13 +89,13 @@ export default function ConnectStep({
 					value={mode}
 				>
 					<TabsList>
-						<TabsTrigger value="cloud">Cloud</TabsTrigger>
-						<TabsTrigger value="self-hosted">Self-hosted</TabsTrigger>
+						<TabsTrigger value="cloud">{t("Cloud")}</TabsTrigger>
+						<TabsTrigger value="self-hosted">{t("Self-hosted")}</TabsTrigger>
 					</TabsList>
 				</Tabs>
 
 				<div className="space-y-2">
-					<Label htmlFor="opnform-base-url">Server URL</Label>
+					<Label htmlFor="opnform-base-url">{t("Server URL")}</Label>
 					<Input
 						disabled={mode === "cloud"}
 						id="opnform-base-url"
@@ -105,12 +107,12 @@ export default function ConnectStep({
 						value={mode === "cloud" ? CLOUD_URL : baseUrl}
 					/>
 					<p className="text-muted-foreground text-xs">
-						Use your own domain if self-hosted.
+						{t("Use your own domain if self-hosted.")}
 					</p>
 				</div>
 
 				<div className="space-y-2">
-					<Label htmlFor="opnform-token">Personal access token</Label>
+					<Label htmlFor="opnform-token">{t("Personal access token")}</Label>
 					<div className="relative">
 						<Input
 							aria-invalid={connect.isError || undefined}
@@ -120,12 +122,12 @@ export default function ConnectStep({
 								setToken(event.target.value);
 								retry();
 							}}
-							placeholder="opnform_pat_…"
+							placeholder={t("opnform_pat_…")}
 							type={showToken ? "text" : "password"}
 							value={token}
 						/>
 						<button
-							aria-label={showToken ? "Hide token" : "Show token"}
+							aria-label={showToken ? t("Hide token") : t("Show token")}
 							className="absolute top-1/2 right-2.5 -translate-y-1/2 text-muted-foreground hover:text-foreground"
 							onClick={() => setShowToken((v) => !v)}
 							type="button"
@@ -139,17 +141,17 @@ export default function ConnectStep({
 					</div>
 					{connect.isError ? (
 						<p className="text-destructive text-xs">
-							This token looks invalid or has expired.
+							{t("This token looks invalid or has expired.")}
 						</p>
 					) : (
 						<p className="text-muted-foreground text-xs">
-							Create one in OpnForm under Settings → Developers.
+							{t("Create one in OpnForm under Settings → Developers.")}
 						</p>
 					)}
 				</div>
 
 				<div className="space-y-2">
-					<p className="font-medium text-[13px]">Required scopes</p>
+					<p className="font-medium text-[13px]">{t("Required scopes")}</p>
 					<ul className="space-y-1.5">
 						{SCOPES.map((scope) => (
 							<li className="flex items-start gap-2 text-sm" key={scope.label}>
@@ -171,10 +173,10 @@ export default function ConnectStep({
 					<Alert className="border-success/30 bg-success-soft">
 						<CheckCircle2Icon className="text-success" />
 						<AlertTitle className="text-success">
-							Connection verified
+							{t("Connection verified")}
 						</AlertTitle>
 						<AlertDescription className="text-success/90">
-							Connected to {verified.baseUrl}
+							{t("Connected to {baseUrl}", { baseUrl: verified.baseUrl })}
 						</AlertDescription>
 					</Alert>
 				) : null}
@@ -182,36 +184,54 @@ export default function ConnectStep({
 				{connect.isError ? (
 					<Alert variant="destructive">
 						<AlertCircleIcon />
-						<AlertTitle>Connection failed</AlertTitle>
+						<AlertTitle>{t("Connection failed")}</AlertTitle>
 						<AlertDescription>
-							We couldn't verify this token against{" "}
-							{effectiveUrl || "your server"}.
+							{t("We couldn't verify this token against {effectiveUrl}.", {
+								effectiveUrl: effectiveUrl || t("your server"),
+							})}
 						</AlertDescription>
 					</Alert>
 				) : null}
 
 				{connect.isError ? (
 					<div className="space-y-2">
-						<p className="font-medium text-[13px]">Things to check</p>
+						<p className="font-medium text-[13px]">{t("Things to check")}</p>
 						<ol className="space-y-1.5 text-muted-foreground text-sm">
 							<li className="flex items-start gap-2">
-								<span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] text-foreground">
-									1
-								</span>
-								The token hasn't expired or been revoked in OpnForm
+								{tr(
+									"<0>1</0>The token hasn't expired or been revoked in OpnForm",
+									{
+										0: (text) => (
+											<span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] text-foreground">
+												{text}
+											</span>
+										),
+									}
+								)}
 							</li>
 							<li className="flex items-start gap-2">
-								<span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] text-foreground">
-									2
-								</span>
-								It includes the Read forms, Read submissions and Read files
-								scopes
+								{tr(
+									"<0>2</0>It includes the Read forms, Read submissions and Read files scopes",
+									{
+										0: (text) => (
+											<span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] text-foreground">
+												{text}
+											</span>
+										),
+									}
+								)}
 							</li>
 							<li className="flex items-start gap-2">
-								<span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] text-foreground">
-									3
-								</span>
-								The server URL matches your OpnForm account exactly
+								{tr(
+									"<0>3</0>The server URL matches your OpnForm account exactly",
+									{
+										0: (text) => (
+											<span className="mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full bg-muted text-[10px] text-foreground">
+												{text}
+											</span>
+										),
+									}
+								)}
 							</li>
 						</ol>
 					</div>
@@ -232,13 +252,13 @@ export default function ConnectStep({
 			<div className="flex items-center justify-between gap-3">
 				<Button onClick={onBack} variant="outline">
 					<ArrowLeftIcon />
-					Back to Import
+					{t("Back to Import")}
 				</Button>
 				<Button
 					disabled={!verified}
 					onClick={() => verified && onConnected(verified)}
 				>
-					Continue
+					{t("Continue")}
 				</Button>
 			</div>
 		</div>

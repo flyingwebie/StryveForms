@@ -358,6 +358,7 @@ files, integrations — before anything starts, and it's safe to re-run without 
 | API (`apps/server`) | Bun, Hono, tRPC, Better Auth |
 | Database (`packages/db`) | PostgreSQL, Drizzle ORM |
 | Shared form logic (`packages/forms`) | Field catalogue, conditional logic, validation, mentions, formulas |
+| App languages (`packages/i18n`) | The app's texts in Italian, French, Spanish and German, ICU messages |
 | Emails (`packages/emails`) | React Email + Nodemailer |
 | Importers (`packages/opnform-import`, `packages/jotform-import`) | OpnForm and JotForm API clients and data mapping |
 | API layer (`packages/api`) | tRPC routers, submission pipeline, integrations, storage (disk or S3) |
@@ -393,7 +394,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for the full repo map, coding standards a
 
 Nothing here is promised on a date — just where the project is headed:
 
-- A localized UI (translations aren't wired up yet — see [CONTRIBUTING.md](CONTRIBUTING.md))
+- More languages for the app itself (today: English, Italian, French, Spanish and German)
 - More importers (Google Forms, Typeform) and more integration destinations
 - A published `stryveforms` CLI package and prebuilt binaries
 

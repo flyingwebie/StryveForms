@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { createFileRoute, redirect } from "@tanstack/react-router";
 import {
 	BotIcon,
@@ -15,7 +16,7 @@ import AdminBackupsTab from "@/components/app/admin/backups/backups-tab";
 import AdminBrandingTab from "@/components/app/admin/branding-tab";
 import AdminEmailsTab from "@/components/app/admin/emails-tab";
 import AdminMcpTab from "@/components/app/admin/mcp-tab";
-// Adds the "media" tab for Admin → "Images & Unsplash".
+// Adds the "media" tab for Admin → "Images & uploads".
 import AdminMediaTab from "@/components/app/admin/media-tab";
 import AdminUsersTab from "@/components/app/admin/users-tab";
 import SettingsShell, {
@@ -51,56 +52,63 @@ const GROUPS: SettingsNavGroup[] = [
 	{
 		items: [
 			{
-				description:
-					"Instance name, logo, favicon, hero copy and brand colour shown across the whole app.",
+				description: t(
+					"Instance name, logo, favicon, hero copy and brand colour shown across the whole app."
+				),
 				icon: PaletteIcon,
-				label: "Branding",
+				label: t("Branding"),
 				value: "branding",
 			},
 			{
-				description:
-					"Design every outgoing email (colours, logo, dark mode, social links) and send test emails.",
+				description: t(
+					"Design every outgoing email (colours, logo, dark mode, social links) and send test emails."
+				),
 				icon: MailIcon,
-				label: "Emails",
+				label: t("Emails"),
 				value: "emails",
 			},
 			{
-				description:
-					"Sign-up mode and the email domains allowed to register on this instance.",
+				description: t(
+					"Sign-up mode and the email domains allowed to register on this instance."
+				),
 				icon: ShieldIcon,
-				label: "Access",
+				label: t("Access"),
 				value: "access",
 			},
 			{
-				description:
-					"Every account on this instance, and who's an administrator.",
+				description: t(
+					"Every account on this instance, and who's an administrator."
+				),
 				icon: UsersIcon,
-				label: "Users",
+				label: t("Users"),
 				value: "users",
 			},
 			{
-				description:
-					"Enable/disable the MCP server and personal API tokens for AI agents, and see connection instructions.",
+				description: t(
+					"Enable/disable the MCP server and personal API tokens for AI agents, and see connection instructions."
+				),
 				icon: BotIcon,
-				label: "AI agents & MCP",
+				label: t("AI agents & MCP"),
 				value: "agents",
 			},
 			{
-				description:
-					"How uploaded photos are shrunk before they're stored, and the Unsplash Access Key for the image picker.",
+				description: t(
+					"How uploaded photos are shrunk before they're stored, and the Unsplash Access Key for the image picker."
+				),
 				icon: ImageIcon,
-				label: "Images & uploads",
+				label: t("Images & uploads"),
 				value: "media",
 			},
 			{
-				description:
-					"Backup destinations, scheduled backups, retention, and restoring the whole instance from a backup.",
+				description: t(
+					"Backup destinations, scheduled backups, retention, and restoring the whole instance from a backup."
+				),
 				icon: DatabaseBackupIcon,
-				label: "Backups",
+				label: t("Backups"),
 				value: "backups",
 			},
 		],
-		label: "Instance",
+		label: t("Instance"),
 	},
 ];
 
@@ -114,7 +122,7 @@ function RouteComponent() {
 			onValueChange={(value) =>
 				navigate({ search: { tab: value as (typeof TABS)[number] } })
 			}
-			title="Admin settings"
+			title={t("Admin settings")}
 			value={tab}
 		>
 			{tab === "branding" ? <AdminBrandingTab /> : null}

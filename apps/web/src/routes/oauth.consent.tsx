@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
@@ -42,15 +43,15 @@ const SCOPE_DETAILS: Record<
 > = {
 	offline_access: {
 		icon: ShieldCheckIcon,
-		label: "Stay connected without you signing in again",
+		label: t("Stay connected without you signing in again"),
 	},
 	"mcp:read": {
 		icon: ListChecksIcon,
-		label: "View your workspaces, forms and submissions",
+		label: t("View your workspaces, forms and submissions"),
 	},
 	"mcp:write": {
 		icon: PlusSquareIcon,
-		label: "Create, edit and publish forms on your behalf",
+		label: t("Create, edit and publish forms on your behalf"),
 	},
 };
 
@@ -65,27 +66,31 @@ function AccessChoice({
 }) {
 	return (
 		<div className="space-y-2">
-			<p className="font-medium text-sm">Access</p>
+			<p className="font-medium text-sm">{t("Access")}</p>
 			<RadioGroup
-				aria-label="Access"
+				aria-label={t("Access")}
 				onValueChange={(next) => onChange(next as ConsentAccess)}
 				value={value}
 			>
 				<Field orientation="horizontal">
 					<RadioGroupItem id="access-read" value="read" />
 					<div className="flex flex-col">
-						<FieldLabel htmlFor="access-read">Read only</FieldLabel>
+						<FieldLabel htmlFor="access-read">{t("Read only")}</FieldLabel>
 						<FieldDescription>
-							View workspaces, forms and submissions. Nothing can be changed.
+							{t(
+								"View workspaces, forms and submissions. Nothing can be changed."
+							)}
 						</FieldDescription>
 					</div>
 				</Field>
 				<Field orientation="horizontal">
 					<RadioGroupItem id="access-write" value="write" />
 					<div className="flex flex-col">
-						<FieldLabel htmlFor="access-write">Read &amp; write</FieldLabel>
+						<FieldLabel htmlFor="access-write">{t("Read & write")}</FieldLabel>
 						<FieldDescription>
-							Also create, edit and publish forms and set up integrations.
+							{t(
+								"Also create, edit and publish forms and set up integrations."
+							)}
 						</FieldDescription>
 					</div>
 				</Field>
@@ -109,27 +114,29 @@ function WorkspaceChoice({
 }) {
 	return (
 		<div className="space-y-2">
-			<p className="font-medium text-sm">Workspaces</p>
+			<p className="font-medium text-sm">{t("Workspaces")}</p>
 			<RadioGroup
-				aria-label="Workspaces"
+				aria-label={t("Workspaces")}
 				onValueChange={(next) => onModeChange(next as WorkspaceMode)}
 				value={mode}
 			>
 				<Field orientation="horizontal">
 					<RadioGroupItem id="workspaces-all" value="all" />
 					<div className="flex flex-col">
-						<FieldLabel htmlFor="workspaces-all">All workspaces</FieldLabel>
+						<FieldLabel htmlFor="workspaces-all">
+							{t("All workspaces")}
+						</FieldLabel>
 						<FieldDescription>
-							Including workspaces you join later.
+							{t("Including workspaces you join later.")}
 						</FieldDescription>
 					</div>
 				</Field>
 				<Field orientation="horizontal">
 					<RadioGroupItem id="workspaces-some" value="some" />
 					<div className="flex flex-col">
-						<FieldLabel htmlFor="workspaces-some">Only these</FieldLabel>
+						<FieldLabel htmlFor="workspaces-some">{t("Only these")}</FieldLabel>
 						<FieldDescription>
-							The app can't see or change anything in the others.
+							{t("The app can't see or change anything in the others.")}
 						</FieldDescription>
 					</div>
 				</Field>
@@ -230,12 +237,12 @@ function RouteComponent() {
 	/** Saves the workspace choice; returns an error message, or null when it's saved. */
 	async function saveWorkspaceChoice(): Promise<string | null> {
 		if (granted === "none") {
-			return "Pick at least one workspace, or allow all of them.";
+			return t("Pick at least one workspace, or allow all of them.");
 		}
 		if (!clientId) {
 			return granted === null
 				? null
-				: "This app can't be limited to some workspaces.";
+				: t("This app can't be limited to some workspaces.");
 		}
 		try {
 			await saveWorkspaces.mutateAsync({ clientId, workspaceIds: granted });
@@ -243,7 +250,7 @@ function RouteComponent() {
 		} catch (saveError) {
 			return saveError instanceof Error
 				? saveError.message
-				: "Couldn't save the workspace choice. Try again.";
+				: t("Couldn't save the workspace choice. Try again.");
 		}
 	}
 
@@ -262,7 +269,7 @@ function RouteComponent() {
 			...(accept ? { scope: acceptedScopes(requested, access).join(" ") } : {}),
 		});
 		if (consentError) {
-			setError(consentError.message ?? "Something went wrong. Try again.");
+			setError(consentError.message ?? t("Something went wrong. Try again."));
 			setDecision(null);
 		}
 		// On success, better-auth's client plugin redirects the browser back
@@ -270,7 +277,7 @@ function RouteComponent() {
 	}
 
 	const clientName =
-		client.data?.client_name || client.data?.client_id || "This app";
+		client.data?.client_name || client.data?.client_id || t("This app");
 
 	return (
 		<AuthShell showHero={false} size="md">
@@ -283,8 +290,10 @@ function RouteComponent() {
 						<div className="space-y-0.5">
 							<h1 className="font-semibold text-base leading-snug">
 								{client.isLoading
-									? "Loading…"
-									: `${clientName} wants to access your account`}
+									? t("Loading…")
+									: t("{clientName} wants to access your account", {
+											clientName,
+										})}
 							</h1>
 							{client.data?.client_id ? (
 								<p className="text-muted-foreground text-xs">
@@ -296,7 +305,7 @@ function RouteComponent() {
 
 					<div className="space-y-2 rounded-xl bg-muted/50 p-3">
 						<p className="text-muted-foreground text-xs">
-							This will allow {clientName} to:
+							{t("This will allow {clientName} to:", { clientName })}
 						</p>
 						{scopes.length > 0 ? (
 							<ul className="space-y-2">
@@ -309,7 +318,7 @@ function RouteComponent() {
 							</ul>
 						) : (
 							<p className="text-sm">
-								This app is requesting basic access to your account.
+								{t("This app is requesting basic access to your account.")}
 							</p>
 						)}
 					</div>
@@ -355,14 +364,14 @@ function RouteComponent() {
 							onClick={() => respond(false)}
 							variant="outline"
 						>
-							Deny
+							{t("Deny")}
 						</Button>
 						<Button
 							className="flex-1"
 							disabled={decision !== null || granted === "none"}
 							onClick={() => respond(true)}
 						>
-							{decision === "allow" ? "Approving…" : "Approve"}
+							{decision === "allow" ? t("Approving…") : t("Approve")}
 						</Button>
 					</div>
 				</div>

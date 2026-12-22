@@ -10,6 +10,7 @@ import {
 	type ImageCredit,
 } from "@StryveForms/forms/settings";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import {
@@ -34,7 +35,7 @@ const LAYOUT_TYPES = new Set([
 
 /** Human label for a field's type, for the preview dialog's field list (e.g. "Rating", "Single choice"). */
 function fieldTypeLabel(field: FormField): string {
-	return blockForField(field)?.title ?? field.type;
+	return t(blockForField(field)?.title ?? field.type);
 }
 
 /** Classic-layout-related fields, split out of `buildPreviewForm` to keep
@@ -179,7 +180,7 @@ export default function TemplatePreviewDialog({
 						<div className="flex items-start gap-2 rounded-lg bg-info-soft px-3 py-2 text-info text-xs">
 							<InfoIcon className="mt-0.5 size-3.5 shrink-0" />
 							<DialogDescription className="text-info text-xs">
-								Preview — nothing you fill in here is saved
+								{t("Preview — nothing you fill in here is saved")}
 							</DialogDescription>
 						</div>
 						<div className="rounded-xl border border-border p-4 sm:p-6">
@@ -189,12 +190,14 @@ export default function TemplatePreviewDialog({
 					<div className="flex flex-col gap-4 md:border-l md:pl-4">
 						{category ? (
 							<div className="space-y-1">
-								<p className="text-subtle-foreground text-xs">Category</p>
-								<p className="font-semibold text-sm">{category}</p>
+								<p className="text-subtle-foreground text-xs">
+									{t("Category")}
+								</p>
+								<p className="font-semibold text-sm">{t(category)}</p>
 							</div>
 						) : null}
 						<div className="space-y-2">
-							<p className="text-subtle-foreground text-xs">Fields</p>
+							<p className="text-subtle-foreground text-xs">{t("Fields")}</p>
 							<ul className="space-y-2">
 								{fields.map((field) => (
 									<li
@@ -211,7 +214,7 @@ export default function TemplatePreviewDialog({
 						</div>
 						{onUse ? (
 							<Button className="mt-auto" onClick={onUse}>
-								<SparklesIcon /> Use template
+								<SparklesIcon /> {t("Use template")}
 							</Button>
 						) : null}
 					</div>

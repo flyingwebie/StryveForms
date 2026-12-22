@@ -1,5 +1,6 @@
 import { RETENTION_UNITS } from "@StryveForms/forms/settings";
 import type { FormField } from "@StryveForms/forms/types";
+import { t } from "@StryveForms/i18n/t";
 import { FieldLabel } from "@StryveForms/ui/components/field";
 import { Input } from "@StryveForms/ui/components/input";
 import {
@@ -28,9 +29,11 @@ function RedirectSection() {
 
 	return (
 		<SettingsRow
-			description="Send respondents to a URL instead of the thank-you screen."
+			description={t(
+				"Send respondents to a URL instead of the thank-you screen."
+			)}
 			expanded={enabled ? <RedirectBuilder /> : null}
-			label="Redirect after submit"
+			label={t("Redirect after submit")}
 		>
 			<div className="flex justify-end">
 				<Switch
@@ -58,24 +61,28 @@ export function SubmissionsSection() {
 
 	return (
 		<fieldset className="flex flex-col gap-8" disabled={readOnly}>
-			<SettingsSection title="After submit">
+			<SettingsSection title={t("After submit")}>
 				<SettingsRow
-					description='Replaces the default "Submit" label on the final button.'
+					description={t(
+						'Replaces the default "Submit" label on the final button.'
+					)}
 					htmlFor="submit-button-text"
-					label="Submit button text"
+					label={t("Submit button text")}
 				>
 					<Input
 						id="submit-button-text"
 						onChange={(e) => patch({ submitButtonText: e.target.value })}
-						placeholder="Submit"
+						placeholder={t("Submit")}
 						value={settings.submitButtonText ?? ""}
 					/>
 				</SettingsRow>
 				{isFocused && (
 					<SettingsRow
-						description='Shown instead of "Next" between one-question-at-a-time screens.'
+						description={t(
+							'Shown instead of "Next" between one-question-at-a-time screens.'
+						)}
 						htmlFor="focused-next-text"
-						label='Focused mode "Next" text'
+						label={t('Focused mode "Next" text')}
 					>
 						<Input
 							id="focused-next-text"
@@ -87,14 +94,16 @@ export function SubmissionsSection() {
 									},
 								})
 							}
-							placeholder="Next"
+							placeholder={t("Next")}
 							value={settings.translations.focused_next_button_text ?? ""}
 						/>
 					</SettingsRow>
 				)}
 				<SettingsRow
-					description='Shown on the thank-you screen. Insert an answer with "@".'
-					label="Success message"
+					description={t(
+						'Shown on the thank-you screen. Insert an answer with "@".'
+					)}
+					label={t("Success message")}
 				>
 					<RichTextEditor
 						mentions={mentions}
@@ -106,25 +115,27 @@ export function SubmissionsSection() {
 				<RedirectSection />
 			</SettingsSection>
 
-			<SettingsSection title="Respondent options">
+			<SettingsSection title={t("Respondent options")}>
 				<SettingsRow
-					description="Lets a respondent submit another response without reopening the link."
+					description={t(
+						"Lets a respondent submit another response without reopening the link."
+					)}
 					expanded={
 						settings.reFillable ? (
 							<div className="flex max-w-sm flex-col gap-1.5">
 								<FieldLabel htmlFor="refill-button-text">
-									Button text
+									{t("Button text")}
 								</FieldLabel>
 								<Input
 									id="refill-button-text"
 									onChange={(e) => patch({ reFillButtonText: e.target.value })}
-									placeholder="Fill again"
+									placeholder={t("Fill again")}
 									value={settings.reFillButtonText ?? ""}
 								/>
 							</div>
 						) : null
 					}
-					label="Allow filling again"
+					label={t("Allow filling again")}
 				>
 					<div className="flex justify-end">
 						<Switch
@@ -135,23 +146,27 @@ export function SubmissionsSection() {
 					</div>
 				</SettingsRow>
 				<SettingsRow
-					description='Adds an "Edit" button that reopens the form pre-filled.'
+					description={t(
+						'Adds an "Edit" button that reopens the form pre-filled.'
+					)}
 					expanded={
 						settings.editableSubmissions ? (
 							<div className="flex max-w-sm flex-col gap-1.5">
-								<FieldLabel htmlFor="edit-button-text">Button text</FieldLabel>
+								<FieldLabel htmlFor="edit-button-text">
+									{t("Button text")}
+								</FieldLabel>
 								<Input
 									id="edit-button-text"
 									onChange={(e) =>
 										patch({ editableSubmissionsButtonText: e.target.value })
 									}
-									placeholder="Edit"
+									placeholder={t("Edit")}
 									value={settings.editableSubmissionsButtonText ?? ""}
 								/>
 							</div>
 						) : null
 					}
-					label="Let respondents edit their answers"
+					label={t("Let respondents edit their answers")}
 				>
 					<div className="flex justify-end">
 						<Switch
@@ -165,8 +180,8 @@ export function SubmissionsSection() {
 				</SettingsRow>
 			</SettingsSection>
 
-			<SettingsSection title="Submission behavior">
-				<SettingsRow label="Allow partial submissions">
+			<SettingsSection title={t("Submission behavior")}>
+				<SettingsRow label={t("Allow partial submissions")}>
 					<div className="flex justify-end">
 						<Switch
 							checked={settings.enablePartialSubmissions}
@@ -177,7 +192,7 @@ export function SubmissionsSection() {
 						/>
 					</div>
 				</SettingsRow>
-				<SettingsRow label="Autosave progress">
+				<SettingsRow label={t("Autosave progress")}>
 					<div className="flex justify-end">
 						<Switch
 							checked={settings.autoSave}
@@ -187,9 +202,11 @@ export function SubmissionsSection() {
 					</div>
 				</SettingsRow>
 				<SettingsRow
-					description="Comma-separated field ids used to find and update an existing record."
+					description={t(
+						"Comma-separated field ids used to find and update an existing record."
+					)}
 					htmlFor="database-fields-update"
-					label="Update existing records matching"
+					label={t("Update existing records matching")}
 				>
 					<Input
 						id="database-fields-update"
@@ -200,11 +217,11 @@ export function SubmissionsSection() {
 									: null,
 							})
 						}
-						placeholder="field_id_1, field_id_2"
+						placeholder={t("field_id_1, field_id_2")}
 						value={(settings.databaseFieldsUpdate ?? []).join(", ")}
 					/>
 				</SettingsRow>
-				<SettingsRow label="Clear fields left empty when updating">
+				<SettingsRow label={t("Clear fields left empty when updating")}>
 					<div className="flex justify-end">
 						<Switch
 							checked={settings.clearEmptyFieldsOnUpdate}
@@ -215,7 +232,7 @@ export function SubmissionsSection() {
 						/>
 					</div>
 				</SettingsRow>
-				<SettingsRow label="Record IP addresses">
+				<SettingsRow label={t("Record IP addresses")}>
 					<div className="flex justify-end">
 						<Switch
 							checked={settings.enableIpTracking}
@@ -229,8 +246,8 @@ export function SubmissionsSection() {
 			</SettingsSection>
 
 			<SettingsFullRow
-				description="How long submissions are kept."
-				label="Retention"
+				description={t("How long submissions are kept.")}
+				label={t("Retention")}
 			>
 				<div className="flex items-center gap-2">
 					<Input
@@ -255,7 +272,9 @@ export function SubmissionsSection() {
 						}
 						value={settings.submissionRetentionUnit ?? ""}
 					>
-						<NativeSelectOption value="">Keep forever</NativeSelectOption>
+						<NativeSelectOption value="">
+							{t("Keep forever")}
+						</NativeSelectOption>
 						{RETENTION_UNITS.map((unit) => (
 							<NativeSelectOption key={unit} value={unit}>
 								{unit}

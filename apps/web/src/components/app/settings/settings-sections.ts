@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import type { LucideIcon } from "lucide-react";
 import {
 	ArchiveIcon,
@@ -58,111 +59,123 @@ export const SETTINGS_GROUP_ORDER: SettingsSectionGroup[] = [
 
 export const SETTINGS_SECTIONS: SettingsSection[] = [
 	{
-		description: "Name and icon shown across the app, and workspace deletion.",
+		description: t(
+			"Name and icon shown across the app, and workspace deletion."
+		),
 		group: "Workspace",
 		icon: SlidersHorizontalIcon,
-		label: "General",
+		label: t("General"),
 		value: "workspace",
 	},
 	{
-		description:
-			"The default colours, font and layout every new form in this workspace follows.",
+		description: t(
+			"The default colours, font and layout every new form in this workspace follows."
+		),
 		group: "Workspace",
 		icon: PaletteIcon,
-		label: "Brand",
+		label: t("Brand"),
 		value: "brand",
 	},
 	{
-		description: "Who can access this workspace, and their role.",
+		description: t("Who can access this workspace, and their role."),
 		group: "Workspace",
 		icon: UsersIcon,
-		label: "Members",
+		label: t("Members"),
 		value: "members",
 	},
 	{
-		description:
-			"Fine-tune what Members and Read only users are allowed to do.",
+		description: t(
+			"Fine-tune what Members and Read only users are allowed to do."
+		),
 		group: "Workspace",
 		icon: ShieldIcon,
-		label: "Roles & permissions",
+		label: t("Roles & permissions"),
 		value: "roles",
 	},
 	{
-		description:
-			"Sender addresses, reply-to, and an optional custom SMTP server for notification emails.",
+		description: t(
+			"Sender addresses, reply-to, and an optional custom SMTP server for notification emails."
+		),
 		group: "Workspace",
 		icon: MailIcon,
-		label: "Email sending",
+		label: t("Email sending"),
 		value: "email",
 	},
 	{
-		description:
-			"Colours, logo and footer of the emails sent for this workspace, or follow the instance's design.",
+		description: t(
+			"Colours, logo and footer of the emails sent for this workspace, or follow the instance's design."
+		),
 		group: "Workspace",
 		icon: MailOpenIcon,
-		label: "Email design",
+		label: t("Email design"),
 		value: "email-design",
 	},
 	{
-		description:
-			"Change the wording of each email this workspace sends, with a live preview.",
+		description: t(
+			"Change the wording of each email this workspace sends, with a live preview."
+		),
 		group: "Workspace",
 		icon: MailPlusIcon,
-		label: "Email templates",
+		label: t("Email templates"),
 		value: "email-templates",
 	},
 	{
-		description:
-			"Bring forms and submissions over from OpnForm or JotForm, or load a StryveForms export as a new workspace.",
+		description: t(
+			"Bring forms and submissions over from OpnForm or JotForm, or load a StryveForms export as a new workspace."
+		),
 		group: "Workspace",
 		icon: UploadIcon,
-		label: "Import",
+		label: t("Import"),
 		value: "import",
 	},
 	{
-		description:
-			"Download a copy of this workspace, or load one you exported before. Only shown to people with the Export workspace permission.",
+		description: t(
+			"Download a copy of this workspace, or load one you exported before. Only shown to people with the Export workspace permission."
+		),
 		group: "Workspace",
 		icon: ArchiveIcon,
-		label: "Backup & export",
+		label: t("Backup & export"),
 		value: "backup",
 	},
 	{
-		description:
-			"Connect an AI provider to use the assistant in this workspace.",
+		description: t(
+			"Connect an AI provider to use the assistant in this workspace."
+		),
 		group: "Workspace",
 		icon: SparklesIcon,
-		label: "AI assistant",
+		label: t("AI assistant"),
 		value: "ai",
 	},
 	{
-		description:
-			"Connect Microsoft 365 through your own Entra app, to send submissions to SharePoint lists.",
+		description: t(
+			"Connect Microsoft 365 through your own Entra app, to send submissions to SharePoint lists."
+		),
 		group: "Workspace",
 		icon: Grid2X2Icon,
 		label: "Microsoft 365",
 		value: "microsoft",
 	},
 	{
-		description: "Your name, password, and active sessions.",
+		description: t("Your name, password, and active sessions."),
 		group: "Personal",
 		icon: UserIcon,
-		label: "Account",
+		label: t("Account"),
 		value: "account",
 	},
 	{
-		description:
-			"Personal API tokens for the CLI and other scripts, and how to connect an AI agent over MCP.",
+		description: t(
+			"Personal API tokens for the CLI and other scripts, and how to connect an AI agent over MCP."
+		),
 		group: "Personal",
 		icon: CodeIcon,
-		label: "Developers",
+		label: t("Developers"),
 		value: "developers",
 	},
 	{
-		description: "Version, license and source code.",
+		description: t("Version, license and source code."),
 		group: "About",
 		icon: InfoIcon,
-		label: "About",
+		label: t("About"),
 		value: "about",
 	},
 ];

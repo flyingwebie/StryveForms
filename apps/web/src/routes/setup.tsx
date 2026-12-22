@@ -1,3 +1,4 @@
+import { t } from "@StryveForms/i18n/t";
 import {
 	Card,
 	CardContent,
@@ -23,21 +24,22 @@ type Step = "choose" | "restore" | 1 | 2 | 3 | 4;
 const STEP_COPY: Partial<Record<Step, { description: string; title: string }>> =
 	{
 		1: {
-			description: "This account manages your StryveForms instance.",
-			title: "Create the admin account",
+			description: t("This account manages your StryveForms instance."),
+			title: t("Create the admin account"),
 		},
 		2: {
-			description: "This is how StryveForms will look to your team.",
-			title: "Brand your instance",
+			description: t("This is how StryveForms will look to your team."),
+			title: t("Brand your instance"),
 		},
 		3: {
-			description: "You can change this later in Admin settings.",
-			title: "Control who can join",
+			description: t("You can change this later in Admin settings."),
+			title: t("Control who can join"),
 		},
 		restore: {
-			description:
-				"Upload the .stryve-backup file exported from your previous instance.",
-			title: "Restore from a backup",
+			description: t(
+				"Upload the .stryve-backup file exported from your previous instance."
+			),
+			title: t("Restore from a backup"),
 		},
 	};
 
@@ -78,10 +80,12 @@ function RouteComponent() {
 					<div className="w-full max-w-2xl space-y-8 text-center">
 						<div className="space-y-2">
 							<h1 className="font-display text-4xl">
-								Let's set up StryveForms
+								{t("Let's set up StryveForms")}
 							</h1>
 							<p className="text-muted-foreground">
-								Choose how you'd like to get started with your new instance.
+								{t(
+									"Choose how you'd like to get started with your new instance."
+								)}
 							</p>
 						</div>
 						<SetupStepChoose

@@ -13,6 +13,7 @@
     "@StryveForms/api": "workspace:*",
     "@StryveForms/emails": "workspace:*",
     "@StryveForms/forms": "workspace:*",
+    "@StryveForms/i18n": "workspace:*",
     "@StryveForms/ui": "workspace:*",
     "@better-auth/oauth-provider": "1.7.7",
     "@better-auth/passkey": "1.7.7",
