@@ -25,6 +25,7 @@ export const SR: FormDictionary = {
 	previous: "Назад",
 	questionOf: "Питање {current} од {total}",
 	reviewHighlighted: "Проверите означена поља пре слања.",
+	sentWith: "Послато помоћу {app}, алата отвореног кода за прављење образаца.",
 	submit: "Пошаљи",
 	submitting: "Слање…",
 	thankYou: "Хвала вам!",

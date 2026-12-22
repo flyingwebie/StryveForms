@@ -1363,7 +1363,8 @@ async function runWorkspaceImport(
 
 	const ctx: ImportContext = {
 		importerId: input.userId,
-		keyRefMap: newKeyByOldKey,
+		// Emails and templates point at PDF templates by id, e.g. to attach one.
+		keyRefMap: new Map([...newKeyByOldKey, ...remap.entries("pdfTemplate")]),
 		newWorkspaceId,
 		reconnectCount: 0,
 		remap,

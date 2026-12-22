@@ -23,6 +23,7 @@ export const ZH: FormDictionary = {
 	previous: "上一步",
 	questionOf: "第 {current} 题，共 {total} 题",
 	reviewHighlighted: "提交前请检查突出显示的字段。",
+	sentWith: "通过开源表单工具 {app} 发送。",
 	submit: "提交",
 	submitting: "正在提交…",
 	thankYou: "谢谢！",

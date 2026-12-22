@@ -25,6 +25,8 @@ export const RU: FormDictionary = {
 	previous: "Назад",
 	questionOf: "Вопрос {current} из {total}",
 	reviewHighlighted: "Проверьте выделенные поля перед отправкой.",
+	sentWith:
+		"Отправлено с помощью {app}, конструктора форм с открытым исходным кодом.",
 	submit: "Отправить",
 	submitting: "Отправка…",
 	thankYou: "Спасибо!",

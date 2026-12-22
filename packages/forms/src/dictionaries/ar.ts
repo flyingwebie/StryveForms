@@ -25,6 +25,7 @@ export const AR: FormDictionary = {
 	previous: "السابق",
 	questionOf: "السؤال {current} من {total}",
 	reviewHighlighted: "يُرجى مراجعة الحقول المميّزة قبل الإرسال.",
+	sentWith: "أُرسلت عبر {app}، أداة إنشاء النماذج مفتوحة المصدر.",
 	submit: "إرسال",
 	submitting: "جارٍ الإرسال…",
 	thankYou: "شكرًا لك!",

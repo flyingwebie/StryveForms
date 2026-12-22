@@ -25,6 +25,7 @@ export const EU: FormDictionary = {
 	previous: "Aurrekoa",
 	questionOf: "Galdera: {current}/{total}",
 	reviewHighlighted: "Berrikusi nabarmendutako eremuak bidali aurretik.",
+	sentWith: "{app} erabiliz bidalia, kode irekiko inprimaki-sortzailea.",
 	submit: "Bidali",
 	submitting: "Bidaltzen…",
 	thankYou: "Eskerrik asko!",

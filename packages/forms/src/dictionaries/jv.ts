@@ -27,6 +27,8 @@ export const JV: FormDictionary = {
 	questionOf: "Pitakènan {current} saking {total}",
 	reviewHighlighted:
 		"Mangga priksa kolom ingkang dipuntandhani saderengipun ngirim.",
+	sentWith:
+		"Dipunkintun ngginakaken {app}, piranti pandamel formulir open source.",
 	submit: "Kirim",
 	submitting: "Saweg ngirim…",
 	thankYou: "Matur nuwun!",

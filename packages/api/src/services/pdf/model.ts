@@ -199,9 +199,26 @@ export const pdfPageSchema = z.object({
 	width: z.number().min(50).max(5000),
 });
 
+/** One language of a template, see ./translations. */
+export const pdfLocaleSchema = z.object({
+	/** Translated texts by zone id. */
+	strings: z.record(
+		z.string().max(100),
+		z.object({
+			edited: z.boolean().optional(),
+			source: z.string().max(20),
+			text: z.string().max(5000),
+		})
+	),
+	/** Another template of the same form to use for this language instead. */
+	templateId: z.string().max(100).optional(),
+});
+export type PdfLocale = z.infer<typeof pdfLocaleSchema>;
+
 export const pdfTemplateSettingsSchema = z
 	.object({
 		attachToEmail: z.boolean().optional(),
+		translations: z.record(z.string().max(10), pdfLocaleSchema).optional(),
 	})
 	.catchall(z.unknown());
 

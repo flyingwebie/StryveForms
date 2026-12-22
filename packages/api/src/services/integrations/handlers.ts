@@ -22,6 +22,7 @@ import {
 	localizeForm,
 } from "@StryveForms/forms/localization";
 import { escapeHtml, resolveMentions } from "@StryveForms/forms/mentions";
+import { SYSTEM_VARIABLE_IDS } from "@StryveForms/forms/system-variables";
 import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
 import { displayValueToText } from "@StryveForms/forms/values";
 import { createHmac } from "node:crypto";
@@ -208,9 +209,14 @@ function hmacHeaders(
 
 /* --------------------------------- Email --------------------------------- */
 
-/** Renders the configured PDF template for this submission, to attach to the email. Silent no-op if unset/unavailable. */
+/**
+ * Renders the configured PDF template for this submission, to attach to the
+ * email. Silent no-op if unset/unavailable. `language`: the translation the
+ * email goes out in, so its PDF follows; unset, the PDF is the original.
+ */
 export async function pdfAttachment(
-	run: IntegrationRun
+	run: IntegrationRun,
+	language?: string
 ): Promise<SendEmailInput["attachments"]> {
 	const templateId = str(run.data.attach_pdf_template_id);
 	if (!(templateId && run.db && run.storage)) {
@@ -227,7 +233,8 @@ export async function pdfAttachment(
 		{ config: run.config, mailer: run.mailer, storage: run.storage },
 		template,
 		run.form,
-		run.submission
+		run.submission,
+		{ db: run.db, language }
 	);
 	return [
 		{ content: Buffer.from(bytes), contentType: "application/pdf", filename },
@@ -238,6 +245,8 @@ export interface ComposedEmail {
 	/** "text": send `text` only, no designed HTML part. */
 	format: EmailFormat;
 	fromAddress?: string;
+	/** The translation this email goes out in; unset for the original. */
+	language?: string | undefined;
 	react: ReturnType<typeof emails.submissionNotification>;
 	recipients: string[];
 	replyTo?: string;
@@ -306,6 +315,28 @@ function emailVersion({
 	};
 }
 
+/** `language`: the translation the email is in. The footer credit also follows an untranslated form. */
+function languageProps(form: FormRow, language: string | undefined) {
+	return {
+		direction:
+			language && isRtlLanguage(language) ? ("rtl" as const) : undefined,
+		language,
+		sentWith: getDictionary(language ?? form.language).sentWith,
+	};
+}
+
+/** The form's own "edit answers" wording, then the workspace's, then the email's language. */
+function editButtonLabel(
+	form: FormRow,
+	content: { buttonLabel?: string | undefined } | undefined,
+	dictionary: FormDictionary | undefined
+): string | null | undefined {
+	return (
+		form.editableSubmissionsButtonText ||
+		(content?.buttonLabel ? null : dictionary?.edit)
+	);
+}
+
 /**
  * Builds the subject, sender/reply-to, recipients and rendered body for the
  * email integration. Shared by the real send below and the notifications
@@ -320,7 +351,12 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 		includeHidden: bool(data.include_hidden_fields_submission_data),
 		keepHtml: true,
 	});
-	const { computed, values: answers } = mentionContext(run, fields);
+	const context = mentionContext(run, fields);
+	const { values: answers } = context;
+	const computed: Record<string, unknown> = {
+		...context.computed,
+		[SYSTEM_VARIABLE_IDS.formTitle]: form.title,
+	};
 	const values = dictionary
 		? displayAnswers(form.properties as FormField[], answers, dictionary)
 		: answers;
@@ -385,12 +421,11 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 		run.branding?.templateContentOverrides?.["submission-notification"];
 	// Resolved once so the plain-text send path (below) honours the same
 	// instance/workspace content override as the HTML/react path.
-	const resolved = resolveTemplateContent(
-		"submission-notification",
-		content,
-		{}
-	);
+	const resolved = resolveTemplateContent("submission-notification", content, {
+		formTitle: form.title,
+	});
 
+	const editButtonText = editButtonLabel(form, content, dictionary);
 	const react = emails.submissionNotification({
 		branding: {
 			...run.branding,
@@ -402,10 +437,10 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 			...(str(data.logo_url) ? { logoDarkUrl: null } : {}),
 			showPoweredBy: !form.noBranding,
 		},
-		content,
-		editButtonText: form.editableSubmissionsButtonText,
+		content: resolved,
+		editButtonText,
 		editUrl,
-		direction: language && isRtlLanguage(language) ? "rtl" : undefined,
+		...languageProps(form, language),
 		emailContentHtml: html,
 		fields: fieldsWithTextBlocks.map((f) => ({
 			files: Array.isArray(f.display)
@@ -429,7 +464,6 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 			valueIsHtml: f.type === "rich_text" || f.type === "nf-text",
 		})),
 		includeSubmissionData: bool(data.include_submission_data, true),
-		language,
 		preview: text(data.subject) || "New form submission",
 	});
 	const subject = text(data.subject) || `New submission: ${form.title}`;
@@ -437,6 +471,7 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 	return {
 		format,
 		fromAddress,
+		language,
 		react,
 		recipients,
 		replyTo,
@@ -449,8 +484,7 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 							resolveMentions(str(data.email_content, ""), values, {
 								computed,
 							}) || resolved.body,
-						editButtonText:
-							form.editableSubmissionsButtonText || resolved.buttonLabel,
+						editButtonText: editButtonText || resolved.buttonLabel,
 						editUrl,
 						fields: withTextBlocks(
 							form,
@@ -484,7 +518,7 @@ export const emailHandler: IntegrationHandler = async (run) => {
 	if (composed.recipients.length === 0) {
 		throw new Error("No valid recipient email address");
 	}
-	const attachments = await pdfAttachment(run).catch(
+	const attachments = await pdfAttachment(run, composed.language).catch(
 		(error: unknown): undefined => {
 			console.error("[pdf] attach to email failed", error);
 		}
@@ -857,7 +891,7 @@ export const HANDLERS: Record<string, IntegrationHandler> = {
 	make: automationHandler,
 	n8n: automationHandler,
 	pabbly: automationHandler,
-	sharepoint: (run) => deliverToSharePoint(run, pdfAttachment),
+	sharepoint: (run) => deliverToSharePoint(run, (r) => pdfAttachment(r)),
 	power_automate: automationHandler,
 	slack: slackHandler,
 	telegram: telegramHandler,

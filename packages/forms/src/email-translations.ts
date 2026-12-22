@@ -11,7 +11,8 @@ import {
 	type TranslationStatus,
 	textHash,
 } from "./localization";
-import { stripHtml } from "./mentions";
+import { mentionHtml, stripHtml } from "./mentions";
+import { SYSTEM_VARIABLE_IDS } from "./system-variables";
 
 export const EMAIL_TEXT_KEYS = ["subject", "email_content"] as const;
 export type EmailTextKey = (typeof EMAIL_TEXT_KEYS)[number];
@@ -33,14 +34,55 @@ export function emailTextHash(html: string): string {
 	return textHash([stripHtml(html), ...attributes].join("\n"));
 }
 
+const EMPTY_TEXT = emailTextHash("");
+
+/** Nothing written: no words, links or images. The standard text is sent instead. */
+export function isBlankEmailText(html: string | null | undefined): boolean {
+	return emailTextHash(html ?? "") === EMPTY_TEXT;
+}
+
+/** The subject of an email that has none of its own. */
+export const STANDARD_EMAIL_SUBJECT = `New submission: ${mentionHtml({
+	id: SYSTEM_VARIABLE_IDS.formTitle,
+	name: "Form title",
+})}`;
+
+/**
+ * The texts an email goes out with in the form's own language: what its owner
+ * wrote, or `standard` where they left it blank. Translations are made from,
+ * and compared with, these.
+ */
+export function emailOriginals(
+	data: Record<string, unknown>,
+	standard: Record<EmailTextKey, string>
+): Record<EmailTextKey, string> {
+	const originals = { ...standard };
+	for (const key of EMAIL_TEXT_KEYS) {
+		const own = data[key];
+		if (typeof own === "string" && !isBlankEmailText(own)) {
+			originals[key] = own;
+		}
+	}
+	return originals;
+}
+
+/**
+ * `standard`: whether `original` is the standard text, because the email has
+ * none of its own. A translation saved without knowing that text then counts
+ * as made from it.
+ */
 export function emailTranslationStatus(
 	entry: LocaleString | undefined,
-	original: string
+	original: string,
+	standard = false
 ): TranslationStatus {
 	if (!entry?.text.trim()) {
 		return "missing";
 	}
-	if (entry.source !== emailTextHash(original)) {
+	const isCurrent =
+		entry.source === emailTextHash(original) ||
+		(standard && entry.source === EMPTY_TEXT);
+	if (!isCurrent) {
 		return "outdated";
 	}
 	return entry.edited ? "edited" : "translated";

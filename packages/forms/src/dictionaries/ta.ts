@@ -26,6 +26,7 @@ export const TA: FormDictionary = {
 	questionOf: "கேள்வி {current} / {total}",
 	reviewHighlighted:
 		"சமர்ப்பிக்கும் முன், தனிப்படுத்திக் காட்டப்பட்டுள்ள புலங்களைச் சரிபார்க்கவும்.",
+	sentWith: "திறந்த மூலப் படிவ உருவாக்கி {app} மூலம் அனுப்பப்பட்டது.",
 	submit: "சமர்ப்பி",
 	submitting: "சமர்ப்பிக்கிறது…",
 	thankYou: "நன்றி!",

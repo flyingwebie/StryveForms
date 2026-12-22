@@ -25,6 +25,7 @@ export const IT: FormDictionary = {
 	previous: "Indietro",
 	questionOf: "Domanda {current} di {total}",
 	reviewHighlighted: "Controllare i campi evidenziati prima dell’invio.",
+	sentWith: "Inviato con {app}, il creatore di moduli open source.",
 	submit: "Invia",
 	submitting: "Invio in corso…",
 	thankYou: "Grazie!",

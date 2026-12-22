@@ -25,6 +25,7 @@ export const PA: FormDictionary = {
 	previous: "ਪਿੱਛੇ",
 	questionOf: "ਸਵਾਲ {current} / {total}",
 	reviewHighlighted: "ਕਿਰਪਾ ਕਰਕੇ ਜਮ੍ਹਾਂ ਕਰਨ ਤੋਂ ਪਹਿਲਾਂ ਉਜਾਗਰ ਕੀਤੇ ਖੇਤਰ ਦੇਖ ਲਓ।",
+	sentWith: "ਓਪਨ ਸੋਰਸ ਫਾਰਮ ਬਿਲਡਰ {app} ਨਾਲ ਭੇਜਿਆ ਗਿਆ।",
 	submit: "ਜਮ੍ਹਾਂ ਕਰੋ",
 	submitting: "ਜਮ੍ਹਾਂ ਹੋ ਰਿਹਾ ਹੈ…",
 	thankYou: "ਧੰਨਵਾਦ!",

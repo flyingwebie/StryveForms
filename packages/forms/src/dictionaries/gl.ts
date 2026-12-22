@@ -26,6 +26,7 @@ export const GL: FormDictionary = {
 	questionOf: "Pregunta {current} de {total}",
 	reviewHighlighted:
 		"Revise os campos resaltados antes de enviar o formulario.",
+	sentWith: "Enviado con {app}, o creador de formularios de código aberto.",
 	submit: "Enviar",
 	submitting: "Enviando…",
 	thankYou: "Grazas!",

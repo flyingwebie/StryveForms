@@ -19,6 +19,12 @@ import { FILE_MESSAGE_KEYS } from "./file-messages";
 import { stripHtml } from "./mentions";
 import { LANGUAGES } from "./settings";
 import { type FormField, fieldOptions } from "./types";
+import {
+	type DisplayValue,
+	type FormatOptions,
+	formatFieldValue,
+	isCheckedAnswer,
+} from "./values";
 
 export type Language = (typeof LANGUAGES)[number];
 
@@ -645,4 +651,18 @@ export function displayAnswers(
 		}
 	}
 	return out;
+}
+
+/** `formatFieldValue` for a localized field: translated options, "Yes"/"No" in that language. */
+export function formatTranslatedValue(
+	field: FormField,
+	raw: unknown,
+	dictionary: FormDictionary,
+	options: FormatOptions = {}
+): DisplayValue {
+	if (field.type === "checkbox" && formatFieldValue(field, raw) !== null) {
+		return isCheckedAnswer(raw) ? dictionary.yes : dictionary.no;
+	}
+	const shown = displayAnswers([field], { [field.id]: raw }, dictionary);
+	return formatFieldValue(field, shown[field.id], options);
 }

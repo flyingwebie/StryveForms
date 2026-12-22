@@ -4,6 +4,8 @@
  * tRPC/HTTP layer: callers pass plain data in, get PDF bytes back.
  */
 
+import type { FormDictionary } from "@StryveForms/forms/dictionary";
+import { formatTranslatedValue } from "@StryveForms/forms/localization";
 import { resolveMentions } from "@StryveForms/forms/mentions";
 import type { FormField } from "@StryveForms/forms/types";
 import {
@@ -40,8 +42,12 @@ import type {
 import { pageNumberText } from "./model";
 
 export interface RenderContext {
+	/** For a PDF in a translation: "Yes"/"No" in that language. `fields` are localized then too. */
+	dictionary?: FormDictionary | undefined;
 	fields: FormField[];
 	form: { id: string; title: string };
+	/** The translation the PDF is in, for its dates. */
+	language?: string | undefined;
 	pages: PdfPageModel[];
 	services: Services;
 	sourceFileKey: string | null;
@@ -63,6 +69,7 @@ interface DrawDeps {
 	form: { id: string; title: string };
 	/** When this render started, for "meta" zones showing a generation stamp. */
 	generatedAt: Date;
+	language: string | undefined;
 	mentionValues: Record<string, string>;
 	services: Services;
 	submissionMeta: { createdAt: Date; publicId: string };
@@ -307,13 +314,13 @@ function metaText(zone: PdfZone, deps: DrawDeps): string {
 		return deps.submissionMeta.publicId;
 	}
 	if (zone.metaKey === "submitted_at") {
-		return deps.submissionMeta.createdAt.toLocaleString();
+		return deps.submissionMeta.createdAt.toLocaleString(deps.language);
 	}
 	if (zone.metaKey === "form_title") {
 		return deps.form.title;
 	}
 	if (zone.metaKey === "generated_at") {
-		return deps.generatedAt.toLocaleString();
+		return deps.generatedAt.toLocaleString(deps.language);
 	}
 	return "";
 }
@@ -603,7 +610,10 @@ export async function renderPdf(ctx: RenderContext): Promise<Uint8Array> {
 	);
 	const mentionValues: Record<string, string> = {};
 	for (const field of ctx.fields) {
-		const display = formatFieldValue(field, ctx.values[field.id]);
+		const value = ctx.values[field.id];
+		const display = ctx.dictionary
+			? formatTranslatedValue(field, value, ctx.dictionary)
+			: formatFieldValue(field, value);
 		mentionValues[field.id] =
 			display === null ? "" : displayValueToText(display);
 	}
@@ -611,6 +621,7 @@ export async function renderPdf(ctx: RenderContext): Promise<Uint8Array> {
 		fieldsById,
 		form: ctx.form,
 		generatedAt: new Date(),
+		language: ctx.language,
 		mentionValues,
 		services: ctx.services,
 		submissionMeta: ctx.submissionMeta,

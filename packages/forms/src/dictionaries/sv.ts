@@ -25,6 +25,7 @@ export const SV: FormDictionary = {
 	previous: "Föregående",
 	questionOf: "Fråga {current} av {total}",
 	reviewHighlighted: "Kontrollera de markerade fälten innan du skickar in.",
+	sentWith: "Skickat med {app}, formulärbyggaren med öppen källkod.",
 	submit: "Skicka",
 	submitting: "Skickar …",
 	thankYou: "Tack!",

@@ -25,6 +25,7 @@ export const HI: FormDictionary = {
 	previous: "पीछे",
 	questionOf: "सवाल {current} / {total}",
 	reviewHighlighted: "कृपया सबमिट करने से पहले हाइलाइट किए गए फ़ील्ड जाँच लें।",
+	sentWith: "ओपन सोर्स फ़ॉर्म बिल्डर {app} से भेजा गया।",
 	submit: "सबमिट करें",
 	submitting: "सबमिट हो रहा है…",
 	thankYou: "धन्यवाद!",

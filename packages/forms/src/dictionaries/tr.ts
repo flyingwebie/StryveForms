@@ -26,6 +26,7 @@ export const TR: FormDictionary = {
 	questionOf: "Soru {current}/{total}",
 	reviewHighlighted:
 		"Lütfen göndermeden önce vurgulanan alanları gözden geçirin.",
+	sentWith: "Açık kaynaklı form oluşturucu {app} ile gönderildi.",
 	submit: "Gönder",
 	submitting: "Gönderiliyor…",
 	thankYou: "Teşekkürler!",

@@ -25,6 +25,8 @@ export const UK: FormDictionary = {
 	previous: "Назад",
 	questionOf: "Запитання {current} з {total}",
 	reviewHighlighted: "Перевірте виділені поля перед надсиланням.",
+	sentWith:
+		"Надіслано за допомогою {app}, конструктора форм із відкритим кодом.",
 	submit: "Надіслати",
 	submitting: "Надсилання…",
 	thankYou: "Дякуємо!",

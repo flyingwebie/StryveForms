@@ -58,18 +58,14 @@ import {
 	loadMicrosoftConnection,
 	startMicrosoftSignIn,
 } from "@StryveForms/api/services/microsoft/connection";
-import { renderTemplatePdfForSubmission } from "@StryveForms/api/services/pdf/generate";
+import {
+	type PdfAnswers,
+	renderTemplatePdf,
+	renderTemplatePdfForSubmission,
+} from "@StryveForms/api/services/pdf/generate";
 import { pdfSourceKey } from "@StryveForms/api/services/pdf/keys";
-import {
-	type PdfPage,
-	type PdfZone,
-	renderFilenamePattern,
-	sampleValueForField,
-} from "@StryveForms/api/services/pdf/model";
-import {
-	inspectUploadedPdf,
-	renderPdf,
-} from "@StryveForms/api/services/pdf/render";
+import { sampleValueForField } from "@StryveForms/api/services/pdf/model";
+import { inspectUploadedPdf } from "@StryveForms/api/services/pdf/render";
 import {
 	UploadError,
 	uploadAsset,
@@ -810,23 +806,21 @@ app.post("/api/pdf-templates/upload", async (c) => {
 });
 
 /** Builds the field values a PDF template renders with: real answers, or sample data for a data-less preview. */
-async function pdfRenderValues(
+async function pdfAnswers(
 	formRow: Awaited<ReturnType<typeof requireForm>>["form"],
 	submissionId: string | undefined
-) {
-	const fields = answerFields(
-		formRow.properties as FormField[],
-		formRow.removedProperties as FormField[]
-	);
+): Promise<PdfAnswers | null> {
 	if (!submissionId) {
-		const values: Record<string, unknown> = {};
-		for (const field of fields) {
-			values[field.id] = sampleValueForField(field);
-		}
+		const fields = answerFields(
+			formRow.properties as FormField[],
+			formRow.removedProperties as FormField[]
+		);
 		return {
-			fields,
-			meta: { createdAt: new Date(), publicId: "SAMPLE-0000" },
-			values,
+			createdAt: new Date(),
+			publicId: "SAMPLE-0000",
+			values: Object.fromEntries(
+				fields.map((field) => [field.id, sampleValueForField(field)])
+			),
 		};
 	}
 	const [submission] = await db
@@ -838,14 +832,13 @@ async function pdfRenderValues(
 				eq(formSubmission.id, submissionId)
 			)
 		);
-	if (!submission) {
-		return null;
-	}
-	return {
-		fields,
-		meta: { createdAt: submission.createdAt, publicId: submission.publicId },
-		values: submission.data as Record<string, unknown>,
-	};
+	return submission
+		? {
+				createdAt: submission.createdAt,
+				publicId: submission.publicId,
+				values: submission.data as Record<string, unknown>,
+			}
+		: null;
 }
 
 function pdfResponse(bytes: Uint8Array, filename: string, inline: boolean) {
@@ -912,20 +905,17 @@ app.get("/api/pdf/:templateId/preview", async (c) => {
 	} catch {
 		return c.notFound();
 	}
-	const rendered = await pdfRenderValues(formRow, c.req.query("submissionId"));
-	if (!rendered) {
+	const answers = await pdfAnswers(formRow, c.req.query("submissionId"));
+	if (!answers) {
 		return c.json({ message: "Submission not found" }, 404);
 	}
-	const bytes = await renderPdf({
-		fields: rendered.fields,
-		form: { id: formRow.id, title: formRow.title },
-		pages: template.pages as PdfPage[],
+	const { bytes } = await renderTemplatePdf(
 		services,
-		sourceFileKey: template.sourceFileKey,
-		submissionMeta: rendered.meta,
-		values: rendered.values,
-		zones: template.zones as PdfZone[],
-	});
+		template,
+		formRow,
+		answers,
+		{ db, language: c.req.query("language") }
+	);
 	return pdfResponse(bytes, `${template.name}-preview.pdf`, true);
 });
 
@@ -956,26 +946,16 @@ app.get("/api/pdf/:templateId/download", async (c) => {
 	} catch {
 		return c.notFound();
 	}
-	const rendered = await pdfRenderValues(formRow, submissionId);
-	if (!rendered) {
+	const answers = await pdfAnswers(formRow, submissionId);
+	if (!answers) {
 		return c.json({ message: "Submission not found" }, 404);
 	}
-	const bytes = await renderPdf({
-		fields: rendered.fields,
-		form: { id: formRow.id, title: formRow.title },
-		pages: template.pages as PdfPage[],
+	const { bytes, filename } = await renderTemplatePdf(
 		services,
-		sourceFileKey: template.sourceFileKey,
-		submissionMeta: rendered.meta,
-		values: rendered.values,
-		zones: template.zones as PdfZone[],
-	});
-	const filename = renderFilenamePattern(template.filenamePattern, {
-		date: rendered.meta.createdAt.toISOString().slice(0, 10),
-		formTitle: formRow.title,
-		submissionId: rendered.meta.publicId,
-		templateName: template.name,
-	});
+		template,
+		formRow,
+		answers
+	);
 	return pdfResponse(bytes, filename, false);
 });
 
@@ -1140,29 +1120,15 @@ app.get("/api/pdf/respond/:formId/:submissionPublicId", async (c) => {
 	if (!submission) {
 		return c.notFound();
 	}
-	const fields = answerFields(
-		formRow.properties as FormField[],
-		formRow.removedProperties as FormField[]
-	);
-	const bytes = await renderPdf({
-		fields,
-		form: { id: formRow.id, title: formRow.title },
-		pages: template.pages as PdfPage[],
+	// In the language the respondent filled the form in, when the PDF has it.
+	const { language } = submission.meta;
+	const { bytes, filename } = await renderTemplatePdfForSubmission(
 		services,
-		sourceFileKey: template.sourceFileKey,
-		submissionMeta: {
-			createdAt: submission.createdAt,
-			publicId: submission.publicId,
-		},
-		values: submission.data as Record<string, unknown>,
-		zones: template.zones as PdfZone[],
-	});
-	const filename = renderFilenamePattern(template.filenamePattern, {
-		date: submission.createdAt.toISOString().slice(0, 10),
-		formTitle: formRow.title,
-		submissionId: submission.publicId,
-		templateName: template.name,
-	});
+		template,
+		formRow,
+		submission,
+		{ db, language: typeof language === "string" ? language : undefined }
+	);
 	return pdfResponse(bytes, filename, false);
 });
 

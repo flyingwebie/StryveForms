@@ -25,6 +25,7 @@ export const JA: FormDictionary = {
 	previous: "前へ",
 	questionOf: "質問 {current}/{total}",
 	reviewHighlighted: "送信する前に、強調表示された項目をご確認ください。",
+	sentWith: "オープンソースのフォーム作成ツール {app} から送信されました。",
 	submit: "送信",
 	submitting: "送信中…",
 	thankYou: "ありがとうございました！",

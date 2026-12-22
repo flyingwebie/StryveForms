@@ -25,6 +25,7 @@ export const BN: FormDictionary = {
 	previous: "পূর্ববর্তী",
 	questionOf: "প্রশ্ন {current} / {total}",
 	reviewHighlighted: "জমা দেওয়ার আগে অনুগ্রহ করে চিহ্নিত ফিল্ডগুলো দেখে নিন।",
+	sentWith: "ওপেন সোর্স ফর্ম নির্মাতা {app} দিয়ে পাঠানো হয়েছে।",
 	submit: "জমা দিন",
 	submitting: "জমা দেওয়া হচ্ছে…",
 	thankYou: "ধন্যবাদ!",

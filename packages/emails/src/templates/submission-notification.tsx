@@ -43,6 +43,8 @@ export interface SubmissionNotificationProps {
 	/** The language the email is written in, for screen readers. English when unset. */
 	language?: string | undefined;
 	preview?: string;
+	/** The footer credit in the email's language, see `EmailLayout`. */
+	sentWith?: string | undefined;
 }
 
 /**
@@ -129,6 +131,7 @@ export function SubmissionNotificationEmail({
 	includeSubmissionData,
 	language,
 	preview,
+	sentWith,
 }: SubmissionNotificationProps) {
 	const resolved = resolveTemplateContent(
 		"submission-notification",
@@ -147,6 +150,7 @@ export function SubmissionNotificationEmail({
 			direction={direction}
 			language={language}
 			preview={preview}
+			sentWith={sentWith}
 		>
 			{emailContentHtml ? (
 				<RawHtml html={emailContentHtml} />
