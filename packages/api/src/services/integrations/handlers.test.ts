@@ -1,3 +1,4 @@
+import { STANDARD_EMAIL_SUBJECT } from "@StryveForms/forms/email-translations";
 import type { FormField } from "@StryveForms/forms/types";
 import { describe, expect, it } from "bun:test";
 
@@ -456,5 +457,64 @@ describe("composeEmail in the respondent's language", () => {
 			submission: submission("ar"),
 		});
 		expect(composed.react.props).toMatchObject({ direction: "rtl" });
+	});
+
+	it("sends a translation of the standard texts when the email has none of its own", () => {
+		const composed = composeEmail({
+			config: CONFIG,
+			data: {
+				send_to: "owner@example.com",
+				translations: {
+					it: {
+						email_content: "<p>Nuovo invio</p>",
+						subject: STANDARD_EMAIL_SUBJECT.replace(
+							"New submission",
+							"Nuovo invio"
+						),
+					},
+				},
+			},
+			form,
+			submission: submission("it"),
+		});
+		expect(composed.subject).toBe("Nuovo invio: Contattaci");
+		expect(composed.react.props).toMatchObject({
+			emailContentHtml: "<p>Nuovo invio</p>",
+		});
+		expect(composed.language).toBe("it");
+	});
+
+	it("credits StryveForms in the email's language", () => {
+		const sentWith = (language: string, formLanguage = "en") =>
+			composeEmail({
+				config: CONFIG,
+				data,
+				form: { ...form, language: formLanguage },
+				submission: submission(language),
+			}).react.props;
+		expect(sentWith("it")).toMatchObject({
+			sentWith: "Inviato con {app}, il creatore di moduli open source.",
+		});
+		expect(sentWith("en")).toMatchObject({
+			sentWith: "Sent with {app}, the open-source form builder.",
+		});
+		expect(sentWith("de", "de")).toMatchObject({
+			sentWith: "Gesendet mit {app}, dem Open-Source-Formular-Baukasten.",
+		});
+	});
+
+	it("fills in the form's title in the workspace's standard message", () => {
+		const composed = composeEmail({
+			branding: {
+				templateContentOverrides: {
+					"submission-notification": { body: "News from {{formTitle}}" },
+				},
+			},
+			config: CONFIG,
+			data: { email_format: "text", include_submission_data: false },
+			form,
+			submission: submission(),
+		});
+		expect(composed.text).toBe("News from Contact us");
 	});
 });

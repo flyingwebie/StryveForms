@@ -25,6 +25,7 @@ export const HU: FormDictionary = {
 	previous: "Vissza",
 	questionOf: "{current}/{total}. kérdés",
 	reviewHighlighted: "Beküldés előtt ellenőrizze a kiemelt mezőket.",
+	sentWith: "Küldve a(z) {app} nyílt forráskódú űrlapkészítővel.",
 	submit: "Beküldés",
 	submitting: "Beküldés folyamatban…",
 	thankYou: "Köszönjük!",

@@ -25,6 +25,7 @@ export const MR: FormDictionary = {
 	previous: "मागे",
 	questionOf: "प्रश्न {current} / {total}",
 	reviewHighlighted: "कृपया सबमिट करण्यापूर्वी हायलाइट केलेली फील्ड तपासा.",
+	sentWith: "ओपन सोर्स फॉर्म बिल्डर {app} द्वारे पाठवले.",
 	submit: "सबमिट करा",
 	submitting: "सबमिट होत आहे…",
 	thankYou: "धन्यवाद!",

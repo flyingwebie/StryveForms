@@ -25,6 +25,7 @@ export const KO: FormDictionary = {
 	previous: "이전",
 	questionOf: "질문 {total}개 중 {current}번째",
 	reviewHighlighted: "제출하기 전에 강조 표시된 항목을 확인해 주세요.",
+	sentWith: "오픈 소스 양식 제작 도구 {app}(으)로 보냈습니다.",
 	submit: "제출",
 	submitting: "제출 중…",
 	thankYou: "감사합니다!",

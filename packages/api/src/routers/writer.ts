@@ -11,6 +11,7 @@ import {
 	notificationLanguageSchema,
 	previewEmailNotification,
 	sendTestEmailNotification,
+	standardEmailTexts,
 } from "../services/notifications";
 import { sanitizeRichText } from "../services/sanitize";
 
@@ -42,6 +43,18 @@ export const writerRouter = router({
 				colorScheme: input.colorScheme,
 				language: input.language,
 			});
+		}),
+
+	/** The subject and message sent where an email's own are blank. */
+	standardTexts: protectedProcedure
+		.input(z.object({ formId: z.string() }))
+		.query(async ({ ctx, input }) => {
+			const { form } = await requireForm(
+				ctx.db,
+				input.formId,
+				ctx.session.user.id
+			);
+			return standardEmailTexts(ctx.db, ctx.services.config, form.workspaceId);
 		}),
 
 	/** Sends the draft to the current user's own email, so they can check a real inbox before saving. */

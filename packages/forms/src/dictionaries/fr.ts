@@ -26,6 +26,7 @@ export const FR: FormDictionary = {
 	previous: "Précédent",
 	questionOf: "Question {current} sur {total}",
 	reviewHighlighted: "Veuillez vérifier les champs signalés avant l’envoi.",
+	sentWith: "Envoyé avec {app}, le créateur de formulaires open source.",
 	submit: "Envoyer",
 	submitting: "Envoi en cours…",
 	thankYou: "Merci !",

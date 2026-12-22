@@ -27,6 +27,7 @@ export const CA: FormDictionary = {
 	questionOf: "Pregunta {current} de {total}",
 	reviewHighlighted:
 		"Reviseu els camps ressaltats abans d’enviar el formulari.",
+	sentWith: "Enviat amb {app}, el creador de formularis de codi obert.",
 	submit: "Envia",
 	submitting: "S’està enviant…",
 	thankYou: "Gràcies!",

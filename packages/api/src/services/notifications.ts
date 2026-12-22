@@ -10,18 +10,29 @@
  */
 import type { Database } from "@StryveForms/db";
 import { formSubmission, workspace } from "@StryveForms/db/schema/forms";
+import { isRichText } from "@StryveForms/emails/components/rich-text";
 import {
 	asDarkPreviewBranding,
 	renderCustomEmailPreview,
 } from "@StryveForms/emails/preview";
-import { escapeHtml } from "@StryveForms/forms/mentions";
+import {
+	hasContent,
+	resolveTemplateContent,
+	substitutePlaceholders,
+} from "@StryveForms/emails/template-content";
+import {
+	type EmailTextKey,
+	STANDARD_EMAIL_SUBJECT,
+} from "@StryveForms/forms/email-translations";
+import { escapeHtml, mentionHtml } from "@StryveForms/forms/mentions";
 import { LANGUAGES } from "@StryveForms/forms/settings";
+import { SYSTEM_VARIABLE_IDS } from "@StryveForms/forms/system-variables";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
-import type { Services } from "../context";
+import type { AppConfig, Services } from "../context";
 import type { FormRow } from "../lib/serialize";
 import { emailBranding } from "./instance";
 import type { IntegrationRun } from "./integrations/handlers";
@@ -199,6 +210,50 @@ export async function previewEmailNotification(
 	};
 }
 
+const PARAGRAPH_BREAK = /\n\s*\n/;
+const LINE_BREAK = /\n/g;
+
+/** Standard copy may be plain text; the notification editor works with HTML. */
+function standardBodyHtml(body: string): string {
+	const html = isRichText(body)
+		? body
+		: body
+				.split(PARAGRAPH_BREAK)
+				.filter(hasContent)
+				.map(
+					(p) => `<p>${escapeHtml(p.trim()).replace(LINE_BREAK, "<br>")}</p>`
+				)
+				.join("");
+	return substitutePlaceholders(html, {
+		formTitle: mentionHtml({
+			id: SYSTEM_VARIABLE_IDS.formTitle,
+			name: "Form title",
+		}),
+	});
+}
+
+/**
+ * What this form's emails say where their own subject or message is blank,
+ * with the workspace's own wording (Settings → Email design → Content). The
+ * editor shows these as the original to translate.
+ */
+export async function standardEmailTexts(
+	db: Database,
+	config: AppConfig,
+	workspaceId: string
+): Promise<Record<EmailTextKey, string>> {
+	const branding = await emailBranding(db, config, { workspaceId });
+	const { body } = resolveTemplateContent(
+		"submission-notification",
+		branding.templateContentOverrides?.["submission-notification"],
+		{}
+	);
+	return {
+		email_content: standardBodyHtml(body),
+		subject: STANDARD_EMAIL_SUBJECT,
+	};
+}
+
 export interface SendTestEmailResult {
 	loggedOnly: boolean;
 	ok: true;
@@ -238,7 +293,7 @@ export async function sendTestEmailNotification(
 		workspaceSettings: ws?.settings ?? null,
 	};
 	const composed = composeEmail(run);
-	const attachments = await pdfAttachment(run).catch(
+	const attachments = await pdfAttachment(run, composed.language).catch(
 		(error: unknown): undefined => {
 			console.error("[notifications] test email PDF attach failed", error);
 		}

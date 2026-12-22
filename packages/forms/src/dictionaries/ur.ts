@@ -26,6 +26,7 @@ export const UR: FormDictionary = {
 	questionOf: "سوال {current} از {total}",
 	reviewHighlighted:
 		"براہ کرم جمع کرانے سے پہلے نمایاں کیے گئے خانوں کا جائزہ لیں۔",
+	sentWith: "اوپن سورس فارم بلڈر {app} کے ذریعے بھیجا گیا۔",
 	submit: "جمع کرائیں",
 	submitting: "جمع ہو رہا ہے…",
 	thankYou: "شکریہ!",

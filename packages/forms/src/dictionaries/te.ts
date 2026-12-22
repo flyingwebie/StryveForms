@@ -25,6 +25,7 @@ export const TE: FormDictionary = {
 	previous: "మునుపటి",
 	questionOf: "ప్రశ్న {current} / {total}",
 	reviewHighlighted: "దయచేసి సమర్పించే ముందు హైలైట్ చేసిన ఫీల్డ్‌లను సరిచూడండి.",
+	sentWith: "ఓపెన్ సోర్స్ ఫారమ్ బిల్డర్ {app} ద్వారా పంపబడింది.",
 	submit: "సమర్పించండి",
 	submitting: "సమర్పిస్తోంది…",
 	thankYou: "ధన్యవాదాలు!",

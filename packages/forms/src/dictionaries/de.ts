@@ -27,6 +27,7 @@ export const DE: FormDictionary = {
 	questionOf: "Frage {current} von {total}",
 	reviewHighlighted:
 		"Bitte überprüfen Sie die markierten Felder vor dem Absenden.",
+	sentWith: "Gesendet mit {app}, dem Open-Source-Formular-Baukasten.",
 	submit: "Absenden",
 	submitting: "Wird gesendet …",
 	thankYou: "Vielen Dank!",

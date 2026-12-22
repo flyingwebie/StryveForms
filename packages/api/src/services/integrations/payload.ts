@@ -1,6 +1,6 @@
 import type { formSubmission } from "@StryveForms/db/schema/forms";
 import type { FormDictionary } from "@StryveForms/forms/dictionary";
-import { displayAnswers } from "@StryveForms/forms/localization";
+import { formatTranslatedValue } from "@StryveForms/forms/localization";
 import { resolveMentions, stripHtml } from "@StryveForms/forms/mentions";
 import { SYSTEM_VARIABLE_IDS } from "@StryveForms/forms/system-variables";
 import type { FormField } from "@StryveForms/forms/types";
@@ -9,7 +9,6 @@ import {
 	type DisplayValue,
 	type FormatOptions,
 	formatFieldValue,
-	isCheckedAnswer,
 	textBlockFields,
 } from "@StryveForms/forms/values";
 
@@ -30,20 +29,6 @@ export interface FormattedField {
 	name: string;
 	raw: unknown;
 	type: string;
-}
-
-/** An answer as its respondent read it: translated options, "Yes"/"No" in their language. */
-function translatedAnswer(
-	field: FormField,
-	raw: unknown,
-	dictionary: FormDictionary,
-	options: FormatOptions
-): DisplayValue {
-	if (field.type === "checkbox" && formatFieldValue(field, raw) !== null) {
-		return isCheckedAnswer(raw) ? dictionary.yes : dictionary.no;
-	}
-	const shown = displayAnswers([field], { [field.id]: raw }, dictionary);
-	return formatFieldValue(field, shown[field.id], options);
 }
 
 /** `dictionary`: for a form that was localized first, to show the answers in that language too. */
@@ -69,7 +54,7 @@ export function formatSubmissionFields(
 			};
 			return {
 				display: options.dictionary
-					? translatedAnswer(field, raw, options.dictionary, format)
+					? formatTranslatedValue(field, raw, options.dictionary, format)
 					: formatFieldValue(field, raw, format),
 				hidden: Boolean(field.hidden),
 				id: field.id,

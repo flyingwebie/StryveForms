@@ -1,4 +1,5 @@
-import type { PdfZone } from "@StryveForms/api/services/pdf/model";
+import type { PdfLocale, PdfZone } from "@StryveForms/api/services/pdf/model";
+import { pdfTranslations } from "@StryveForms/api/services/pdf/translations";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields, isFileField } from "@StryveForms/forms/values";
 import { t } from "@StryveForms/i18n/t";
@@ -12,6 +13,7 @@ import { useTRPC } from "@/utils/trpc";
 
 import type { PaletteVariable } from "./field-palette";
 import PageCanvas from "./page-canvas";
+import PdfLanguages from "./pdf-languages";
 import ThumbnailsPanel from "./thumbnails-panel";
 import EditorToolbar from "./toolbar";
 import {
@@ -102,6 +104,7 @@ export default function PdfTemplateEditor({
 	const [previewSubmissionId, setPreviewSubmissionId] = useState<string | null>(
 		null
 	);
+	const [languagesOpen, setLanguagesOpen] = useState(false);
 
 	const fields = answerFields(
 		form.properties as FormField[],
@@ -295,17 +298,44 @@ export default function PdfTemplateEditor({
 		await save.mutateAsync({ id: template.id, ...draft });
 	}
 
-	async function handlePreview() {
+	async function handlePreview(language?: string) {
 		if (dirty) {
 			await handleSave();
 		}
-		const params = previewSubmissionId
-			? `?submissionId=${previewSubmissionId}`
-			: "";
+		const params = new URLSearchParams();
+		if (previewSubmissionId) {
+			params.set("submissionId", previewSubmissionId);
+		}
+		if (language) {
+			params.set("language", language);
+		}
 		window.open(
-			`${apiBase()}/api/pdf/${template.id}/preview${params}`,
+			`${apiBase()}/api/pdf/${template.id}/preview?${params}`,
 			"_blank"
 		);
+	}
+
+	/** Also drops translations of zones that were deleted since. */
+	function updateLocale(
+		language: string,
+		update: (locale: PdfLocale) => PdfLocale
+	) {
+		beginEdit();
+		setDraft((d) => {
+			const translations = pdfTranslations(d.settings);
+			const locale = update(translations[language] ?? { strings: {} });
+			const zoneIds = new Set(d.zones.map((z) => z.id));
+			const strings = Object.fromEntries(
+				Object.entries(locale.strings).filter(([id]) => zoneIds.has(id))
+			);
+			return {
+				...d,
+				settings: {
+					...d.settings,
+					translations: { ...translations, [language]: { ...locale, strings } },
+				},
+			};
+		});
 	}
 
 	const selectedZone = draft.zones.find((z) => z.id === selectedZoneId) ?? null;
@@ -323,7 +353,8 @@ export default function PdfTemplateEditor({
 				formId={form.id}
 				name={draft.name}
 				onNameChange={(name) => setDraft((d) => ({ ...d, name }))}
-				onPreview={handlePreview}
+				onOpenLanguages={() => setLanguagesOpen(true)}
+				onPreview={() => handlePreview()}
 				onPreviewSubmissionChange={setPreviewSubmissionId}
 				onSave={handleSave}
 				onUndo={undo}
@@ -371,6 +402,16 @@ export default function PdfTemplateEditor({
 					zones={draft.zones}
 				/>
 			</div>
+			<PdfLanguages
+				draft={draft}
+				form={form}
+				hasSource={hasSource}
+				onChange={updateLocale}
+				onOpenChange={setLanguagesOpen}
+				onPreview={handlePreview}
+				open={languagesOpen}
+				templateId={template.id}
+			/>
 		</div>
 	);
 }

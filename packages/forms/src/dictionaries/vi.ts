@@ -26,6 +26,7 @@ export const VI: FormDictionary = {
 	questionOf: "Câu hỏi {current}/{total}",
 	reviewHighlighted:
 		"Vui lòng kiểm tra lại các trường được đánh dấu trước khi gửi.",
+	sentWith: "Được gửi bằng {app}, công cụ tạo biểu mẫu mã nguồn mở.",
 	submit: "Gửi",
 	submitting: "Đang gửi…",
 	thankYou: "Cảm ơn bạn!",

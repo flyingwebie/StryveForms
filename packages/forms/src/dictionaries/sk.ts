@@ -25,6 +25,8 @@ export const SK: FormDictionary = {
 	previous: "Späť",
 	questionOf: "Otázka {current} z {total}",
 	reviewHighlighted: "Pred odoslaním skontrolujte zvýraznené polia.",
+	sentWith:
+		"Odoslané pomocou {app}, open source nástroja na tvorbu formulárov.",
 	submit: "Odoslať",
 	submitting: "Odosiela sa…",
 	thankYou: "Ďakujeme!",

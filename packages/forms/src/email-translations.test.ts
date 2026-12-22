@@ -1,8 +1,11 @@
 import { describe, expect, it } from "bun:test";
 import {
+	emailOriginals,
 	emailTextHash,
 	emailTranslationStatus,
 	emailTranslations,
+	isBlankEmailText,
+	STANDARD_EMAIL_SUBJECT,
 } from "./email-translations";
 
 describe("emailTextHash", () => {
@@ -56,5 +59,32 @@ describe("emailTranslations", () => {
 			})
 		).toEqual({ it: { subject: { source: "1", text: "Ciao" } } });
 		expect(emailTranslations({ translations: null })).toEqual({});
+	});
+});
+
+describe("standard texts", () => {
+	const standard = {
+		email_content: "<p>New form submission</p>",
+		subject: STANDARD_EMAIL_SUBJECT,
+	};
+
+	it("are the original of an email without its own", () => {
+		expect(
+			emailOriginals({ email_content: "<p></p>", subject: "Hi" }, standard)
+		).toEqual({ email_content: "<p>New form submission</p>", subject: "Hi" });
+	});
+
+	it("don't replace a message that is only a picture", () => {
+		expect(isBlankEmailText('<p><img src="a.png"></p>')).toBe(false);
+	});
+
+	it("notice when the standard text changes or the email gets its own", () => {
+		const { subject } = standard;
+		const entry = { source: emailTextHash(subject), text: "Nuovo invio" };
+		expect(emailTranslationStatus(entry, subject, true)).toBe("translated");
+		expect(emailTranslationStatus(entry, "Hi")).toBe("outdated");
+		const unaware = { source: emailTextHash(""), text: "Nuovo invio" };
+		expect(emailTranslationStatus(unaware, subject, true)).toBe("translated");
+		expect(emailTranslationStatus(unaware, "Hi")).toBe("outdated");
 	});
 });

@@ -865,7 +865,7 @@ export function integrationTypeCatalog(): IntegrationTypeDoc[] {
 				},
 				{
 					description:
-						'Subject and message in the form\'s other languages, e.g. {"it": {"subject": "Grazie!", "email_content": "<p>…</p>"}}. Sent to respondents who read the form in that language, with questions and options translated too; everyone else gets the original. Setting this replaces all saved translations, so include the ones to keep. Copy @-mention placeholders through exactly.',
+						'Subject and message in the form\'s other languages, e.g. {"it": {"subject": "Grazie!", "email_content": "<p>…</p>"}}. Sent to respondents who read the form in that language, with questions and options translated too; everyone else gets the original. Works for an email with no subject or message of its own too: it translates the standard ones. Setting this replaces all saved translations, so include the ones to keep. Copy @-mention placeholders through exactly.',
 					key: "translations",
 					type: "object (optional)",
 				},

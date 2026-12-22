@@ -267,11 +267,16 @@ function SocialLink({
 	);
 }
 
+const APP_TOKEN = "{app}";
+const DEFAULT_SENT_WITH = `Sent with ${APP_TOKEN}, the open-source form builder.`;
+
 function EmailFooter({
 	appUrl,
+	sentWith,
 	theme,
 }: {
 	appUrl: string;
+	sentWith: string;
 	theme: ResolvedEmailTheme;
 }) {
 	const hasContent =
@@ -287,6 +292,7 @@ function EmailFooter({
 		fontFamily: theme.fontStack,
 		fontSize: "12px",
 	};
+	const [beforeApp, afterApp] = sentWith.split(APP_TOKEN);
 	return (
 		<Section
 			style={{
@@ -332,14 +338,14 @@ function EmailFooter({
 			) : null}
 			{theme.showPoweredBy ? (
 				<Text className="sf-muted" style={{ ...mutedStyle, margin: 0 }}>
-					Sent with{" "}
+					{beforeApp}
 					<Link
 						href={STRYVEFORMS_URL}
 						style={{ ...mutedStyle, textDecoration: "underline" }}
 					>
 						StryveForms
 					</Link>
-					, the open-source form builder.
+					{afterApp}
 				</Text>
 			) : null}
 		</Section>
@@ -352,12 +358,15 @@ export function EmailLayout({
 	direction,
 	language = "en",
 	preview,
+	sentWith = DEFAULT_SENT_WITH,
 }: {
 	branding?: EmailBranding;
 	children: ReactNode;
 	direction?: "rtl" | undefined;
 	language?: string | undefined;
 	preview?: string;
+	/** The credit in the footer, with "{app}" where the name goes. English when unset. */
+	sentWith?: string | undefined;
 }) {
 	const theme = resolveTheme(branding);
 	const appName = branding.appName ?? "StryveForms";
@@ -422,7 +431,11 @@ export function EmailLayout({
 										</EmailThemeProvider>
 									</Section>
 								</Container>
-								<EmailFooter appUrl={appUrl} theme={theme} />
+								<EmailFooter
+									appUrl={appUrl}
+									sentWith={sentWith}
+									theme={theme}
+								/>
 							</td>
 						</tr>
 					</tbody>

@@ -31,6 +31,7 @@ export const ENGLISH = {
 	previous: "Previous",
 	questionOf: "Question {current} of {total}",
 	reviewHighlighted: "Please review the highlighted fields before submitting.",
+	sentWith: "Sent with {app}, the open-source form builder.",
 	submit: "Submit",
 	submitting: "Submitting…",
 	thankYou: "Thank you!",

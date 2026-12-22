@@ -8,7 +8,13 @@ import {
 } from "@StryveForms/ui/components/dropdown-menu";
 import { Input } from "@StryveForms/ui/components/input";
 import { Link } from "@tanstack/react-router";
-import { ArrowLeftIcon, EyeIcon, SaveIcon, Undo2Icon } from "lucide-react";
+import {
+	ArrowLeftIcon,
+	EyeIcon,
+	LanguagesIcon,
+	SaveIcon,
+	Undo2Icon,
+} from "lucide-react";
 import { dateLocale } from "@/lib/i18n";
 import type { RouterOutputs } from "@/utils/trpc";
 
@@ -28,6 +34,7 @@ export default function EditorToolbar({
 	formId,
 	name,
 	onNameChange,
+	onOpenLanguages,
 	onPreview,
 	onSave,
 	previewSubmissionId,
@@ -41,6 +48,7 @@ export default function EditorToolbar({
 	formId: string;
 	name: string;
 	onNameChange: (name: string) => void;
+	onOpenLanguages: () => void;
 	onPreview: () => void;
 	onPreviewSubmissionChange: (id: string | null) => void;
 	onSave: () => void;
@@ -57,7 +65,7 @@ export default function EditorToolbar({
 		: t("Sample data");
 
 	return (
-		<div className="flex items-center gap-3 border-b px-4 py-2">
+		<div className="flex flex-wrap items-center gap-3 border-b px-4 py-2">
 			<Button
 				render={<Link params={{ formId }} to="/dashboard/forms/$formId/pdf" />}
 				size="icon-sm"
@@ -99,6 +107,9 @@ export default function EditorToolbar({
 					))}
 				</DropdownMenuContent>
 			</DropdownMenu>
+			<Button onClick={onOpenLanguages} size="sm" variant="outline">
+				<LanguagesIcon /> {t("Languages")}
+			</Button>
 			<Button onClick={onPreview} size="sm" variant="outline">
 				<EyeIcon /> {t("Preview")}
 			</Button>

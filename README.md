@@ -97,7 +97,8 @@ keyboard navigation). Either way: dark mode, right-to-left layouts, 30+ language
 **Translate a form with AI** in Settings → Languages, correct any text you like, and visitors get it
 in the language of their phone or computer, on the form's own page and wherever it's embedded.
 No AI key? Write the translations yourself in the same place. **Emails** are translated the same way:
-give a notification a subject and message per language, and each respondent gets theirs.
+give a notification a subject and message per language, and each respondent gets theirs. **PDFs** too:
+translate a template's texts in its editor, by hand or with AI, or pick another template per language.
 Password protection, closing dates, submission limits, captcha (hCaptcha, reCAPTCHA, Turnstile),
 autosave, partial and editable submissions, confetti and redirects are all built in.
 
