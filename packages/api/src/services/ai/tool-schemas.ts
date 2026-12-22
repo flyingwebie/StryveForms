@@ -4,6 +4,7 @@
  * `toolDefinition({ inputSchema })` call site doesn't need the schema
  * object to be built inline.
  */
+import { LANGUAGES } from "@StryveForms/forms/settings";
 import { z } from "zod";
 
 import { formSpecSchema } from "./form-spec";
@@ -104,6 +105,12 @@ const notificationDataShape = z
 		sender_name: z.string().optional(),
 		senderId: z.string().nullable().optional(),
 		subject: z.string().optional(),
+		translations: z
+			.record(z.string(), z.unknown())
+			.optional()
+			.describe(
+				'Subject and message in the form\'s other languages, e.g. {"it": {"subject": "…", "email_content": "<p>…</p>"}}. Replaces all saved translations.'
+			),
 	})
 	.passthrough();
 
@@ -134,11 +141,13 @@ export const deleteEmailNotificationToolInputSchema = z.object({
 export const previewEmailNotificationToolInputSchema = z.object({
 	data: notificationDataShape,
 	formId: z.string().min(1),
+	language: z.enum(LANGUAGES).optional(),
 });
 
 export const sendTestEmailNotificationToolInputSchema = z.object({
 	data: notificationDataShape,
 	formId: z.string().min(1),
+	language: z.enum(LANGUAGES).optional(),
 	to: z
 		.string()
 		.email()

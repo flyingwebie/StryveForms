@@ -7,6 +7,10 @@
  */
 import type { Database } from "@StryveForms/db";
 import { formIntegration } from "@StryveForms/db/schema/forms";
+import {
+	EMAIL_TEXT_KEYS,
+	emailTranslations,
+} from "@StryveForms/forms/email-translations";
 import { TRPCError } from "@trpc/server";
 import { and, eq, isNull } from "drizzle-orm";
 
@@ -47,6 +51,18 @@ export async function cleanIntegrationData(
 	await Promise.all(URL_KEYS.map((key) => checkUrl(clean[key])));
 	if (typeof clean.email_content === "string") {
 		clean.email_content = sanitizeRichText(clean.email_content);
+	}
+	if (clean.translations !== undefined) {
+		const translations = emailTranslations(clean);
+		for (const locale of Object.values(translations)) {
+			for (const key of EMAIL_TEXT_KEYS) {
+				const entry = locale[key];
+				if (entry) {
+					locale[key] = { ...entry, text: sanitizeRichText(entry.text) };
+				}
+			}
+		}
+		clean.translations = translations;
 	}
 	return clean;
 }

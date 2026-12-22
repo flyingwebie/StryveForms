@@ -8,6 +8,7 @@ import { requireForm } from "../lib/access";
 import { stripCodeFence, workspaceTextAdapter } from "../services/ai/adapter";
 import {
 	notificationDataSchema,
+	notificationLanguageSchema,
 	previewEmailNotification,
 	sendTestEmailNotification,
 } from "../services/notifications";
@@ -28,6 +29,7 @@ export const writerRouter = router({
 				colorScheme: z.enum(["light", "dark"]).optional(),
 				data: notificationDataSchema,
 				formId: z.string(),
+				language: notificationLanguageSchema,
 			})
 		)
 		.query(async ({ ctx, input }) => {
@@ -36,18 +38,21 @@ export const writerRouter = router({
 				input.formId,
 				ctx.session.user.id
 			);
-			return previewEmailNotification(
-				ctx.db,
-				ctx.services,
-				form,
-				input.data,
-				input.colorScheme
-			);
+			return previewEmailNotification(ctx.db, ctx.services, form, input.data, {
+				colorScheme: input.colorScheme,
+				language: input.language,
+			});
 		}),
 
 	/** Sends the draft to the current user's own email, so they can check a real inbox before saving. */
 	sendTest: protectedProcedure
-		.input(z.object({ data: notificationDataSchema, formId: z.string() }))
+		.input(
+			z.object({
+				data: notificationDataSchema,
+				formId: z.string(),
+				language: notificationLanguageSchema,
+			})
+		)
 		.mutation(async ({ ctx, input }) => {
 			const { form } = await requireForm(
 				ctx.db,
@@ -60,7 +65,8 @@ export const writerRouter = router({
 				ctx.services,
 				form,
 				input.data,
-				ctx.session.user.email
+				ctx.session.user.email,
+				input.language
 			);
 		}),
 

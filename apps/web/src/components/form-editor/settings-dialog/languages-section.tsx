@@ -79,12 +79,15 @@ function LocaleSummary({
 }
 
 function LanguageCard({
+	defaultOpen,
 	language,
 	locale,
 	onChange,
 	onRemove,
 	strings,
 }: {
+	/** Start with the texts showing, for a language that's going to be written by hand. */
+	defaultOpen: boolean;
 	language: string;
 	locale: FormLocale;
 	onChange: (locale: FormLocale) => void;
@@ -92,12 +95,17 @@ function LanguageCard({
 	strings: TranslatableString[];
 }) {
 	const { aiReady, progress, stop, translate } = useTranslator();
-	const [open, setOpen] = useState(false);
+	const [open, setOpen] = useState(defaultOpen);
 	const [confirming, setConfirming] = useState(false);
 	const id = useId();
 	const running = progress[language];
 	const todo = stringsToTranslate(strings, locale);
 	const name = languageName(language, appLocale());
+	const isEmpty = Object.keys(locale.strings).length === 0;
+	let toggleLabel = isEmpty ? t("Write translations") : t("Review and edit");
+	if (open) {
+		toggleLabel = t("Close translations");
+	}
 
 	function setEntry(key: string, entry: LocaleString | null) {
 		const { [key]: _previous, ...others } = locale.strings;
@@ -156,7 +164,7 @@ function LanguageCard({
 								<Button
 									onClick={() =>
 										translate(language, todo, {
-											enable: Object.keys(locale.strings).length === 0,
+											enable: isEmpty,
 										})
 									}
 									size="sm"
@@ -176,7 +184,7 @@ function LanguageCard({
 								type="button"
 								variant="outline"
 							>
-								{open ? t("Close translations") : t("Review and edit")}
+								{toggleLabel}
 								<ChevronDownIcon
 									className={open ? "rotate-180 transition" : "transition"}
 								/>
@@ -194,6 +202,13 @@ function LanguageCard({
 						</>
 					)}
 				</div>
+				{locale.enabled || isEmpty || running ? null : (
+					<p className="w-full text-muted-foreground text-xs">
+						{t(
+							"Visitors don't get this language yet. Turn on “Show to visitors” when it's ready; texts you haven't translated show the original."
+						)}
+					</p>
+				)}
 			</div>
 			{open ? (
 				<div className="border-border border-t p-4">
@@ -228,6 +243,7 @@ export function LanguagesSection() {
 	const { settings } = state;
 	const { language: original, translations } = settings;
 	const [adding, setAdding] = useState("");
+	const [byHand, setByHand] = useState<string | null>(null);
 	const strings = useMemo(() => translatableStrings(settings), [settings]);
 
 	const locales = translations.locales ?? {};
@@ -248,6 +264,8 @@ export function LanguagesSection() {
 		});
 		if (aiReady) {
 			translate(adding, strings, { enable: true });
+		} else {
+			setByHand(adding);
 		}
 		setAdding("");
 	}
@@ -310,6 +328,7 @@ export function LanguagesSection() {
 						const locale = locales[code];
 						return locale ? (
 							<LanguageCard
+								defaultOpen={code === byHand}
 								key={code}
 								language={code}
 								locale={locale}

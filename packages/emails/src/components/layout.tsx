@@ -349,10 +349,14 @@ function EmailFooter({
 export function EmailLayout({
 	branding = {},
 	children,
+	direction,
+	language = "en",
 	preview,
 }: {
 	branding?: EmailBranding;
 	children: ReactNode;
+	direction?: "rtl" | undefined;
+	language?: string | undefined;
 	preview?: string;
 }) {
 	const theme = resolveTheme(branding);
@@ -361,7 +365,7 @@ export function EmailLayout({
 	const darkCss = buildDarkModeCss(theme);
 
 	return (
-		<Html lang="en">
+		<Html dir={direction} lang={language}>
 			<Head>
 				{theme.darkModeEnabled ? (
 					<>

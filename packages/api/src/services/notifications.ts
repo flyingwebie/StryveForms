@@ -15,6 +15,7 @@ import {
 	renderCustomEmailPreview,
 } from "@StryveForms/emails/preview";
 import { escapeHtml } from "@StryveForms/forms/mentions";
+import { LANGUAGES } from "@StryveForms/forms/settings";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
 import { and, desc, eq } from "drizzle-orm";
@@ -52,8 +53,13 @@ export const notificationDataSchema = z
 		sender_name: z.string().nullish(),
 		senderId: z.string().nullish(),
 		subject: z.string().nullish(),
+		/** Subject and message per language; checked by `emailTranslations`. */
+		translations: z.record(z.string(), z.unknown()).nullish(),
 	})
 	.passthrough();
+
+/** The language to preview or test an email in. Unset: the form's own. */
+export const notificationLanguageSchema = z.enum(LANGUAGES).optional();
 
 export type NotificationData = z.infer<typeof notificationDataSchema>;
 
@@ -61,6 +67,19 @@ export type NotificationData = z.infer<typeof notificationDataSchema>;
  * for every field (same values the PDF "preview with sample data" uses), so
  * a brand-new form with zero submissions still shows a realistic preview. */
 export async function previewSubmission(
+	db: Database,
+	form: FormRow,
+	language?: string
+): Promise<SubmissionRow> {
+	const submission = await latestOrSampleSubmission(db, form);
+	// The email under review decides the language, not whoever answered last.
+	return {
+		...submission,
+		meta: { ...submission.meta, language: language ?? form.language },
+	};
+}
+
+async function latestOrSampleSubmission(
 	db: Database,
 	form: FormRow
 ): Promise<SubmissionRow> {
@@ -134,7 +153,10 @@ export async function previewEmailNotification(
 	services: Services,
 	form: FormRow,
 	data: NotificationData,
-	colorScheme?: "light" | "dark"
+	{
+		colorScheme,
+		language,
+	}: { colorScheme?: "light" | "dark"; language?: string } = {}
 ): Promise<NotificationPreviewResult> {
 	const ws = await loadWorkspaceContext(db, form);
 	const { senderAddress } = workspaceMailer(services, ws?.settings ?? {});
@@ -143,7 +165,7 @@ export async function previewEmailNotification(
 	});
 	const branding =
 		colorScheme === "dark" ? asDarkPreviewBranding(baseBranding) : baseBranding;
-	const submission = await previewSubmission(db, form);
+	const submission = await previewSubmission(db, form, language);
 	const composed = composeEmail({
 		branding,
 		config: services.config,
@@ -191,7 +213,8 @@ export async function sendTestEmailNotification(
 	services: Services,
 	form: FormRow,
 	data: NotificationData,
-	to: string
+	to: string,
+	language?: string
 ): Promise<SendTestEmailResult> {
 	const ws = await loadWorkspaceContext(db, form);
 	const { mailer, senderAddress } = workspaceMailer(
@@ -201,7 +224,7 @@ export async function sendTestEmailNotification(
 	const branding = await emailBranding(db, services.config, {
 		workspaceId: form.workspaceId,
 	});
-	const submission = await previewSubmission(db, form);
+	const submission = await previewSubmission(db, form, language);
 	const run: IntegrationRun = {
 		branding,
 		config: services.config,

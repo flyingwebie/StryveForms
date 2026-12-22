@@ -2,6 +2,7 @@ import { t } from "@StryveForms/i18n/t";
 import { Spinner } from "@StryveForms/ui/components/spinner";
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, redirect } from "@tanstack/react-router";
+import { z } from "zod";
 
 import { EditorShell } from "@/components/form-editor/editor-shell";
 import { EditorProvider } from "@/components/form-editor/state/editor-context";
@@ -19,10 +20,15 @@ export const Route = createFileRoute("/editor/$formId")({
 	},
 	component: EditorRoute,
 	ssr: false,
+	// `?settings=languages` opens the form settings on that section.
+	validateSearch: z.object({
+		settings: z.literal("languages").optional().catch(undefined),
+	}),
 });
 
 function EditorRoute() {
 	const { formId } = Route.useParams();
+	const { settings } = Route.useSearch();
 	const trpc = useTRPC();
 	const { data, error, refetch } = useQuery(
 		trpc.form.get.queryOptions({ id: formId })
@@ -65,7 +71,7 @@ function EditorRoute() {
 				return result.data ?? null;
 			}}
 		>
-			<EditorShell />
+			<EditorShell settingsSection={settings} />
 		</EditorProvider>
 	);
 }

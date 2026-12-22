@@ -93,9 +93,12 @@ const SECTIONS: {
 ];
 
 export function SettingsDialog({
+	initialSection = "general",
 	onOpenChange,
 	open,
 }: {
+	/** The section to show first. */
+	initialSection?: string;
 	onOpenChange: (open: boolean) => void;
 	open: boolean;
 }) {
@@ -116,7 +119,7 @@ export function SettingsDialog({
 				>
 					<Tabs
 						className="flex h-full min-h-0 flex-col gap-0"
-						defaultValue="general"
+						defaultValue={initialSection}
 						orientation="vertical"
 					>
 						{/* Sticky header: title, live save state, close. */}

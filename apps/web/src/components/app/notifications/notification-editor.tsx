@@ -1,4 +1,5 @@
 import type { FormDto } from "@StryveForms/api/lib/serialize";
+import { type Language, toLanguage } from "@StryveForms/forms/localization";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
 import { t, tr } from "@StryveForms/i18n/t";
@@ -12,7 +13,6 @@ import {
 import { Input } from "@StryveForms/ui/components/input";
 import { Label } from "@StryveForms/ui/components/label";
 import type { AiToolbarConfig } from "@StryveForms/ui/components/rich-text-editor";
-import { RichTextEditor } from "@StryveForms/ui/components/rich-text-editor";
 import {
 	Select,
 	SelectContent,
@@ -43,42 +43,14 @@ import ConditionPicker, {
 } from "@/components/app/integrations/condition-picker";
 import { EmailAddressInput } from "@/components/app/notifications/email-address-input";
 import SenderSelect from "@/components/app/settings/sender-select";
-import { uploadAsset } from "@/lib/upload-asset";
 import { useTRPC } from "@/utils/trpc";
 
+import { EmailTexts } from "./email-texts";
+import type { EmailNotificationData, SetData } from "./notification-data";
 import type { NotificationRecord } from "./notification-row";
 
 const NONE_VALUE = "none";
 const DEBOUNCE_MS = 400;
-
-/** The "email" integration's `data` jsonb shape, as edited by this tab. */
-export interface EmailNotificationData {
-	attach_pdf_template_id?: string;
-	/** Optional note about what this notification is for; never sent. */
-	description?: string;
-	email_content?: string;
-	/** "html" (designed, default) or "text" (plain text, no design). */
-	email_format?: "html" | "text";
-	include_hidden_fields_submission_data?: boolean;
-	include_submission_data?: boolean;
-	link_edit_submission?: boolean;
-	reply_to?: string;
-	send_to?: string;
-	sender_name?: string;
-	/** Picked via `SenderSelect`; null means "workspace default sender". */
-	senderId?: string | null;
-	subject?: string;
-	/** Optional name shown in the notifications list, e.g. "Confirmation to respondent". */
-	title?: string;
-	// Index signature: matches `formIntegration.data`'s `Record<string, unknown>`
-	// and the server's passthrough zod schema, so this can be passed straight
-	// to `integration.create/update` and `writer.*` without reshaping.
-	[key: string]: unknown;
-}
-
-type SetData = (
-	updater: (data: EmailNotificationData) => EmailNotificationData
-) => void;
 
 /** How long to wait for the editors to settle before tracking changes. */
 const BASELINE_MS = 400;
@@ -288,6 +260,7 @@ function PreviewPanel({
 	colorScheme,
 	data,
 	formId,
+	language,
 	onColorSchemeChange,
 	preview,
 	sendTest,
@@ -296,13 +269,19 @@ function PreviewPanel({
 	colorScheme: "light" | "dark";
 	data: EmailNotificationData;
 	formId: string;
+	/** The language to render and test the email in. */
+	language: Language | undefined;
 	onColorSchemeChange: (scheme: "light" | "dark") => void;
 	preview: PreviewData | undefined;
 	/** Only the bits of the `writer.sendTest` mutation this panel needs — kept
 	 * loose so it doesn't have to repeat tRPC's inferred error type. */
 	sendTest: {
 		isPending: boolean;
-		mutate: (input: { data: EmailNotificationData; formId: string }) => void;
+		mutate: (input: {
+			data: EmailNotificationData;
+			formId: string;
+			language?: Language;
+		}) => void;
 	};
 }) {
 	return (
@@ -379,7 +358,7 @@ function PreviewPanel({
 				<Button
 					className="w-full"
 					disabled={sendTest.isPending}
-					onClick={() => sendTest.mutate({ data, formId })}
+					onClick={() => sendTest.mutate({ data, formId, language })}
 					variant="outline"
 				>
 					{sendTest.isPending ? t("Sending…") : t("Send test email to me")}
@@ -417,6 +396,9 @@ export default function NotificationEditor({
 	const [active, setActive] = useState(true);
 	const [condition, setCondition] = useState<SimpleCondition | null>(null);
 	const [colorScheme, setColorScheme] = useState<"light" | "dark">("light");
+	/** Which language's texts are being written and previewed. */
+	const [language, setLanguage] = useState<string>(form.language);
+	const previewLanguage = toLanguage(language) ?? undefined;
 	const [confirmLeave, setConfirmLeave] = useState(false);
 	// What the editor looked like once it settled, to spot unsaved changes.
 	// Taken a moment after loading because the rich-text fields tidy their
@@ -494,6 +476,7 @@ export default function NotificationEditor({
 			colorScheme,
 			data: debounced,
 			formId: form.id,
+			language: previewLanguage,
 		}),
 		// Keep showing the last render while typing or switching light/dark,
 		// instead of flashing to a skeleton on every debounced refetch.
@@ -715,42 +698,15 @@ export default function NotificationEditor({
 
 						<FormatField data={data} setData={setData} />
 
-						<Field label={t("Subject")}>
-							<RichTextEditor
-								aria-label={t("Subject")}
-								mentions={mentionsAll}
-								onChange={(html) => setData((d) => ({ ...d, subject: html }))}
-								placeholder={t("New submission: {Form title}")}
-								singleLine
-								value={data.subject ?? ""}
-							/>
-						</Field>
-
-						<Field label={t("Message")}>
-							<RichTextEditor
-								ai={ai}
-								aria-label={t("Message")}
-								mentions={mentionsAll}
-								minHeight={260}
-								onChange={(html) =>
-									setData((d) => ({ ...d, email_content: html }))
-								}
-								onImageUpload={uploadAsset}
-								toolbar="full"
-								value={data.email_content ?? ""}
-							/>
-							<p className="text-muted-foreground text-xs">
-								{t(
-									'Drag the handle at the bottom edge to resize. "@" inserts a form field; "AI" writes or rewrites the message for you.{value}',
-									{
-										value:
-											data.email_format === "text"
-												? ` ${t("Plain text drops bold, colours and images; links show their address.")}`
-												: "",
-									}
-								)}
-							</p>
-						</Field>
+						<EmailTexts
+							ai={ai}
+							data={data}
+							form={form}
+							language={language}
+							mentions={mentionsAll}
+							onLanguageChange={setLanguage}
+							setData={setData}
+						/>
 
 						<CheckField
 							checked={data.include_submission_data ?? true}
@@ -801,6 +757,7 @@ export default function NotificationEditor({
 					colorScheme={colorScheme}
 					data={data}
 					formId={form.id}
+					language={previewLanguage}
 					onColorSchemeChange={setColorScheme}
 					preview={previewQuery.data}
 					sendTest={sendTest}

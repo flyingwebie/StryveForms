@@ -31,6 +31,8 @@ export interface SubmissionNotificationProps {
 	 * wording always wins.
 	 */
 	content?: SubmissionNotificationContent;
+	/** Set for an email in a right-to-left language. */
+	direction?: "rtl" | undefined;
 	/** Edit-submission button, shown when the form allows editing. */
 	editButtonText?: string | null;
 	editUrl?: string | null;
@@ -38,6 +40,8 @@ export interface SubmissionNotificationProps {
 	emailContentHtml: string;
 	fields: EmailField[];
 	includeSubmissionData: boolean;
+	/** The language the email is written in, for screen readers. English when unset. */
+	language?: string | undefined;
 	preview?: string;
 }
 
@@ -117,11 +121,13 @@ function FieldValue({ field }: { field: EmailField }) {
 export function SubmissionNotificationEmail({
 	branding,
 	content,
+	direction,
 	editButtonText,
 	editUrl,
 	emailContentHtml,
 	fields,
 	includeSubmissionData,
+	language,
 	preview,
 }: SubmissionNotificationProps) {
 	const resolved = resolveTemplateContent(
@@ -136,7 +142,12 @@ export function SubmissionNotificationEmail({
 			!(Array.isArray(f.value) && f.value.length === 0)
 	);
 	return (
-		<EmailLayout branding={branding} preview={preview}>
+		<EmailLayout
+			branding={branding}
+			direction={direction}
+			language={language}
+			preview={preview}
+		>
 			{emailContentHtml ? (
 				<RawHtml html={emailContentHtml} />
 			) : (
