@@ -1,4 +1,5 @@
-import { fieldOptions } from "@StryveForms/forms/types";
+import { formatString } from "@StryveForms/forms/dictionary";
+import { fieldOptions, optionLabel } from "@StryveForms/forms/types";
 import {
 	Command,
 	CommandEmpty,
@@ -24,6 +25,7 @@ import { ChevronDown } from "lucide-react";
 import { useMemo, useState } from "react";
 import { choiceLayout } from "../choice-layout";
 import { ChoiceOption, optionLetter } from "../choice-option";
+import { useFormLocale } from "../form-locale";
 import { choiceOptionTheme, compositeInputClass } from "../theme";
 import type { FieldComponentProps } from "../types";
 import { toText } from "../value-utils";
@@ -52,6 +54,7 @@ function shuffled<T>(items: T[], seed: string): T[] {
 
 interface ComboboxOption {
 	id: string;
+	label?: string;
 	name: string;
 }
 
@@ -81,16 +84,24 @@ function CreatableCombobox({
 	size,
 	value,
 }: CreatableComboboxProps) {
+	const { dict } = useFormLocale();
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
 	const current = toText(value);
 	const normalizedQuery = query.trim().toLowerCase();
 	const filtered = normalizedQuery
-		? options.filter((o) => o.name.toLowerCase().includes(normalizedQuery))
+		? options.filter((o) =>
+				optionLabel(o).toLowerCase().includes(normalizedQuery)
+			)
 		: options;
 	const exactMatch = options.some(
-		(o) => o.name.toLowerCase() === normalizedQuery
+		(o) =>
+			o.name.toLowerCase() === normalizedQuery ||
+			optionLabel(o).toLowerCase() === normalizedQuery
 	);
+
+	const chosen = options.find((o) => o.name === current);
+	const currentLabel = chosen ? optionLabel(chosen) : current;
 
 	function pick(name: string) {
 		onChange(name);
@@ -112,7 +123,7 @@ function CreatableCombobox({
 				}
 			>
 				<span className={current ? "truncate" : "truncate text-neutral-400"}>
-					{current || placeholder || "Select an option"}
+					{currentLabel || placeholder || dict.selectOption}
 				</span>
 				<ChevronDown className="size-4 shrink-0 opacity-50" />
 			</PopoverTrigger>
@@ -120,11 +131,11 @@ function CreatableCombobox({
 				<Command shouldFilter={false}>
 					<CommandInput
 						onValueChange={setQuery}
-						placeholder="Search…"
+						placeholder={dict.search}
 						value={query}
 					/>
 					<CommandList>
-						<CommandEmpty>No results.</CommandEmpty>
+						<CommandEmpty>{dict.noResults}</CommandEmpty>
 						<CommandGroup>
 							{filtered.map((option) => (
 								<CommandItem
@@ -132,14 +143,14 @@ function CreatableCombobox({
 									key={option.id}
 									onSelect={() => pick(option.name)}
 								>
-									{option.name}
+									{optionLabel(option)}
 								</CommandItem>
 							))}
 						</CommandGroup>
 						{allowCreation && query.trim() && !exactMatch ? (
 							<CommandGroup>
 								<CommandItem onSelect={() => pick(query.trim())}>
-									Create “{query.trim()}”
+									{formatString(dict.createOption, { name: query.trim() })}
 								</CommandItem>
 							</CommandGroup>
 						) : null}
@@ -163,6 +174,7 @@ export function SelectField({
 	size,
 	value,
 }: FieldComponentProps) {
+	const { dict } = useFormLocale();
 	const options = useMemo(() => {
 		const base = fieldOptions(field);
 		return field.shuffle_options ? shuffled(base, field.id) : base;
@@ -200,11 +212,11 @@ export function SelectField({
 				value={current}
 			>
 				<NativeSelectOption value="">
-					{field.placeholder || "Select an option"}
+					{field.placeholder || dict.selectOption}
 				</NativeSelectOption>
 				{options.map((option) => (
 					<NativeSelectOption key={option.id} value={option.name}>
-						{option.name}
+						{optionLabel(option)}
 					</NativeSelectOption>
 				))}
 			</NativeSelect>
@@ -233,7 +245,7 @@ export function SelectField({
 						>
 							{useImages && option.image ? (
 								<img
-									alt={imageOnly ? option.name : ""}
+									alt={imageOnly ? optionLabel(option) : ""}
 									className="size-10 rounded object-cover"
 									height={40}
 									src={option.image}
@@ -241,7 +253,7 @@ export function SelectField({
 								/>
 							) : null}
 							<span className={imageOnly ? "sr-only" : undefined}>
-								{option.name}
+								{optionLabel(option)}
 							</span>
 						</ChoiceOption>
 					);
@@ -277,7 +289,7 @@ export function SelectField({
 							/>
 							{useImages && option.image ? (
 								<img
-									alt={imageOnly ? option.name : ""}
+									alt={imageOnly ? optionLabel(option) : ""}
 									className="size-8 rounded object-cover"
 									height={32}
 									src={option.image}
@@ -285,7 +297,7 @@ export function SelectField({
 								/>
 							) : null}
 							<span className={imageOnly ? "sr-only" : layout.label}>
-								{option.name}
+								{optionLabel(option)}
 							</span>
 						</span>
 					</label>

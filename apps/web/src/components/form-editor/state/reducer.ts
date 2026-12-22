@@ -1,3 +1,7 @@
+import {
+	addTranslations,
+	type LocaleString,
+} from "@StryveForms/forms/localization";
 import type { FormSettings } from "@StryveForms/forms/settings";
 
 import type {
@@ -23,6 +27,8 @@ export interface EditorState {
 	/** Field ids whose "Field ID" box was hand-edited — stops label→id auto-sync for that field. Ephemeral: not persisted, not undoable. */
 	manualIdFieldIds: string[];
 	past: FormSettings[];
+	/** Language the preview is shown in; null is the form's own. */
+	previewLanguage: string | null;
 	previewScheme: PreviewScheme;
 	previewWidth: PreviewWidth;
 	savedVersion: number;
@@ -33,6 +39,14 @@ export interface EditorState {
 
 export type EditorAction =
 	| { patch: Partial<FormSettings>; type: "patch" }
+	/** Finished AI translations. Merged into the latest settings, because they arrive while the user keeps editing. */
+	| {
+			enable?: boolean;
+			entries: Record<string, LocaleString>;
+			language: string;
+			overwrite?: boolean;
+			type: "addTranslations";
+	  }
 	| { settings: FormSettings; type: "reset" }
 	| { type: "undo" }
 	| { type: "redo" }
@@ -41,6 +55,7 @@ export type EditorAction =
 	| { type: "markSaved"; version: number }
 	| { width: PreviewWidth; type: "setPreviewWidth" }
 	| { scheme: PreviewScheme; type: "setPreviewScheme" }
+	| { language: string | null; type: "setPreviewLanguage" }
 	| { mode: CanvasMode; type: "setCanvasMode" }
 	| { insertIndex: number | null; type: "openAddBlockPanel" }
 	| { type: "closeAddBlockPanel" }
@@ -54,6 +69,7 @@ export function initEditorState(settings: FormSettings): EditorState {
 		leftTab: "build",
 		manualIdFieldIds: [],
 		past: [],
+		previewLanguage: null,
 		previewScheme: "auto",
 		previewWidth: "desktop",
 		savedVersion: 0,
@@ -133,6 +149,15 @@ export function editorReducer(
 	switch (action.type) {
 		case "patch":
 			return applyPatch(state, action.patch);
+		case "addTranslations":
+			return applyPatch(state, {
+				translations: addTranslations(
+					state.settings.translations,
+					action.language,
+					action.entries,
+					{ enable: action.enable, overwrite: action.overwrite }
+				),
+			});
 		case "reset":
 			// Keep looking at whatever the user was looking at (e.g. the AI
 			// tab, or a selected field) across a server reload — only the
@@ -154,6 +179,8 @@ export function editorReducer(
 			return { ...state, previewWidth: action.width };
 		case "setPreviewScheme":
 			return { ...state, previewScheme: action.scheme };
+		case "setPreviewLanguage":
+			return { ...state, previewLanguage: action.language };
 		case "setCanvasMode":
 			return { ...state, canvasMode: action.mode };
 		case "markSaved":

@@ -1,9 +1,11 @@
 import { evaluateComputedVariables } from "@StryveForms/forms/computed";
+import { ENGLISH, type FormDictionary } from "@StryveForms/forms/dictionary";
+import { displayAnswers } from "@StryveForms/forms/localization";
 import { resolveFieldState } from "@StryveForms/forms/logic";
 import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
 import { splitIntoPages } from "@StryveForms/forms/types";
 import { validateSubmission } from "@StryveForms/forms/validation";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 export interface FieldRuntimeState {
 	disabled: boolean;
@@ -41,6 +43,8 @@ function buildInitialValues(
 export interface FormEngine {
 	computed: Record<string, unknown>;
 	currentPage: FormField[];
+	/** `mergedContext` in the respondent's words, for texts that mention answers. */
+	displayContext: Record<string, unknown>;
 	errors: Record<string, string>;
 	goNext: () => boolean;
 	goPrevious: () => void;
@@ -59,7 +63,8 @@ export interface FormEngine {
 export function useFormEngine(
 	fields: FormField[],
 	computedVariables: ComputedVariable[],
-	initialValues?: Record<string, unknown>
+	initialValues?: Record<string, unknown>,
+	dictionary: FormDictionary = ENGLISH
 ): FormEngine {
 	const [values, setValues] = useState<Record<string, unknown>>(() =>
 		buildInitialValues(fields, initialValues)
@@ -77,6 +82,29 @@ export function useFormEngine(
 		() => ({ ...values, ...computed }),
 		[values, computed]
 	);
+
+	const displayContext = useMemo(
+		() => displayAnswers(fields, mergedContext, dictionary),
+		[fields, mergedContext, dictionary]
+	);
+
+	// When the respondent changes the language, errors already on screen follow.
+	const contextRef = useRef(mergedContext);
+	contextRef.current = mergedContext;
+	useEffect(() => {
+		setErrors((prev) => {
+			const shown = Object.keys(prev);
+			if (shown.length === 0) {
+				return prev;
+			}
+			const { errors: again } = validateSubmission(
+				fieldsRef.current,
+				contextRef.current,
+				{ dictionary, onlyFieldIds: shown }
+			);
+			return { ...prev, ...again };
+		});
+	}, [dictionary]);
 
 	const stateFor = useCallback(
 		(field: FormField): FieldRuntimeState =>
@@ -121,13 +149,14 @@ export function useFormEngine(
 	);
 
 	const validateAll = useCallback(
-		() => validateSubmission(fieldsRef.current, mergedContext),
-		[mergedContext]
+		() => validateSubmission(fieldsRef.current, mergedContext, { dictionary }),
+		[mergedContext, dictionary]
 	);
 
 	const goNext = useCallback((): boolean => {
 		const pageFieldIds = currentPage.map((f) => f.id);
 		const result = validateSubmission(fieldsRef.current, mergedContext, {
+			dictionary,
 			onlyFieldIds: pageFieldIds,
 		});
 		const pageErrors = Object.fromEntries(
@@ -139,7 +168,7 @@ export function useFormEngine(
 		}
 		setPageIndex((i) => Math.min(i + 1, pages.length - 1));
 		return true;
-	}, [currentPage, mergedContext, pages.length]);
+	}, [currentPage, dictionary, mergedContext, pages.length]);
 
 	const goPrevious = useCallback(() => {
 		setPageIndex((i) => Math.max(i - 1, 0));
@@ -161,6 +190,7 @@ export function useFormEngine(
 	return {
 		computed,
 		currentPage,
+		displayContext,
 		errors,
 		goNext,
 		goPrevious,

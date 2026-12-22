@@ -22,17 +22,22 @@ export function useAutosave() {
 	const [status, setStatus] = useState<SaveStatus>("saved");
 	const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 	const savingVersionRef = useRef(0);
+	/** Don't retry a refused version on a timer; the next edit or ⌘S does. */
+	const failedVersionRef = useRef<number | null>(null);
 
 	const mutation = useMutation(
 		trpc.form.update.mutationOptions({
 			onError: (error) => {
+				failedVersionRef.current = savingVersionRef.current;
 				setStatus("error");
 				toast.error("Couldn't save your changes", {
 					description: error.message,
 				});
 			},
 			onSuccess: () => {
-				markSaved();
+				failedVersionRef.current = null;
+				// Only what was sent: edits made meanwhile still need saving.
+				markSaved(savingVersionRef.current);
 				setStatus("saved");
 				queryClient.invalidateQueries({
 					queryKey: trpc.form.get.queryKey({ id: meta.id }),
@@ -82,6 +87,9 @@ export function useAutosave() {
 			setStatus("error");
 			return;
 		}
+		if (mutation.isPending || failedVersionRef.current === state.version) {
+			return;
+		}
 		setStatus("unsaved");
 		if (timeoutRef.current) {
 			clearTimeout(timeoutRef.current);
@@ -94,7 +102,7 @@ export function useAutosave() {
 				clearTimeout(timeoutRef.current);
 			}
 		};
-	}, [dirty, readOnly, hasDuplicateIds]);
+	}, [dirty, readOnly, hasDuplicateIds, mutation.isPending, state.version]);
 
 	return {
 		dirty,

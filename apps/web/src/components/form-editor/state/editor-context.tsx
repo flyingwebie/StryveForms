@@ -45,7 +45,8 @@ interface EditorContextValue {
 	duplicateField: (fieldId: string) => void;
 	/** True once a field is "settled": present when the editor loaded, so its id is editable-with-a-warning instead of auto-synced from the label. */
 	isExistingField: (fieldId: string) => boolean;
-	markSaved: () => void;
+	/** Marks `version` as stored. Edits made after it stay unsaved. */
+	markSaved: (version: number) => void;
 	meta: EditorFormMeta;
 	moveField: (
 		fieldId: string,
@@ -82,6 +83,7 @@ interface EditorContextValue {
 	selectedField: FormField | null;
 	setCanvasMode: (mode: CanvasMode) => void;
 	setLeftTab: (tab: LeftPanelTab) => void;
+	setPreviewLanguage: (language: string | null) => void;
 	setPreviewScheme: (scheme: PreviewScheme) => void;
 	setPreviewWidth: (width: PreviewWidth) => void;
 	state: EditorState;
@@ -411,7 +413,7 @@ export function EditorProvider({
 			dispatch,
 			duplicateField,
 			isExistingField,
-			markSaved: () => dispatch({ type: "markSaved", version: state.version }),
+			markSaved: (version) => dispatch({ type: "markSaved", version }),
 			meta,
 			moveField,
 			moveFieldBy,
@@ -428,6 +430,8 @@ export function EditorProvider({
 			selectedField,
 			setCanvasMode: (mode) => dispatch({ mode, type: "setCanvasMode" }),
 			setLeftTab: (tab) => dispatch({ tab, type: "setLeftTab" }),
+			setPreviewLanguage: (language) =>
+				dispatch({ language, type: "setPreviewLanguage" }),
 			setPreviewScheme: (scheme) =>
 				dispatch({ scheme, type: "setPreviewScheme" }),
 			setPreviewWidth: (width) => dispatch({ type: "setPreviewWidth", width }),

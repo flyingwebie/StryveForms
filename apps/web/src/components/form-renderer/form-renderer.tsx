@@ -1,5 +1,6 @@
 import type { PublicFormDto } from "@StryveForms/api/lib/serialize";
 import { isClassicLayoutFramed } from "@StryveForms/forms/brand";
+import type { FormDictionary } from "@StryveForms/forms/dictionary";
 import { applyEmbedStyle } from "@StryveForms/forms/embed-style";
 import { showsClassicLayoutImages } from "@StryveForms/forms/presentation";
 import { useMutation } from "@tanstack/react-query";
@@ -12,9 +13,14 @@ import { BrandingBadge } from "./branding-badge";
 import { CaptchaWidget } from "./captcha-widget";
 import { ClassicPresentation } from "./classic-presentation";
 import { FocusedPresentation, type SplitImage } from "./focused-presentation";
+import {
+	FormLocaleContext,
+	useFormDictionary,
+	useFormLocale,
+} from "./form-locale";
 import { FormPasswordContext } from "./form-password";
-import { type FormDictionary, getDictionary } from "./i18n";
 import { ImageCredit } from "./image-credit";
+import { LanguageSwitcher } from "./language-switcher";
 import { SuccessScreen } from "./success-screen";
 import {
 	effectiveAccentColor,
@@ -536,8 +542,13 @@ export function FormRenderer(props: FormRendererProps) {
 	const css = [savedForm.customCss, embed ? savedForm.embedCss : null]
 		.filter(Boolean)
 		.join("\n");
+	const dict = useFormDictionary(form.language, props.dictionary);
+	const locale = useMemo(
+		() => ({ dict, language: form.language }),
+		[dict, form.language]
+	);
 	return (
-		<>
+		<FormLocaleContext value={locale}>
 			{css ? <FormCustomCss css={css} /> : null}
 			<FormRendererInner
 				{...props}
@@ -545,7 +556,7 @@ export function FormRenderer(props: FormRendererProps) {
 				hideTitle={Boolean(embed && embedStyle?.hideTitle)}
 				transparent={Boolean(embed && embedStyle?.transparent)}
 			/>
-		</>
+		</FormLocaleContext>
 	);
 }
 
@@ -565,7 +576,9 @@ function FormRendererInner({
 	form,
 	hideTitle,
 	initialValues,
+	languages,
 	mode,
+	onLanguageChange,
 	onPartialSaved,
 	onSubmitted,
 	password,
@@ -574,7 +587,7 @@ function FormRendererInner({
 	transparent,
 }: FormRendererProps & { hideTitle: boolean; transparent: boolean }) {
 	const trpc = useTRPC();
-	const dict = useMemo(() => getDictionary(form.language), [form.language]);
+	const { dict } = useFormLocale();
 	const startedAtRef = useRef(Date.now());
 	// SSR renders the form fully (for SEO) but disabled: a respondent on a slow
 	// connection could otherwise type into the server-rendered inputs before
@@ -619,7 +632,8 @@ function FormRendererInner({
 	const engine = useFormEngine(
 		form.properties,
 		form.computedVariables,
-		seededInitialValues
+		seededInitialValues,
+		dict
 	);
 
 	const submitMutation = useMutation(trpc.public.submit.mutationOptions());
@@ -674,6 +688,7 @@ function FormRendererInner({
 					const res = await submitMutation.mutateAsync({
 						data: values,
 						isPartial: true,
+						language: form.language,
 						password,
 						slug: form.slug,
 						// Read when this save runs, so it picks up the id an earlier save got.
@@ -725,7 +740,7 @@ function FormRendererInner({
 			applyFieldErrors(serverFieldErrors);
 		} else {
 			setSubmission({
-				error: "Something went wrong submitting the form. Please try again.",
+				error: dict.errorSubmit,
 				phase: "filling",
 			});
 		}
@@ -742,7 +757,7 @@ function FormRendererInner({
 		}
 		if (form.useCaptcha && !captchaToken) {
 			setSubmission({
-				error: "Please complete the captcha.",
+				error: dict.errorCaptcha,
 				phase: "filling",
 			});
 			return;
@@ -768,6 +783,7 @@ function FormRendererInner({
 				captchaToken,
 				completionTime,
 				data: validation.data,
+				language: form.language,
 				password,
 				slug: form.slug,
 				submissionId: partialSubmissionIdRef.current,
@@ -939,6 +955,12 @@ function FormRendererInner({
 				<SplitImagePanel split={splitImage} />
 
 				<div className={splitOffsetClass(splitImage)}>
+					{languages && onLanguageChange ? (
+						<LanguageSwitcher
+							languages={languages}
+							onChange={onLanguageChange}
+						/>
+					) : null}
 					<FormBody
 						cardClass={cardClass}
 						columnClass={columnClass}

@@ -1,7 +1,6 @@
 import type { FormField } from "@StryveForms/forms/types";
+import { useFormLocale } from "../form-locale";
 
-const DEFAULT_TEXT = "I have read and accept the {{link}}.";
-const DEFAULT_LINK_TEXT = "Privacy Policy";
 const LINK_PLACEHOLDER = "{{link}}";
 
 /**
@@ -13,15 +12,16 @@ const LINK_PLACEHOLDER = "{{link}}";
  * label's own forwarded click on its associated control.
  */
 export function PrivacyPolicyLabel({ field }: { field: FormField }) {
+	const { dict } = useFormLocale();
 	const template =
 		typeof field.privacy_policy_text === "string" && field.privacy_policy_text
 			? field.privacy_policy_text
-			: DEFAULT_TEXT;
+			: dict.privacyText;
 	const linkText =
 		typeof field.privacy_policy_link_text === "string" &&
 		field.privacy_policy_link_text
 			? field.privacy_policy_link_text
-			: DEFAULT_LINK_TEXT;
+			: dict.privacyLink;
 	const url =
 		typeof field.privacy_policy_url === "string"
 			? field.privacy_policy_url

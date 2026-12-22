@@ -1,3 +1,7 @@
+import {
+	availableLanguages,
+	localizeForm,
+} from "@StryveForms/forms/localization";
 import { FormRenderer } from "@/components/form-renderer/form-renderer";
 import { useEditor } from "../state/editor-context";
 import { usePreviewForm } from "../utils/preview-form";
@@ -15,14 +19,19 @@ const WIDTH_CLASS: Record<"desktop" | "mobile", string> = {
  * of stopping at the bottom of the form.
  */
 export function PreviewPane() {
-	const { state } = useEditor();
+	const { setPreviewLanguage, state } = useEditor();
 	const previewForm = usePreviewForm();
 	// The light/dark toggle in the top bar overrides the form's dark mode
 	// setting for this preview only; it's never saved.
-	const form =
+	const original =
 		state.previewScheme === "auto"
 			? previewForm
 			: { ...previewForm, darkMode: state.previewScheme };
+
+	const form = localizeForm(
+		original,
+		state.previewLanguage ?? original.language
+	);
 
 	return (
 		<div className="flex h-full justify-center overflow-y-auto bg-app px-6 py-10">
@@ -34,7 +43,13 @@ export function PreviewPane() {
 				<FormRenderer
 					className="shrink-0 grow overflow-hidden bg-background"
 					form={form}
+					languages={
+						original.translations.show_switcher === false
+							? []
+							: availableLanguages(original)
+					}
 					mode="preview"
+					onLanguageChange={setPreviewLanguage}
 				/>
 			</div>
 		</div>

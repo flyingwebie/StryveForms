@@ -2,6 +2,8 @@ import type { Database } from "@StryveForms/db";
 import { form, formSubmission, storedFile } from "@StryveForms/db/schema/forms";
 import { isAtSubmissionLimit } from "@StryveForms/forms/availability";
 import { evaluateComputedVariables } from "@StryveForms/forms/computed";
+import { getDictionary } from "@StryveForms/forms/dictionaries";
+import { localizeFields } from "@StryveForms/forms/localization";
 import { referencedFieldIds } from "@StryveForms/forms/logic";
 import { resolveRedirectUrl } from "@StryveForms/forms/redirect";
 import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
@@ -17,6 +19,7 @@ import { and, count, eq, inArray, sql } from "drizzle-orm";
 import type { Services } from "../context";
 import { submissionFileKey, tempUploadKey } from "../lib/files";
 import { newId, newPublicId } from "../lib/ids";
+import { rowLanguage, rowLanguages } from "../lib/public-language";
 import type { FormRow } from "../lib/serialize";
 import { runIntegrations } from "./integrations/dispatch";
 import { sanitizeRichText } from "./sanitize";
@@ -76,6 +79,8 @@ export interface SubmitInput {
 	idempotencyKey?: string | undefined;
 	ip: string | null;
 	isPartial?: boolean | undefined;
+	/** The language the respondent read the form in, for error messages and the submission's details. */
+	language?: string | undefined;
 	/** `Referer` request header, if any, for the submission detail view's "source" info. */
 	referrer?: string | undefined;
 	/**
@@ -235,7 +240,8 @@ async function validateAnswers(
 	row: FormRow,
 	fields: FormField[],
 	data: Record<string, unknown>,
-	isPartial: boolean
+	isPartial: boolean,
+	requestedLanguage: string | undefined
 ): Promise<Record<string, unknown>> {
 	if (isPartial) {
 		if (!fields.some((f) => !isEmptyValue(data[f.id]))) {
@@ -259,6 +265,7 @@ async function validateAnswers(
 		}
 		return draft;
 	}
+	const language = rowLanguage(row, requestedLanguage);
 	const existsInSubmissions = await existingAnswerLookup(
 		db,
 		row.id,
@@ -269,7 +276,11 @@ async function validateAnswers(
 		data: clean,
 		errors,
 		valid,
-	} = validateSubmission(fields, data, { existsInSubmissions });
+	} = validateSubmission(
+		localizeFields(rowLanguages(row), fields, language),
+		data,
+		{ dictionary: getDictionary(language), existsInSubmissions }
+	);
 	if (!valid) {
 		throw new TRPCError({
 			cause: { fieldErrors: errors },
@@ -611,6 +622,9 @@ function buildMeta(
 	if (input.userAgent && !target) {
 		meta.device = parseUserAgent(input.userAgent);
 	}
+	if (input.language && !target) {
+		meta.language = rowLanguage(row, input.language);
+	}
 	if (input.referrer && !target) {
 		meta.referrer = input.referrer;
 	}
@@ -706,7 +720,8 @@ export async function submitForm(
 		row,
 		fields,
 		normalizeSelectValues(fields, input.data),
-		isPartial
+		isPartial,
+		input.language
 	);
 
 	const found = await findTarget(db, row, input, data);

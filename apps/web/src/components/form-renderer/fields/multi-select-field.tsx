@@ -1,4 +1,5 @@
-import { fieldOptions } from "@StryveForms/forms/types";
+import { formatString } from "@StryveForms/forms/dictionary";
+import { fieldOptions, optionLabel } from "@StryveForms/forms/types";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import {
 	Command,
@@ -17,6 +18,7 @@ import { ChevronDown, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import { choiceLayout } from "../choice-layout";
 import { ChoiceOption, optionLetter } from "../choice-option";
+import { useFormLocale } from "../form-locale";
 import { choiceOptionTheme, compositeInputClass } from "../theme";
 import type { FieldComponentProps } from "../types";
 import { toStringArray } from "../value-utils";
@@ -32,7 +34,10 @@ function DropdownMultiSelect({
 	options,
 	size,
 	value,
-}: FieldComponentProps & { options: { id: string; name: string }[] }) {
+}: FieldComponentProps & {
+	options: { id: string; label?: string; name: string }[];
+}) {
+	const { dict } = useFormLocale();
 	const [open, setOpen] = useState(false);
 	const [query, setQuery] = useState("");
 	const selected = toStringArray(value);
@@ -40,11 +45,17 @@ function DropdownMultiSelect({
 	const atMax = max !== null && selected.length >= max;
 	const normalizedQuery = query.trim().toLowerCase();
 	const filtered = normalizedQuery
-		? options.filter((o) => o.name.toLowerCase().includes(normalizedQuery))
+		? options.filter((o) =>
+				optionLabel(o).toLowerCase().includes(normalizedQuery)
+			)
 		: options;
 	const exactMatch = options.some(
-		(o) => o.name.toLowerCase() === normalizedQuery
+		(o) =>
+			o.name.toLowerCase() === normalizedQuery ||
+			optionLabel(o).toLowerCase() === normalizedQuery
 	);
+
+	const labels = new Map(options.map((o) => [o.name, optionLabel(o)]));
 
 	function toggle(name: string) {
 		if (selected.includes(name)) {
@@ -77,8 +88,8 @@ function DropdownMultiSelect({
 						}
 					>
 						{selected.length > 0
-							? `${selected.length} selected`
-							: field.placeholder || "Select options"}
+							? formatString(dict.selectedCount, { count: selected.length })
+							: field.placeholder || dict.selectOptions}
 					</span>
 					<ChevronDown className="size-4 shrink-0 opacity-50" />
 				</PopoverTrigger>
@@ -86,11 +97,11 @@ function DropdownMultiSelect({
 					<Command shouldFilter={false}>
 						<CommandInput
 							onValueChange={setQuery}
-							placeholder="Search…"
+							placeholder={dict.search}
 							value={query}
 						/>
 						<CommandList>
-							<CommandEmpty>No results.</CommandEmpty>
+							<CommandEmpty>{dict.noResults}</CommandEmpty>
 							<CommandGroup>
 								{filtered.map((option) => {
 									const checked = selected.includes(option.name);
@@ -105,7 +116,7 @@ function DropdownMultiSelect({
 												}
 											}}
 										>
-											{option.name}
+											{optionLabel(option)}
 										</CommandItem>
 									);
 								})}
@@ -118,7 +129,7 @@ function DropdownMultiSelect({
 											setQuery("");
 										}}
 									>
-										Create “{query.trim()}”
+										{formatString(dict.createOption, { name: query.trim() })}
 									</CommandItem>
 								</CommandGroup>
 							) : null}
@@ -133,9 +144,11 @@ function DropdownMultiSelect({
 							className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_srgb,var(--bg-form-color)_15%,transparent)] px-2 py-0.5 text-xs"
 							key={name}
 						>
-							{name}
+							{labels.get(name) ?? name}
 							<button
-								aria-label={`Remove ${name}`}
+								aria-label={formatString(dict.remove, {
+									name: labels.get(name) ?? name,
+								})}
 								disabled={disabled}
 								onClick={() => toggle(name)}
 								type="button"
@@ -193,7 +206,7 @@ export function MultiSelectField(props: FieldComponentProps) {
 						>
 							{useImages && option.image ? (
 								<img
-									alt={imageOnly ? option.name : ""}
+									alt={imageOnly ? optionLabel(option) : ""}
 									className="size-10 rounded object-cover"
 									height={40}
 									src={option.image}
@@ -201,7 +214,7 @@ export function MultiSelectField(props: FieldComponentProps) {
 								/>
 							) : null}
 							<span className={imageOnly ? "sr-only" : undefined}>
-								{option.name}
+								{optionLabel(option)}
 							</span>
 						</ChoiceOption>
 					);
@@ -233,7 +246,7 @@ export function MultiSelectField(props: FieldComponentProps) {
 								/>
 								{useImages && option.image ? (
 									<img
-										alt={imageOnly ? option.name : ""}
+										alt={imageOnly ? optionLabel(option) : ""}
 										className="size-8 rounded object-cover"
 										height={32}
 										src={option.image}
@@ -241,7 +254,7 @@ export function MultiSelectField(props: FieldComponentProps) {
 									/>
 								) : null}
 								<span className={imageOnly ? "sr-only" : layout.label}>
-									{option.name}
+									{optionLabel(option)}
 								</span>
 							</span>
 						</label>

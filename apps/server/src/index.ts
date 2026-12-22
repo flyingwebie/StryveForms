@@ -378,6 +378,7 @@ app.post("/api/uploads", async (c) => {
 				fieldId,
 				file,
 				ip: clientIp(c),
+				language: typeof body.language === "string" ? body.language : undefined,
 				password: typeof body.password === "string" ? body.password : null,
 				slug,
 				userId: session?.user.id ?? null,

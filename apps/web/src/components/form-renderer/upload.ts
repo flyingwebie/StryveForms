@@ -33,7 +33,9 @@ export async function uploadFile(
 	fieldId: string,
 	onProgress?: (fraction: number) => void,
 	/** The form's password, when the respondent unlocked a protected form. */
-	password?: string
+	password?: string,
+	/** The form's language, so a refusal comes back in it. */
+	language?: string
 ): Promise<UploadedFile> {
 	return await new Promise<UploadedFile>((resolve, reject) => {
 		const xhr = new XMLHttpRequest();
@@ -41,6 +43,9 @@ export async function uploadFile(
 		form.append("file", file);
 		form.append("slug", slug);
 		form.append("fieldId", fieldId);
+		if (language) {
+			form.append("language", language);
+		}
 		if (password) {
 			form.append("password", password);
 		}

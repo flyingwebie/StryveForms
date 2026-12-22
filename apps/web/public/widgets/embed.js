@@ -22,6 +22,10 @@
  *   openDelay    seconds after page load to open the panel automatically
  *   hideOnMobile hide the launcher under a 640px viewport (default false)
  *
+ * Language: a form with translations opens in the visitor's device language.
+ * Add `lang=it` to the form URL to fix one language, or `lang=page` to follow
+ * the language of the page it's on (`<html lang="…">`).
+ *
  * Icon paths are a small curated subset of Lucide (https://lucide.dev),
  * ISC licensed — see https://github.com/lucide-icons/lucide/blob/main/LICENSE.
  * Copyright (c) Lucide Icons and Contributors.
@@ -79,11 +83,20 @@
 	 * min-height and (if "Transparent background" is on) shows through to the
 	 * host page — see routes/forms/$slug.tsx. Idempotent, and falls back to
 	 * the original string if the URL can't be parsed (e.g. a relative path
-	 * with no base in an older browser). */
+	 * with no base in an older browser). Also turns `lang=page` into this page's
+	 * own language; a page that doesn't say one leaves it to the visitor's device. */
 	function withEmbedParam(url) {
 		try {
 			const parsed = new URL(url, window.location.href);
 			parsed.searchParams.set("embed", "1");
+			if (parsed.searchParams.get("lang") === "page") {
+				const pageLanguage = document.documentElement.lang.trim();
+				if (pageLanguage) {
+					parsed.searchParams.set("lang", pageLanguage);
+				} else {
+					parsed.searchParams.delete("lang");
+				}
+			}
 			return parsed.toString();
 		} catch {
 			return url;

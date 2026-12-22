@@ -26,8 +26,8 @@ const WIDTH_CLASS: Record<string, string> = {
 const ALIGN_CLASS: Record<string, string> = {
 	center: "text-center",
 	justify: "text-justify",
-	left: "text-left",
-	right: "text-right",
+	left: "text-start",
+	right: "text-end",
 };
 
 export interface FieldWrapperProps {
@@ -72,7 +72,7 @@ function HelpText({ html, id }: { html: string; id: string }) {
 
 function RequiredMark() {
 	return (
-		<span aria-hidden="true" className="ml-0.5 text-red-500 dark:text-red-400">
+		<span aria-hidden="true" className="ms-0.5 text-red-500 dark:text-red-400">
 			*
 		</span>
 	);
@@ -219,7 +219,7 @@ export function FieldWrapper({
 		<div
 			className={`sf-field ${fieldWidthClass(field, fieldLayout)} ${ALIGN_CLASS[field.align ?? "left"] ?? ""} ${boxClass} ${presentation === "focused" ? "gap-2" : ""}`}
 			data-field-id={field.id}
-			data-field-name={field.name}
+			data-field-name={field.source_name ?? field.name}
 			data-field-type={field.type}
 			data-invalid={error ? "" : undefined}
 		>

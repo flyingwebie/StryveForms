@@ -6,7 +6,7 @@
  *         mention-fallback="text" contenteditable="false">Name</span>
  */
 
-const MENTION_SPAN = /<span\b(?=[^>]*\bmention\b)[^>]*>.*?<\/span>/gis;
+export const MENTION_SPAN = /<span\b(?=[^>]*\bmention\b)[^>]*>.*?<\/span>/gis;
 const TAGS = /<[^>]+>/g;
 const BLOCK_END = /<\/(p|div|h[1-6]|li|tr)>|<br\s*\/?>/gi;
 const SPACES = /[ \t]+/g;

@@ -1,4 +1,8 @@
 import {
+	type FormDictionary,
+	formatString,
+} from "@StryveForms/forms/dictionary";
+import {
 	allowedExtensions,
 	fileCountLimits,
 	fileMessage,
@@ -8,6 +12,7 @@ import { Button } from "@StryveForms/ui/components/button";
 import { Spinner } from "@StryveForms/ui/components/spinner";
 import { Paperclip, Trash2, Upload, X } from "lucide-react";
 import { useRef, useState } from "react";
+import { useFormLocale } from "../form-locale";
 import { useFormPassword } from "../form-password";
 import type { FieldComponentProps } from "../types";
 import { UploadRejectedError, uploadFile } from "../upload";
@@ -24,15 +29,21 @@ const HEIC = new Set(["heic", "heif"]);
 const JPEG = new Set(["jpg", "jpeg"]);
 
 /** "Up to 5 files", "At least 2 files", "2–5 files", or null. */
-function fileCountHint(min?: number, max?: number): string | null {
+function fileCountHint(
+	dict: FormDictionary,
+	min?: number,
+	max?: number
+): string | null {
 	if (min !== undefined && max !== undefined) {
-		return min === max ? `${min} files` : `${min}–${max} files`;
+		return min === max
+			? formatString(dict.filesExact, { count: min })
+			: formatString(dict.filesRange, { max, min });
 	}
 	if (max !== undefined) {
-		return `Up to ${max} files`;
+		return formatString(dict.filesUpTo, { max });
 	}
 	if (min !== undefined) {
-		return `At least ${min} files`;
+		return formatString(dict.filesAtLeast, { min });
 	}
 	return null;
 }
@@ -48,6 +59,7 @@ export function FilesField({
 	value,
 }: FieldComponentProps) {
 	const names = toStringArray(value);
+	const { dict, language } = useFormLocale();
 	const password = useFormPassword();
 	const [pending, setPending] = useState<PendingUpload[]>([]);
 	const [dragOver, setDragOver] = useState(false);
@@ -69,19 +81,23 @@ export function FilesField({
 	/** The reason `file` can't be uploaded, checked before sending it. */
 	function precheck(file: File): string | null {
 		if (field.max_file_size && file.size > field.max_file_size * MB) {
-			return fileMessage(field, "too_large", {
-				file: file.name,
-				size: field.max_file_size,
-			});
+			return fileMessage(
+				field,
+				"too_large",
+				{ file: file.name, size: field.max_file_size },
+				dict
+			);
 		}
 		const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
 		// iPhone photos are converted to JPEG on the server, so HEIC passes a jpg list.
 		const heicAsJpeg = HEIC.has(ext) && allowed.some((a) => JPEG.has(a));
 		if (allowed.length > 0 && !(allowed.includes(ext) || heicAsJpeg)) {
-			return fileMessage(field, "wrong_type", {
-				file: file.name,
-				types: field.allowed_file_types ?? "",
-			});
+			return fileMessage(
+				field,
+				"wrong_type",
+				{ file: file.name, types: field.allowed_file_types ?? "" },
+				dict
+			);
 		}
 		return null;
 	}
@@ -106,7 +122,8 @@ export function FilesField({
 						prev.map((p) => (p.name === file.name ? { ...p, fraction } : p))
 					);
 				},
-				password
+				password,
+				language
 			);
 			setPending((prev) => prev.filter((p) => p.name !== file.name));
 			if (field.multiple) {
@@ -122,7 +139,7 @@ export function FilesField({
 				file.name,
 				error instanceof UploadRejectedError
 					? error.message
-					: fileMessage(field, "upload_failed", { file: file.name })
+					: fileMessage(field, "upload_failed", { file: file.name }, dict)
 			);
 		}
 	}
@@ -149,7 +166,7 @@ export function FilesField({
 		for (const file of list.slice(room)) {
 			addRejected(
 				file.name,
-				fileMessage(field, "too_many", { max: maxFiles, min: minFiles })
+				fileMessage(field, "too_many", { max: maxFiles, min: minFiles }, dict)
 			);
 		}
 	}
@@ -167,9 +184,12 @@ export function FilesField({
 	const atLimit =
 		field.multiple && maxFiles !== undefined && names.length >= maxFiles;
 	const countHint = fileCountHint(
+		dict,
 		minFiles,
 		field.multiple ? maxFiles : undefined
 	);
+
+	const [beforeBrowse, afterBrowse] = dict.dropFiles.split("{browse}");
 
 	return (
 		<div className="flex flex-col gap-2">
@@ -192,14 +212,17 @@ export function FilesField({
 			>
 				<Upload className="size-6 text-neutral-400" />
 				<p className="text-neutral-500 text-sm">
-					Drag and drop, or{" "}
+					{beforeBrowse}
 					<span className="font-medium text-[var(--color-form)] underline">
-						browse
+						{dict.browse}
 					</span>
+					{afterBrowse}
 				</p>
 				{field.allowed_file_types ? (
 					<p className="text-neutral-400 text-xs">
-						Accepted: {field.allowed_file_types}
+						{formatString(dict.acceptedTypes, {
+							types: field.allowed_file_types,
+						})}
 					</p>
 				) : null}
 				{countHint ? (
@@ -207,7 +230,7 @@ export function FilesField({
 				) : null}
 				{field.max_file_size ? (
 					<p className="text-neutral-400 text-xs">
-						Max {field.max_file_size} MB per file
+						{formatString(dict.maxFileSize, { size: field.max_file_size })}
 					</p>
 				) : null}
 				<input
@@ -235,7 +258,9 @@ export function FilesField({
 								{displayFileName(name)}
 							</span>
 							<Button
-								aria-label={`Remove ${displayFileName(name)}`}
+								aria-label={formatString(dict.remove, {
+									name: displayFileName(name),
+								})}
 								disabled={disabled}
 								onClick={() => removeFile(name)}
 								size="icon-xs"
@@ -261,7 +286,7 @@ export function FilesField({
 										{p.error}
 									</span>
 									<Button
-										aria-label={`Dismiss ${p.name}`}
+										aria-label={formatString(dict.dismiss, { name: p.name })}
 										onClick={() => dismiss(p.name)}
 										size="icon-xs"
 										type="button"

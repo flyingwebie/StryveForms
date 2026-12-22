@@ -1,5 +1,6 @@
 import type { FormDto } from "@StryveForms/api/lib/serialize";
 import type { SubmissionDto } from "@StryveForms/api/routers/submission";
+import { languageName } from "@StryveForms/forms/localization";
 import type { FormField } from "@StryveForms/forms/types";
 import { answerFields } from "@StryveForms/forms/values";
 import { Badge } from "@StryveForms/ui/components/badge";
@@ -152,6 +153,7 @@ function DetailsPanel({
 	const meta = (submission.meta ?? {}) as Record<string, unknown>;
 	const ip = typeof meta.ip_address === "string" ? meta.ip_address : null;
 	const device = (meta.device ?? null) as ParsedDevice | null;
+	const language = typeof meta.language === "string" ? meta.language : null;
 	const referrer = typeof meta.referrer === "string" ? meta.referrer : null;
 	const attribution =
 		meta.attribution && typeof meta.attribution === "object"
@@ -169,6 +171,9 @@ function DetailsPanel({
 				label="Submission ID"
 				value={submission.publicId}
 			/>
+			{language ? (
+				<DetailRow label="Form language" value={languageName(language, "en")} />
+			) : null}
 			{editUrl ? (
 				<div className="space-y-1.5">
 					<a

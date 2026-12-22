@@ -1,4 +1,6 @@
+import { formatString } from "@StryveForms/forms/dictionary";
 import { Star } from "lucide-react";
+import { useFormLocale } from "../form-locale";
 import type { FieldComponentProps } from "../types";
 
 export function RatingField({
@@ -9,6 +11,7 @@ export function RatingField({
 	required,
 	value,
 }: FieldComponentProps) {
+	const { dict } = useFormLocale();
 	const max = field.rating_max_value ?? 5;
 	const current = typeof value === "number" ? value : 0;
 
@@ -21,7 +24,7 @@ export function RatingField({
 		>
 			{Array.from({ length: max }, (_, i) => i + 1).map((n) => (
 				<button
-					aria-label={`${n} star${n === 1 ? "" : "s"}`}
+					aria-label={formatString(dict.ratingOf, { count: n, max })}
 					aria-pressed={current >= n}
 					className="rounded-full p-0.5 outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-form)]"
 					disabled={disabled}

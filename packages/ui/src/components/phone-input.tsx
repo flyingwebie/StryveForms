@@ -7,10 +7,17 @@ import PhoneNumberInput, {
 } from "react-phone-number-input";
 import en from "react-phone-number-input/locale/en";
 
+/** Every country the list can show, as ISO codes. */
+export const COUNTRY_CODES: readonly string[] = getCountries();
+
 export interface PhoneInputProps {
 	"aria-describedby"?: string;
 	"aria-label"?: string;
 	className?: string;
+	/** Accessible name of the country list. */
+	countryLabel?: string;
+	/** Country names by ISO code, in the reader's language. English when left out. */
+	countryNames?: Record<string, string>;
 	/** ISO country preselected when the field is empty, e.g. "US". */
 	defaultCountry?: string;
 	disabled?: boolean;
@@ -38,6 +45,7 @@ function flagEmoji(country: string): string {
 }
 
 interface CountrySelectProps {
+	"aria-label"?: string;
 	disabled?: boolean;
 	onChange: (value?: Country) => void;
 	options: { label: string; value?: Country }[];
@@ -45,6 +53,7 @@ interface CountrySelectProps {
 }
 
 function CountrySelect({
+	"aria-label": ariaLabel,
 	disabled,
 	onChange,
 	options,
@@ -65,7 +74,7 @@ function CountrySelect({
 				{value ? `+${getCountryCallingCode(value)}` : ""}
 			</span>
 			<select
-				aria-label="Country"
+				aria-label={ariaLabel ?? "Country"}
 				className="absolute inset-0 cursor-pointer opacity-0 disabled:cursor-not-allowed"
 				disabled={disabled}
 				onChange={(event) =>
@@ -105,6 +114,8 @@ export function PhoneInput({
 	"aria-describedby": describedBy,
 	"aria-label": ariaLabel,
 	className,
+	countryLabel,
+	countryNames,
 	defaultCountry,
 	disabled,
 	id,
@@ -136,12 +147,13 @@ export function PhoneInput({
 			)}
 			countries={countries}
 			countrySelectComponent={CountrySelect}
+			countrySelectProps={{ "aria-label": countryLabel }}
 			defaultCountry={initialCountry}
 			disabled={disabled}
 			id={id}
 			inputComponent={NumberInput}
 			international
-			labels={en}
+			labels={countryNames ? { ...en, ...countryNames } : en}
 			name={name}
 			onBlur={onBlur}
 			onChange={(next) => onChange(next ?? undefined)}

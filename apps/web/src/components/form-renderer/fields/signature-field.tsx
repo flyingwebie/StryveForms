@@ -1,6 +1,7 @@
 import { Button } from "@StryveForms/ui/components/button";
 import { useEffect, useId, useRef, useState } from "react";
 import SignaturePad from "signature_pad";
+import { useFormLocale } from "../form-locale";
 import type { FieldComponentProps } from "../types";
 import { FilesField } from "./files-field";
 
@@ -17,6 +18,7 @@ function DrawnSignature({
 	theme,
 	value,
 }: FieldComponentProps) {
+	const { dict } = useFormLocale();
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const padRef = useRef<SignaturePad | null>(null);
 	const [uploadInstead, setUploadInstead] = useState(false);
@@ -68,7 +70,7 @@ function DrawnSignature({
 					type="button"
 					variant="ghost"
 				>
-					Draw a signature instead
+					{dict.drawSignature}
 				</Button>
 			</div>
 		);
@@ -94,7 +96,7 @@ function DrawnSignature({
 					type="button"
 					variant="outline"
 				>
-					Clear
+					{dict.clear}
 				</Button>
 				<Button
 					disabled={disabled}
@@ -103,7 +105,7 @@ function DrawnSignature({
 					type="button"
 					variant="ghost"
 				>
-					Upload a file instead
+					{dict.uploadInstead}
 				</Button>
 			</div>
 		</div>
