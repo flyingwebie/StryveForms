@@ -1,11 +1,15 @@
 import type { formSubmission } from "@StryveForms/db/schema/forms";
+import type { FormDictionary } from "@StryveForms/forms/dictionary";
+import { displayAnswers } from "@StryveForms/forms/localization";
 import { resolveMentions, stripHtml } from "@StryveForms/forms/mentions";
 import { SYSTEM_VARIABLE_IDS } from "@StryveForms/forms/system-variables";
 import type { FormField } from "@StryveForms/forms/types";
 import {
 	answerFields,
 	type DisplayValue,
+	type FormatOptions,
 	formatFieldValue,
+	isCheckedAnswer,
 	textBlockFields,
 } from "@StryveForms/forms/values";
 
@@ -28,23 +32,45 @@ export interface FormattedField {
 	type: string;
 }
 
+/** An answer as its respondent read it: translated options, "Yes"/"No" in their language. */
+function translatedAnswer(
+	field: FormField,
+	raw: unknown,
+	dictionary: FormDictionary,
+	options: FormatOptions
+): DisplayValue {
+	if (field.type === "checkbox" && formatFieldValue(field, raw) !== null) {
+		return isCheckedAnswer(raw) ? dictionary.yes : dictionary.no;
+	}
+	const shown = displayAnswers([field], { [field.id]: raw }, dictionary);
+	return formatFieldValue(field, shown[field.id], options);
+}
+
+/** `dictionary`: for a form that was localized first, to show the answers in that language too. */
 export function formatSubmissionFields(
 	form: FormRow,
 	submission: SubmissionRow,
 	config: AppConfig,
-	options: { keepHtml?: boolean; includeHidden?: boolean } = {}
+	options: {
+		dictionary?: FormDictionary | undefined;
+		includeHidden?: boolean;
+		keepHtml?: boolean;
+	} = {}
 ): FormattedField[] {
 	const fields = answerFields(form.properties as FormField[]);
 	return fields
 		.filter((field) => options.includeHidden || !field.hidden)
 		.map((field) => {
 			const raw = submission.data[field.id];
+			const format: FormatOptions = {
+				fileUrl: (_id, name) =>
+					submissionFileUrl(config, form.id, name, NOTIFICATION_FILE_TTL),
+				keepHtml: options.keepHtml,
+			};
 			return {
-				display: formatFieldValue(field, raw, {
-					fileUrl: (_id, name) =>
-						submissionFileUrl(config, form.id, name, NOTIFICATION_FILE_TTL),
-					keepHtml: options.keepHtml,
-				}),
+				display: options.dictionary
+					? translatedAnswer(field, raw, options.dictionary, format)
+					: formatFieldValue(field, raw, format),
 				hidden: Boolean(field.hidden),
 				id: field.id,
 				name: field.name,

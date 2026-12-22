@@ -96,6 +96,8 @@ Every form can present as **Classic** (every question laid out on the page, like
 keyboard navigation). Either way: dark mode, right-to-left layouts, 30+ languages and custom CSS.
 **Translate a form with AI** in Settings → Languages, correct any text you like, and visitors get it
 in the language of their phone or computer, on the form's own page and wherever it's embedded.
+No AI key? Write the translations yourself in the same place. **Emails** are translated the same way:
+give a notification a subject and message per language, and each respondent gets theirs.
 Password protection, closing dates, submission limits, captcha (hCaptcha, reCAPTCHA, Turnstile),
 autosave, partial and editable submissions, confetti and redirects are all built in.
 

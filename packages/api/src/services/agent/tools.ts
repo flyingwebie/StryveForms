@@ -64,6 +64,7 @@ import {
 import { sendIntegrationTest } from "../integrations/test-send";
 import {
 	notificationDataSchema,
+	notificationLanguageSchema,
 	previewEmailNotification as previewEmailNotificationService,
 	sendTestEmailNotification as sendTestEmailNotificationService,
 } from "../notifications";
@@ -864,6 +865,12 @@ export function integrationTypeCatalog(): IntegrationTypeDoc[] {
 				},
 				{
 					description:
+						'Subject and message in the form\'s other languages, e.g. {"it": {"subject": "Grazie!", "email_content": "<p>…</p>"}}. Sent to respondents who read the form in that language, with questions and options translated too; everyone else gets the original. Setting this replaces all saved translations, so include the ones to keep. Copy @-mention placeholders through exactly.',
+					key: "translations",
+					type: "object (optional)",
+				},
+				{
+					description:
 						"Include a table of the submission's answers below the body. Defaults to true.",
 					key: "include_submission_data",
 					type: "boolean",
@@ -1310,6 +1317,9 @@ export const previewEmailNotificationInput = z.object({
 	colorScheme: z.enum(["light", "dark"]).optional(),
 	data: notificationDataSchema,
 	formId: z.string().min(1),
+	language: notificationLanguageSchema.describe(
+		"Preview the email as a respondent who read the form in this language gets it. Defaults to the form's own language."
+	),
 });
 
 /** Render a draft (or saved) email notification against the form's latest submission (or sample data, if it has none yet) — the same render the web UI's live preview shows. Returns the subject, resolved from/reply-to, recipients, a plain-text excerpt ("preheader"), and the full rendered HTML. */
@@ -1327,13 +1337,16 @@ export async function previewEmailNotification(
 		ctx.services,
 		formRow,
 		input.data,
-		input.colorScheme
+		{ colorScheme: input.colorScheme, language: input.language }
 	);
 }
 
 export const sendTestEmailNotificationInput = z.object({
 	data: notificationDataSchema,
 	formId: z.string().min(1),
+	language: notificationLanguageSchema.describe(
+		"Send the translation for this language. Defaults to the form's own language."
+	),
 	to: z
 		.string()
 		.email()
@@ -1358,7 +1371,8 @@ export async function sendTestEmailNotificationTool(
 		ctx.services,
 		formRow,
 		input.data,
-		to
+		to,
+		input.language
 	);
 }
 

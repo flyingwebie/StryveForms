@@ -10,25 +10,15 @@ import {
 } from "@StryveForms/forms/localization";
 import type { FormField } from "@StryveForms/forms/types";
 import { appLocale, t } from "@StryveForms/i18n/t";
-import { Badge } from "@StryveForms/ui/components/badge";
 import { Button } from "@StryveForms/ui/components/button";
 import { Checkbox } from "@StryveForms/ui/components/checkbox";
 import { RichTextEditor } from "@StryveForms/ui/components/rich-text-editor";
 import { Textarea } from "@StryveForms/ui/components/textarea";
 import { CheckIcon, Loader2Icon, SparklesIcon } from "lucide-react";
 import { useId, useState } from "react";
+import { TranslationStatusBadge } from "@/components/app/translation-status-badge";
 import { useEditor } from "../state/editor-context";
 import { useTranslator } from "./translator-context";
-
-const STATUS_BADGES: Record<
-	TranslationStatus,
-	{ label: string; variant: "info" | "neutral" | "warning" }
-> = {
-	edited: { label: t("Edited"), variant: "info" },
-	missing: { label: t("Not translated"), variant: "warning" },
-	outdated: { label: t("Original changed"), variant: "warning" },
-	translated: { label: "AI", variant: "neutral" },
-};
 
 const PROSE =
 	"prose prose-sm dark:prose-invert max-w-none break-words prose-p:my-1 text-sm";
@@ -109,7 +99,6 @@ function TranslationRow({
 	const [retrying, setRetrying] = useState(false);
 	const id = useId();
 	const status = translationStatus(entry, item.source);
-	const badge = STATUS_BADGES[status];
 	const text = entry?.text ?? "";
 
 	const write = (next: string) =>
@@ -128,7 +117,7 @@ function TranslationRow({
 		<div className="flex flex-col gap-2 border-border border-t py-3">
 			<div className="flex min-h-7 flex-wrap items-center gap-2">
 				<span className="text-muted-foreground text-xs">{t(item.label)}</span>
-				<Badge variant={badge.variant}>{badge.label}</Badge>
+				<TranslationStatusBadge status={status} />
 				<div className="ms-auto flex gap-1">
 					{status === "outdated" && entry ? (
 						<Button

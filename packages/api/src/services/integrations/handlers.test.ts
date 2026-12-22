@@ -311,3 +311,150 @@ describe("composeEmail", () => {
 		});
 	});
 });
+
+describe("composeEmail in the respondent's language", () => {
+	const fields: FormField[] = [
+		{ id: "email", name: "Email", type: "email" },
+		{
+			id: "topic",
+			name: "Topic",
+			select: {
+				options: [
+					{ id: "sales", name: "Sales" },
+					{ id: "help", name: "Help" },
+				],
+			},
+			type: "select",
+		},
+		{ id: "news", name: "Newsletter", type: "checkbox" },
+	];
+	const form = buildForm({
+		language: "en",
+		properties: fields,
+		translations: {
+			locales: {
+				it: {
+					enabled: true,
+					strings: {
+						"field/news/name": { source: "", text: "Novità" },
+						"field/topic/name": { source: "", text: "Argomento" },
+						"field/topic/option/sales": { source: "", text: "Vendite" },
+						title: { source: "", text: "Contattaci" },
+					},
+				},
+			},
+		},
+	} as Partial<FormRow>);
+	const data = {
+		email_content: `<p>You asked about ${mention("topic", "Topic")}</p>`,
+		email_format: "text",
+		send_to: mention("email", "Email"),
+		subject: "Thanks!",
+		translations: {
+			it: {
+				email_content: `<p>Hai chiesto di ${mention("topic", "Topic")}</p>`,
+				subject: "Grazie!",
+			},
+		},
+	};
+	const answers = { email: "ada@example.com", news: true, topic: "Sales" };
+	const submission = (language?: string): SubmissionRow => ({
+		...buildSubmission(answers),
+		meta: language ? { language } : {},
+	});
+
+	it("sends the translation with translated questions and answers", () => {
+		const composed = composeEmail({
+			config: CONFIG,
+			data,
+			form,
+			submission: submission("it"),
+		});
+		expect(composed.subject).toBe("Grazie!");
+		expect(composed.recipients).toEqual(["ada@example.com"]);
+		expect(composed.text).toBe(
+			"Hai chiesto di Vendite\n\n----\n\nEmail: ada@example.com\n\nArgomento: Vendite\n\nNovità: Sì"
+		);
+		expect(composed.react.props).toMatchObject({ language: "it" });
+	});
+
+	it("sends the original to everyone else", () => {
+		for (const language of [undefined, "en", "fr"]) {
+			const composed = composeEmail({
+				config: CONFIG,
+				data,
+				form,
+				submission: submission(language),
+			});
+			expect(composed.subject).toBe("Thanks!");
+			expect(composed.text).toBe(
+				"You asked about Sales\n\n----\n\nEmail: ada@example.com\n\nTopic: Sales\n\nNewsletter: Yes"
+			);
+		}
+	});
+
+	it("keeps an email without a translation entirely in the original", () => {
+		const composed = composeEmail({
+			config: CONFIG,
+			data: { ...data, translations: {} },
+			form,
+			submission: submission("it"),
+		});
+		expect(composed.subject).toBe("Thanks!");
+		expect(composed.text).toContain("Topic: Sales");
+	});
+
+	it("falls back to the original for a text that isn't translated", () => {
+		const composed = composeEmail({
+			config: CONFIG,
+			data: { ...data, translations: { it: { subject: "Grazie!" } } },
+			form,
+			submission: submission("it"),
+		});
+		expect(composed.subject).toBe("Grazie!");
+		expect(composed.text).toContain("You asked about Vendite");
+	});
+
+	it("takes addresses from the stored answer, not the translated option", () => {
+		const composed = composeEmail({
+			config: CONFIG,
+			data: { ...data, send_to: mention("topic", "Topic") },
+			form: buildForm({
+				language: "en",
+				properties: [
+					{
+						id: "topic",
+						name: "Topic",
+						select: { options: [{ id: "a", name: "sales@example.com" }] },
+						type: "select",
+					},
+				],
+				translations: {
+					locales: {
+						it: {
+							enabled: true,
+							strings: {
+								"field/topic/option/a": { source: "", text: "Vendite" },
+							},
+						},
+					},
+				},
+			} as Partial<FormRow>),
+			submission: {
+				...buildSubmission({ topic: "sales@example.com" }),
+				meta: { language: "it" },
+			},
+		});
+		expect(composed.recipients).toEqual(["sales@example.com"]);
+	});
+
+	it("marks a right-to-left email", () => {
+		const composed = composeEmail({
+			config: CONFIG,
+			data: { ...data, translations: { ar: { subject: "شكرا" } } },
+			form,
+			submission: submission("ar"),
+		});
+		expect(composed.react.props).toMatchObject({ direction: "rtl" });
+	});
+});

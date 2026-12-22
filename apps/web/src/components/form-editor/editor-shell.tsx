@@ -195,10 +195,15 @@ function EditorBody({
 	);
 }
 
-export function EditorShell() {
+export function EditorShell({
+	settingsSection,
+}: {
+	/** Opens the form settings at this section right away. */
+	settingsSection?: string;
+}) {
 	const { readOnly } = useEditor();
 	const { dirty, save, status } = useAutosave();
-	const [settingsOpen, setSettingsOpen] = useState(false);
+	const [settingsOpen, setSettingsOpen] = useState(Boolean(settingsSection));
 	// On a narrow screen the panels render as Sheets, which should start
 	// closed (so the canvas isn't covered on load) instead of the desktop
 	// default of "expanded".
@@ -225,7 +230,11 @@ export function EditorShell() {
 				</div>
 			) : null}
 			<EditorBody left={left} right={right} />
-			<SettingsDialog onOpenChange={setSettingsOpen} open={settingsOpen} />
+			<SettingsDialog
+				initialSection={settingsSection}
+				onOpenChange={setSettingsOpen}
+				open={settingsOpen}
+			/>
 		</div>
 	);
 }

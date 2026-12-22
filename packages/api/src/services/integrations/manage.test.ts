@@ -6,8 +6,9 @@
  * integration.ts and services/agent/tools.ts, which both call them against
  * a real database — covering them here would mean faking Drizzle.
  */
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 
+import { emailTextHash } from "@StryveForms/forms/email-translations";
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { cleanIntegrationData, INTEGRATION_IDS } from "./manage";
 
 describe("INTEGRATION_IDS", () => {
@@ -71,6 +72,25 @@ describe("cleanIntegrationData", () => {
 		});
 		expect(String(result.email_content)).not.toContain("<script>");
 		expect(String(result.email_content)).toContain("<p>Hi</p>");
+	});
+
+	test("sanitizes translated emails and stores them in one shape", async () => {
+		const result = await cleanIntegrationData({
+			email_content: "<p>Hi</p>",
+			translations: {
+				it: { email_content: "<p>Ciao</p><script>alert(1)</script>" },
+				nope: { subject: "x" },
+			},
+		});
+		expect(result.translations).toEqual({
+			it: {
+				email_content: {
+					edited: true,
+					source: emailTextHash("<p>Hi</p>"),
+					text: "<p>Ciao</p>",
+				},
+			},
+		});
 	});
 
 	test("leaves a non-string email_content alone (defensive — shouldn't happen past zod)", async () => {

@@ -13,13 +13,22 @@ import {
 	renderChat,
 } from "@StryveForms/forms/chat-markup";
 import { evaluateComputedVariables } from "@StryveForms/forms/computed";
+import { getDictionary } from "@StryveForms/forms/dictionaries";
+import type { FormDictionary } from "@StryveForms/forms/dictionary";
+import { emailTranslations } from "@StryveForms/forms/email-translations";
+import {
+	displayAnswers,
+	isRtlLanguage,
+	localizeForm,
+} from "@StryveForms/forms/localization";
 import { escapeHtml, resolveMentions } from "@StryveForms/forms/mentions";
-import type { ComputedVariable } from "@StryveForms/forms/types";
+import type { ComputedVariable, FormField } from "@StryveForms/forms/types";
 import { displayValueToText } from "@StryveForms/forms/values";
 import { createHmac } from "node:crypto";
 import { eq } from "drizzle-orm";
 import type { AppConfig, Services } from "../../context";
 import { shareUrl } from "../../lib/files";
+import { rowLanguages } from "../../lib/public-language";
 import type { FormRow } from "../../lib/serialize";
 import { deliverToSharePoint } from "../microsoft/deliver";
 import { renderTemplatePdfForSubmission } from "../pdf/generate";
@@ -249,6 +258,54 @@ type ComposeEmailInput = Pick<
 	| "workspaceSettings"
 >;
 
+/** The email as its respondent should read it. */
+interface EmailVersion {
+	data: Record<string, unknown>;
+	/** Set when the email goes out in a translation. */
+	dictionary?: FormDictionary;
+	form: FormRow;
+	language?: string;
+}
+
+/**
+ * The respondent's language when this email was translated to it: its own
+ * texts, and the questions, options and buttons it quotes from the form. An
+ * email without a translation (say, the one to the form's owner) stays
+ * entirely in the original, so the two never mix.
+ */
+function emailVersion({
+	data,
+	form,
+	submission,
+}: Pick<ComposeEmailInput, "data" | "form" | "submission">): EmailVersion {
+	const { language } = submission.meta;
+	if (typeof language !== "string" || language === form.language) {
+		return { data, form };
+	}
+	const locale = emailTranslations(data)[language];
+	if (!locale) {
+		return { data, form };
+	}
+	const localized = localizeForm(
+		{
+			...form,
+			...rowLanguages(form),
+			properties: form.properties as unknown[],
+		},
+		language
+	);
+	return {
+		data: {
+			...data,
+			email_content: locale.email_content?.text ?? data.email_content,
+			subject: locale.subject?.text ?? data.subject,
+		},
+		dictionary: getDictionary(language),
+		form: { ...form, ...localized } as FormRow,
+		language,
+	};
+}
+
 /**
  * Builds the subject, sender/reply-to, recipients and rendered body for the
  * email integration. Shared by the real send below and the notifications
@@ -256,14 +313,22 @@ type ComposeEmailInput = Pick<
  * on what an email will look like.
  */
 export function composeEmail(run: ComposeEmailInput): ComposedEmail {
-	const { config, data, form, submission } = run;
+	const { config, submission } = run;
+	const { data, dictionary, form, language } = emailVersion(run);
 	const fields = formatSubmissionFields(form, submission, config, {
+		dictionary,
 		includeHidden: bool(data.include_hidden_fields_submission_data),
 		keepHtml: true,
 	});
-	const { computed, values } = mentionContext(run, fields);
+	const { computed, values: answers } = mentionContext(run, fields);
+	const values = dictionary
+		? displayAnswers(form.properties as FormField[], answers, dictionary)
+		: answers;
 	const text = (template: unknown) =>
 		resolveMentions(str(template), values, { computed, mode: "text" });
+	// Addresses come from the stored answers, never from a translated option.
+	const address = (template: unknown) =>
+		resolveMentions(str(template), answers, { computed, mode: "text" });
 	// `nf-text` blocks flagged "Show in emails" (see `textBlockFields`) ride
 	// along the same answers table, in field order — resolved against the
 	// real answers above, since a text block can itself carry @mentions.
@@ -277,7 +342,7 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 		{ includeHidden, keepHtml: true }
 	);
 
-	const recipients = text(data.send_to)
+	const recipients = address(data.send_to)
 		.split(RECIPIENT_SPLIT)
 		.map((r) => r.trim())
 		.filter((r) => EMAIL_PATTERN.test(r));
@@ -288,7 +353,8 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 		run.workspaceSettings ?? null,
 		str(data.senderId) || null
 	);
-	const replyToCandidate = text(data.reply_to) || resolvedSender?.replyTo || "";
+	const replyToCandidate =
+		address(data.reply_to) || resolvedSender?.replyTo || "";
 	const replyTo = EMAIL_PATTERN.test(replyToCandidate)
 		? replyToCandidate
 		: undefined;
@@ -339,6 +405,7 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 		content,
 		editButtonText: form.editableSubmissionsButtonText,
 		editUrl,
+		direction: language && isRtlLanguage(language) ? "rtl" : undefined,
 		emailContentHtml: html,
 		fields: fieldsWithTextBlocks.map((f) => ({
 			files: Array.isArray(f.display)
@@ -362,6 +429,7 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 			valueIsHtml: f.type === "rich_text" || f.type === "nf-text",
 		})),
 		includeSubmissionData: bool(data.include_submission_data, true),
+		language,
 		preview: text(data.subject) || "New form submission",
 	});
 	const subject = text(data.subject) || `New submission: ${form.title}`;
@@ -387,6 +455,7 @@ export function composeEmail(run: ComposeEmailInput): ComposedEmail {
 						fields: withTextBlocks(
 							form,
 							formatSubmissionFields(form, submission, config, {
+								dictionary,
 								includeHidden,
 							}),
 							"email",

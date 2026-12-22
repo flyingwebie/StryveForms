@@ -503,9 +503,13 @@ export function buildAgentTools(ctx: AiToolContext) {
 			"Render a draft (or saved) email notification against the form's latest submission (or sample data) — the same render the Notifications tab's live preview shows. Returns the subject, resolved from/reply-to, recipients, a plain-text excerpt, and the full HTML. Use this to show the user what an email will look like before creating/saving it.",
 		inputSchema: previewEmailNotificationToolInputSchema,
 		name: "preview_email_notification",
-	}).server(async ({ formId, data }) => {
+	}).server(async ({ formId, data, language }) => {
 		await requireFormInWorkspace(ctx, formId, "view");
-		return previewEmailNotification(agentCtxOf(ctx), { data, formId });
+		return previewEmailNotification(agentCtxOf(ctx), {
+			data,
+			formId,
+			language,
+		});
 	});
 
 	const sendTestEmailNotificationTool = toolDefinition({
@@ -513,11 +517,12 @@ export function buildAgentTools(ctx: AiToolContext) {
 			"Send a draft (or saved) email notification as a real test send, so it can be checked in an actual inbox. Defaults to the signed-in user's own email. Confirm with the user before sending, since it delivers a real email.",
 		inputSchema: sendTestEmailNotificationToolInputSchema,
 		name: "send_test_email_notification",
-	}).server(async ({ formId, data, to }) => {
+	}).server(async ({ formId, data, language, to }) => {
 		await requireFormInWorkspace(ctx, formId, "edit");
 		return sendTestEmailNotificationService(agentCtxOf(ctx), {
 			data,
 			formId,
+			language,
 			to,
 		});
 	});
